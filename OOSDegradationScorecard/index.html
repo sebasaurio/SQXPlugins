@@ -1,0 +1,981 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>IS ↔ OOS Degradation Scorecard</title>
+    <script src="vue.global.prod.js"></script>
+    <style>
+        :root {
+            --bg-body: #F4F6F9;
+            --bg-surface: #FFFFFF;
+            --bg-surface-2: #F8F9FB;
+            --text-main: #333333;
+            --text-muted: #666666;
+            --border-color: #E0E0E0;
+            --primary: #337ab7;
+            --primary-hover: #286090;
+            --danger: #dc3545;
+            --success: #28a745;
+            --warning: #ffc107;
+            --info: #17a2b8;
+            --card-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+            --grade-A-bg: #d4edda;
+            --grade-A-fg: #155724;
+            --grade-B-bg: #d4edda;
+            --grade-B-fg: #1e7e34;
+            --grade-C-bg: #fff3cd;
+            --grade-C-fg: #856404;
+            --grade-D-bg: #ffe0b3;
+            --grade-D-fg: #8a4b00;
+            --grade-F-bg: #f8d7da;
+            --grade-F-fg: #721c24;
+        }
+
+        [data-theme="dark"] {
+            --bg-body: #1e1e1e;
+            --bg-surface: #2d2d2d;
+            --bg-surface-2: #262626;
+            --text-main: #e0e0e0;
+            --text-muted: #aaaaaa;
+            --border-color: #444444;
+            --primary: #337ab7;
+            --primary-hover: #4090d0;
+            --card-shadow: 0 1px 5px rgba(0, 0, 0, 0.5);
+            --grade-A-bg: #1e3a23;
+            --grade-A-fg: #7fd896;
+            --grade-B-bg: #1e3a23;
+            --grade-B-fg: #6cc481;
+            --grade-C-bg: #3a3320;
+            --grade-C-fg: #ffd866;
+            --grade-D-bg: #3a2a18;
+            --grade-D-fg: #ffb066;
+            --grade-F-bg: #3a1f23;
+            --grade-F-fg: #ff8080;
+        }
+
+        *, *::before, *::after { box-sizing: border-box; }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            margin: 0;
+            padding: 20px;
+            background-color: var(--bg-body);
+            color: var(--text-main);
+            font-size: 14px;
+            height: 100vh;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        #app {
+            display: flex;
+            flex-direction: column;
+            width: 100%;
+            height: 100%;
+            min-height: 0;
+            overflow: hidden;
+        }
+
+        .header {
+            margin-bottom: 16px;
+            flex-shrink: 0;
+        }
+
+        .header h1 {
+            margin: 0 0 4px 0;
+            font-size: 22px;
+            font-weight: 500;
+        }
+
+        .header p {
+            margin: 0;
+            color: var(--text-muted);
+            font-size: 13px;
+        }
+
+        .main-scroll {
+            flex: 1;
+            min-height: 0;
+            overflow-y: auto;
+            padding-right: 6px;
+        }
+
+        /* ===== Banner ===== */
+        .banner {
+            padding: 12px 16px;
+            border-radius: 4px;
+            margin-bottom: 16px;
+            font-size: 13px;
+            line-height: 1.5;
+            border: 1px solid var(--border-color);
+            background: var(--bg-surface);
+            display: flex;
+            align-items: flex-start;
+            gap: 10px;
+        }
+
+        .banner .banner-icon {
+            font-weight: 700;
+            font-size: 16px;
+            line-height: 1;
+            flex-shrink: 0;
+            margin-top: 1px;
+        }
+
+        .banner .banner-body { flex: 1; }
+        .banner-title { font-weight: 600; margin-bottom: 2px; }
+
+        .banner.info     { border-left: 4px solid var(--info); }
+        .banner.warn     { border-left: 4px solid var(--warning); }
+        .banner.danger   { border-left: 4px solid var(--danger); }
+        .banner.success  { border-left: 4px solid var(--success); }
+
+        .banner.info    .banner-icon { color: var(--info); }
+        .banner.warn    .banner-icon { color: var(--warning); }
+        .banner.danger  .banner-icon { color: var(--danger); }
+        .banner.success .banner-icon { color: var(--success); }
+
+        /* ===== Top row: Grade tile + Findings ===== */
+        .top-row {
+            display: grid;
+            grid-template-columns: 220px 1fr;
+            gap: 16px;
+            margin-bottom: 16px;
+        }
+
+        @media (max-width: 720px) {
+            .top-row { grid-template-columns: 1fr; }
+        }
+
+        .grade-tile {
+            background: var(--bg-surface);
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            padding: 16px;
+            box-shadow: var(--card-shadow);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            min-height: 200px;
+        }
+
+        .grade-tile .grade-letter {
+            font-size: 72px;
+            font-weight: 700;
+            line-height: 1;
+            padding: 8px 24px;
+            border-radius: 8px;
+        }
+
+        .grade-A .grade-letter { background: var(--grade-A-bg); color: var(--grade-A-fg); }
+        .grade-B .grade-letter { background: var(--grade-B-bg); color: var(--grade-B-fg); }
+        .grade-C .grade-letter { background: var(--grade-C-bg); color: var(--grade-C-fg); }
+        .grade-D .grade-letter { background: var(--grade-D-bg); color: var(--grade-D-fg); }
+        .grade-F .grade-letter { background: var(--grade-F-bg); color: var(--grade-F-fg); }
+
+        .grade-tile .grade-score {
+            margin-top: 12px;
+            font-size: 13px;
+            color: var(--text-muted);
+        }
+
+        .grade-tile .grade-score .num {
+            color: var(--text-main);
+            font-weight: 600;
+            font-size: 18px;
+        }
+
+        .grade-tile .grade-tag {
+            margin-top: 8px;
+            font-size: 12px;
+            color: var(--text-muted);
+            font-style: italic;
+            line-height: 1.3;
+        }
+
+        .findings-card {
+            background: var(--bg-surface);
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            padding: 14px 18px;
+            box-shadow: var(--card-shadow);
+            min-height: 200px;
+        }
+
+        .findings-title {
+            font-size: 14px;
+            font-weight: 600;
+            margin: 0 0 10px 0;
+            color: var(--text-main);
+            padding-bottom: 8px;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .findings-list {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+        }
+
+        .findings-list li {
+            display: flex;
+            align-items: flex-start;
+            gap: 8px;
+            padding: 4px 0;
+            font-size: 13px;
+            line-height: 1.45;
+        }
+
+        .findings-list .glyph {
+            font-weight: 700;
+            flex-shrink: 0;
+            width: 14px;
+            text-align: center;
+            line-height: 1.45;
+        }
+
+        .findings-list li.good   .glyph { color: var(--success); }
+        .findings-list li.warn   .glyph { color: var(--warning); }
+        .findings-list li.bad    .glyph { color: var(--danger); }
+
+        .findings-empty {
+            color: var(--text-muted);
+            font-style: italic;
+            font-size: 13px;
+        }
+
+        /* ===== Metric table ===== */
+        .metric-card {
+            background: var(--bg-surface);
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            padding: 14px 18px;
+            box-shadow: var(--card-shadow);
+            margin-bottom: 16px;
+        }
+
+        .metric-card-title {
+            font-size: 14px;
+            font-weight: 600;
+            margin: 0 0 12px 0;
+            padding-bottom: 8px;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        table.metric-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 13px;
+        }
+
+        table.metric-table th,
+        table.metric-table td {
+            padding: 8px 8px;
+            text-align: right;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        table.metric-table th {
+            font-weight: 600;
+            color: var(--text-muted);
+            font-size: 12px;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+        }
+
+        table.metric-table th:first-child,
+        table.metric-table td:first-child {
+            text-align: left;
+        }
+
+        table.metric-table tr.info-row td {
+            color: var(--text-muted);
+            font-style: italic;
+            background: var(--bg-surface-2);
+        }
+
+        .delta-positive { color: var(--success); }
+        .delta-negative { color: var(--danger); }
+        .delta-mild     { color: var(--warning); }
+
+        /* Score bar inside table */
+        .score-bar-wrap {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            min-width: 100px;
+            justify-content: flex-end;
+        }
+
+        .score-bar {
+            position: relative;
+            width: 60px;
+            height: 8px;
+            background: var(--bg-surface-2);
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+            overflow: hidden;
+        }
+
+        .score-bar > .fill {
+            position: absolute;
+            top: 0; left: 0;
+            height: 100%;
+            background: var(--success);
+            transition: width 0.2s;
+        }
+
+        .score-bar.s-low    > .fill { background: var(--danger); }
+        .score-bar.s-mid    > .fill { background: var(--warning); }
+        .score-bar.s-ok     > .fill { background: var(--success); }
+
+        .score-num {
+            font-variant-numeric: tabular-nums;
+            min-width: 22px;
+            text-align: right;
+            color: var(--text-main);
+        }
+
+        /* Metric label tooltip (CSS-only, per CLAUDE.md pattern) */
+        .metric-label {
+            position: relative;
+            cursor: help;
+            border-bottom: 1px dotted var(--text-muted);
+            display: inline-block;
+        }
+
+        .metric-label::after {
+            content: attr(data-tip);
+            position: absolute;
+            left: 0;
+            top: 100%;
+            margin-top: 6px;
+            white-space: pre-line;
+            background: var(--bg-surface);
+            color: var(--text-main);
+            border: 1px solid var(--border-color);
+            padding: 8px 10px;
+            border-radius: 6px;
+            font-size: 12px;
+            font-style: normal;
+            font-weight: normal;
+            line-height: 1.4;
+            width: 280px;
+            z-index: 100;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+            pointer-events: none;
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 0.15s, visibility 0.15s;
+        }
+
+        .metric-label:hover::after {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        /* ===== Disclaimer ===== */
+        .disclaimer {
+            margin-top: 20px;
+            padding-top: 15px;
+            border-top: 1px solid var(--border-color);
+            font-size: 11px;
+            color: var(--text-muted);
+            line-height: 1.5;
+            text-align: justify;
+            flex-shrink: 0;
+        }
+
+        /* Scrollbar */
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: var(--bg-body); }
+        ::-webkit-scrollbar-thumb { background: #888; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #555; }
+
+        /* Centered placeholder */
+        .placeholder {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            height: 60vh;
+            color: var(--text-muted);
+            font-size: 14px;
+            text-align: center;
+            padding: 0 20px;
+        }
+    </style>
+</head>
+
+<body>
+    <div id="app">
+        <div class="header">
+            <h1>{{ t('title') }}</h1>
+            <p>{{ t('subtitle') }}</p>
+        </div>
+
+        <!-- Plugin Info Banner -->
+        <div class="card" style="margin-bottom:16px;padding:12px 16px;background:linear-gradient(135deg,var(--primary),var(--primary-hover));color:white;border-radius:6px;border:none;box-shadow:0 2px 8px rgba(51,122,183,0.3);">
+          <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
+            <span style="font-size:24px;">📊</span>
+            <div style="flex:1;min-width:200px;">
+              <h3 style="margin:0 0 6px 0;font-size:15px;font-weight:600;">OOS Degradation Scorecard</h3>
+              <p style="margin:0;font-size:12px;opacity:0.95;line-height:1.5;">
+                <strong>Compara IS vs OOS</strong> y detecta overfit. Score 0-100 con grado A-F. 
+                Evalúa adecuación muestra OOS (Strong/Sufficient/Weak/Inadequate). 
+                10 métricas: PF, R-Expectancy, Win Rate, Max DD%, Ret/DD, Sharpe, SQN, Stability, Profit/Month, Symmetry. 
+                Hallazgos narrativos auto-generados (PF flip, expectancy flip, DD doubled, Sharpe negative, OOS unprofitable). 
+                Tooltips por métrica con umbrales Weak/OK/Good.
+              </p>
+            </div>
+            <span style="font-size:11px;opacity:0.8;padding:4px 10px;background:rgba(255,255,255,0.2);border-radius:12px;">GET_STATS (IS + OOS)</span>
+          </div>
+        </div>
+
+        <!-- Initial / loading / no-data states use a centered placeholder -->
+        <div v-if="status === 'no-strategy'" class="placeholder">{{ t('noStrategySelected') }}</div>
+        <div v-else-if="status === 'loading'" class="placeholder">{{ t('loading') }}</div>
+        <div v-else-if="status === 'no-is'" class="placeholder">{{ t('noIsBanner') }}</div>
+        <div v-else-if="status === 'no-oos'" class="placeholder">{{ t('noOosBanner') }}</div>
+
+        <div v-else class="main-scroll">
+            <!-- Adequacy banner -->
+            <div v-if="adequacy" :class="['banner', adequacy.bannerKind]">
+                <div class="banner-icon">{{ adequacy.icon }}</div>
+                <div class="banner-body">
+                    <div class="banner-title">{{ t(adequacy.labelKey) }}</div>
+                    <div>{{ t(adequacy.descKey, { n: oosTradeCount }) }}</div>
+                </div>
+            </div>
+
+            <!-- Grade + Findings -->
+            <div class="top-row">
+                <div :class="['grade-tile', 'grade-' + grade.letter]">
+                    <div class="grade-letter">{{ grade.letter }}</div>
+                    <div class="grade-score">{{ t('scoreLabel') }}: <span class="num">{{ composite }}</span> / 100</div>
+                    <div class="grade-tag">{{ t(grade.tagKey) }}</div>
+                </div>
+
+                <div class="findings-card">
+                    <h3 class="findings-title">{{ t('findingsTitle') }}</h3>
+                    <ul v-if="findings.length" class="findings-list">
+                        <li v-for="(f, i) in findings" :key="i" :class="f.severity">
+                            <span class="glyph">{{ f.glyph }}</span>
+                            <span>{{ f.text }}</span>
+                        </li>
+                    </ul>
+                    <div v-else class="findings-empty">{{ t('findingsEmpty') }}</div>
+                </div>
+            </div>
+
+            <!-- Metric comparison table -->
+            <div class="metric-card">
+                <h3 class="metric-card-title">{{ t('metricComparisonTitle') }}</h3>
+                <table class="metric-table">
+                    <thead>
+                        <tr>
+                            <th>{{ t('colMetric') }}</th>
+                            <th>{{ t('colIS') }}</th>
+                            <th>{{ t('colOOS') }}</th>
+                            <th>{{ t('colDelta') }}</th>
+                            <th>{{ t('colScore') }}</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr v-for="m in metricRows" :key="m.id">
+                            <td>
+                                <span class="metric-label" :data-tip="t(m.tipKey)">{{ t(m.labelKey) }}</span>
+                            </td>
+                            <td>{{ m.fmtIs }}</td>
+                            <td>{{ m.fmtOos }}</td>
+                            <td :class="m.deltaClass">{{ m.deltaStr }}</td>
+                            <td>
+                                <div class="score-bar-wrap">
+                                    <div :class="['score-bar', m.scoreClass]">
+                                        <div class="fill" :style="{ width: (m.score === null ? 0 : m.score) + '%' }"></div>
+                                    </div>
+                                    <span class="score-num">{{ m.score === null ? '—' : Math.round(m.score) }}</span>
+                                </div>
+                            </td>
+                        </tr>
+
+                        <!-- Informational: trade counts (not part of grade) -->
+                        <tr class="info-row">
+                            <td>
+                                <span class="metric-label" :data-tip="t('metricTradeCountTip')">{{ t('metricTradeCount') }}</span>
+                            </td>
+                            <td>{{ isTradeCount }}</td>
+                            <td>{{ oosTradeCount }}</td>
+                            <td>—</td>
+                            <td>—</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="disclaimer" v-html="tHtml('disclaimerHtml')"></div>
+    </div>
+
+    <script>
+        const { createApp, ref, computed, reactive, onMounted, onUnmounted } = Vue;
+
+        // ============================================================
+        // METRIC CONFIG — single source of truth for what is graded
+        // ============================================================
+        // Weights total 100. direction: 'higher' = bigger-is-better,
+        // 'lower' = smaller-is-better (only PctDrawdown).
+        // signFlipPoint: value the metric must NOT cross from IS to OOS;
+        //   crossing it forces score = 0.
+        // format controls table rendering: 'ratio2' | 'percent' | 'money'.
+        const METRICS = [
+            { id: 'pf',      field: 'ProfitFactor',     labelKey: 'metricProfitFactor',     tipKey: 'metricProfitFactorTip',     direction: 'higher', weight: 15, format: 'ratio2',  signFlipPoint: 1.0 },
+            { id: 'rexp',    field: 'RExpectancy',      labelKey: 'metricRExpectancy',      tipKey: 'metricRExpectancyTip',      direction: 'higher', weight: 15, format: 'ratio2',  signFlipPoint: 0   },
+            { id: 'dd',      field: 'PctDrawdown',      labelKey: 'metricPctDrawdown',      tipKey: 'metricPctDrawdownTip',      direction: 'lower',  weight: 15, format: 'percent', signFlipPoint: null },
+            { id: 'rdd',     field: 'ReturnDDRatio',    labelKey: 'metricReturnDDRatio',    tipKey: 'metricReturnDDRatioTip',    direction: 'higher', weight: 10, format: 'ratio2',  signFlipPoint: 0   },
+            { id: 'sharpe',  field: 'SharpeRatio',      labelKey: 'metricSharpeRatio',      tipKey: 'metricSharpeRatioTip',      direction: 'higher', weight: 10, format: 'ratio2',  signFlipPoint: 0   },
+            { id: 'win',     field: 'WinningPct',       labelKey: 'metricWinningPct',       tipKey: 'metricWinningPctTip',       direction: 'higher', weight:  8, format: 'percent', signFlipPoint: null },
+            { id: 'stab',    field: 'Stability',        labelKey: 'metricStability',        tipKey: 'metricStabilityTip',        direction: 'higher', weight: 10, format: 'ratio2',  signFlipPoint: null },
+            { id: 'sqn',     field: 'SQN',              labelKey: 'metricSQN',              tipKey: 'metricSQNTip',              direction: 'higher', weight:  7, format: 'ratio2',  signFlipPoint: 0   },
+            { id: 'monthly', field: 'AvgProfitByMonth', labelKey: 'metricAvgProfitByMonth', tipKey: 'metricAvgProfitByMonthTip', direction: 'higher', weight:  7, format: 'money',   signFlipPoint: 0   },
+            { id: 'sym',     field: 'Symmetry',         labelKey: 'metricSymmetry',         tipKey: 'metricSymmetryTip',         direction: 'higher', weight:  3, format: 'ratio2',  signFlipPoint: null }
+        ];
+
+        const NOT_DEFINED = -99999999;
+
+        // ============================================================
+        // Helpers
+        // ============================================================
+        function safeNum(v) {
+            if (v === null || v === undefined) return null;
+            const n = typeof v === 'number' ? v : Number(v);
+            if (!isFinite(n)) return null;
+            if (n === NOT_DEFINED) return null;
+            return n;
+        }
+
+        function fmt(val, type) {
+            if (val === null || val === undefined || !isFinite(val)) return '—';
+            switch (type) {
+                case 'ratio2':  return Number(val).toFixed(2);
+                case 'percent': return Number(val).toFixed(2) + '%';
+                case 'money':   return (val < 0 ? '-$' : '$') + Math.abs(Math.round(val)).toLocaleString();
+                case 'number':  return String(Math.round(val));
+                default:        return String(val);
+            }
+        }
+
+        // Score one metric (0-100) using IS-to-OOS retention with sign-flip override.
+        function scoreMetric(isVal, oosVal, direction, signFlipPoint) {
+            if (isVal === null || oosVal === null) return null;
+
+            // Sign-flip override — bigger-is-better metrics that cross a key threshold downward.
+            if (signFlipPoint !== null && direction === 'higher') {
+                if (isVal > signFlipPoint && oosVal <= signFlipPoint) return 0;
+            }
+
+            let r;
+            if (direction === 'higher') {
+                if (isVal <= 0) {
+                    // Degenerate IS baseline — fall back to absolute comparison.
+                    return oosVal >= isVal ? 100 : 0;
+                }
+                r = oosVal / isVal;
+                // If OOS is negative when IS was positive, force collapse.
+                if (oosVal < 0) r = -1;
+            } else {
+                // lower-better (drawdown)
+                if (oosVal <= 0) return 100;
+                if (isVal <= 0) return 0;
+                r = isVal / oosVal;
+            }
+
+            if (r >= 1.0)  return 100;
+            if (r >= 0.80) return 75 + ((r - 0.80) / 0.20) * 25;
+            if (r >= 0.50) return 40 + ((r - 0.50) / 0.30) * 35;
+            if (r >= 0.20) return 15 + ((r - 0.20) / 0.30) * 25;
+            if (r >= 0)    return (r / 0.20) * 15;
+            return 0;
+        }
+
+        // Raw IS→OOS percentage change (no direction sign-flip — that's for color only).
+        function deltaPct(isVal, oosVal) {
+            if (isVal === null || oosVal === null) return null;
+            if (isVal === 0) return null;
+            return ((oosVal - isVal) / Math.abs(isVal)) * 100;
+        }
+
+        function gradeFor(score) {
+            if (score >= 85) return { letter: 'A', tagKey: 'gradeATag' };
+            if (score >= 70) return { letter: 'B', tagKey: 'gradeBTag' };
+            if (score >= 55) return { letter: 'C', tagKey: 'gradeCTag' };
+            if (score >= 40) return { letter: 'D', tagKey: 'gradeDTag' };
+            return                  { letter: 'F', tagKey: 'gradeFTag' };
+        }
+
+        function adequacyFor(oosTradeCount) {
+            if (oosTradeCount === null) return null;
+            if (oosTradeCount >= 200) return { band: 'strong',     labelKey: 'adequacyStrongLabel',     descKey: 'adequacyStrongDesc',     bannerKind: 'success', icon: '✓' };
+            if (oosTradeCount >= 100) return { band: 'sufficient', labelKey: 'adequacySufficientLabel', descKey: 'adequacySufficientDesc', bannerKind: 'info',    icon: 'i'  };
+            if (oosTradeCount >=  30) return { band: 'weak',       labelKey: 'adequacyWeakLabel',       descKey: 'adequacyWeakDesc',       bannerKind: 'warn',    icon: '⚠' };
+            return                          { band: 'inadequate', labelKey: 'adequacyInadequateLabel', descKey: 'adequacyInadequateDesc', bannerKind: 'danger',  icon: '⚠' };
+        }
+
+        // ============================================================
+        // Vue app
+        // ============================================================
+        createApp({
+            setup() {
+                // ----- i18n -----
+                const theme = ref('light');
+                const lang = ref('en');
+                const localeVersion = ref(0);
+                const messages = reactive({});
+                const loadedLocales = new Set();
+
+                async function loadLocale(localeKey) {
+                    if (!localeKey || loadedLocales.has(localeKey)) return;
+                    try {
+                        const resp = await fetch(`./locales/${localeKey}.json`, { credentials: 'same-origin' });
+                        if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+                        messages[localeKey] = await resp.json();
+                        loadedLocales.add(localeKey);
+                    } catch (e) {
+                        if (localeKey !== 'en') await loadLocale('en');
+                    }
+                }
+
+                const t = (key, vars) => {
+                    localeVersion.value; // touch for reactivity
+                    let str = messages[lang.value]?.[key] || messages.en?.[key] || key;
+                    if (vars) {
+                        Object.keys(vars).forEach((name) => {
+                            const token = `{${name}}`;
+                            str = str.split(token).join(String(vars[name]));
+                        });
+                    }
+                    return str;
+                };
+                const tHtml = (key, vars) => t(key, vars);
+
+                // ----- Fetch state -----
+                const strategyInfo = ref({});
+                const isStats = ref(null);
+                const oosStats = ref(null);
+                const awaiting = ref(null);            // null | 'IS' | 'OOS'
+                const fetchGeneration = ref(0);        // bumped on every strategy switch
+
+                function resetData() {
+                    isStats.value = null;
+                    oosStats.value = null;
+                    awaiting.value = null;
+                    fetchGeneration.value++;
+                }
+
+                function isStrategySelected(info) {
+                    return !!(info?.projectName && String(info.projectName).trim() !== ''
+                           && info?.databankName && String(info.databankName).trim() !== ''
+                           && info?.strategyName && String(info.strategyName).trim() !== '');
+                }
+
+                // ----- PostMessage requests -----
+                function requestStats(sampleType) {
+                    window.parent.postMessage({
+                        type: 'GET_STATS',
+                        params: {
+                            resultKey: 'Portfolio',
+                            direction: '0',
+                            sampleType: sampleType,
+                            plType: '10'
+                        }
+                    }, '*');
+                }
+
+                function startFetch() {
+                    awaiting.value = 'IS';
+                    requestStats('10');
+                }
+
+                // ----- Computed: trade counts -----
+                const isTradeCount = computed(() => {
+                    const n = safeNum(isStats.value?.NumberOfTrades);
+                    return n === null ? '—' : Math.round(n);
+                });
+
+                const oosTradeCount = computed(() => {
+                    const n = safeNum(oosStats.value?.NumberOfTrades);
+                    return n === null ? '—' : Math.round(n);
+                });
+
+                const oosTradeCountNum = computed(() => safeNum(oosStats.value?.NumberOfTrades));
+                const isTradeCountNum = computed(() => safeNum(isStats.value?.NumberOfTrades));
+
+                // ----- Computed: status (drives top-level branching) -----
+                const status = computed(() => {
+                    if (!isStrategySelected(strategyInfo.value)) return 'no-strategy';
+                    if (!isStats.value || !oosStats.value) return 'loading';
+                    const isN = isTradeCountNum.value;
+                    const oosN = oosTradeCountNum.value;
+                    if (isN === null || isN === 0) return 'no-is';
+                    if (oosN === null || oosN === 0) return 'no-oos';
+                    return 'ready';
+                });
+
+                // ----- Computed: per-metric rows -----
+                const metricRows = computed(() => {
+                    if (status.value !== 'ready') return [];
+
+                    return METRICS.map(cfg => {
+                        const isV = safeNum(isStats.value[cfg.field]);
+                        const oosV = safeNum(oosStats.value[cfg.field]);
+                        const score = scoreMetric(isV, oosV, cfg.direction, cfg.signFlipPoint);
+                        const d = deltaPct(isV, oosV);
+
+                        // Delta string: explicit + sign on improvement
+                        let deltaStr = '—';
+                        let deltaClass = '';
+                        if (d !== null) {
+                            const sign = d >= 0 ? '+' : '';
+                            deltaStr = sign + d.toFixed(1) + '%';
+                            // Color: for higher-better, positive = good; for lower-better (DD), negative = good.
+                            const isImprovement = (cfg.direction === 'higher') ? d >= 0 : d <= 0;
+                            if (isImprovement) deltaClass = 'delta-positive';
+                            else if (Math.abs(d) <= 20) deltaClass = 'delta-mild';
+                            else deltaClass = 'delta-negative';
+                        }
+
+                        let scoreClass = 's-ok';
+                        if (score !== null) {
+                            if (score < 40) scoreClass = 's-low';
+                            else if (score < 70) scoreClass = 's-mid';
+                        }
+
+                        return {
+                            id: cfg.id,
+                            labelKey: cfg.labelKey,
+                            tipKey: cfg.tipKey,
+                            weight: cfg.weight,
+                            isVal: isV,
+                            oosVal: oosV,
+                            fmtIs: fmt(isV, cfg.format),
+                            fmtOos: fmt(oosV, cfg.format),
+                            deltaStr,
+                            deltaClass,
+                            deltaPctNum: d,
+                            score,
+                            scoreClass
+                        };
+                    });
+                });
+
+                // ----- Computed: composite + grade -----
+                const composite = computed(() => {
+                    const rows = metricRows.value;
+                    if (!rows.length) return 0;
+                    let total = 0, ws = 0;
+                    for (const r of rows) {
+                        if (r.score === null) continue;
+                        total += r.score * r.weight;
+                        ws += r.weight;
+                    }
+                    return ws > 0 ? Math.round(total / ws) : 0;
+                });
+
+                const grade = computed(() => gradeFor(composite.value));
+
+                // ----- Computed: findings -----
+                const findings = computed(() => {
+                    if (status.value !== 'ready') return [];
+                    const rows = metricRows.value;
+                    const is = isStats.value;
+                    const oos = oosStats.value;
+
+                    // Short-circuit: everything held strong
+                    const allStrong = rows.every(r => r.score === null || r.score >= 80);
+                    if (allStrong) {
+                        return [{ severity: 'good', glyph: '✓', text: t('findingAllStrong') }];
+                    }
+
+                    const out = [];
+                    const handledIds = new Set();
+
+                    // --- Critical, named flags ---
+                    const isPf = safeNum(is.ProfitFactor), oosPf = safeNum(oos.ProfitFactor);
+                    if (isPf !== null && oosPf !== null && isPf > 1 && oosPf <= 1) {
+                        out.push({ severity: 'bad', glyph: '✗', text: t('findingPfFlip') });
+                        handledIds.add('pf');
+                    }
+
+                    const isExp = safeNum(is.RExpectancy), oosExp = safeNum(oos.RExpectancy);
+                    if (isExp !== null && oosExp !== null && isExp > 0 && oosExp <= 0) {
+                        out.push({ severity: 'bad', glyph: '✗', text: t('findingExpectancyFlip') });
+                        handledIds.add('rexp');
+                    }
+
+                    const isSh = safeNum(is.SharpeRatio), oosSh = safeNum(oos.SharpeRatio);
+                    if (isSh !== null && oosSh !== null && isSh > 0 && oosSh < 0) {
+                        out.push({ severity: 'bad', glyph: '✗', text: t('findingSharpeFlip') });
+                        handledIds.add('sharpe');
+                    }
+
+                    const isDd = safeNum(is.PctDrawdown), oosDd = safeNum(oos.PctDrawdown);
+                    if (isDd !== null && oosDd !== null && isDd > 0 && oosDd > isDd * 2) {
+                        out.push({
+                            severity: 'bad',
+                            glyph: '✗',
+                            text: t('findingDdDoubled', {
+                                isVal: fmt(isDd, 'percent'),
+                                oosVal: fmt(oosDd, 'percent')
+                            })
+                        });
+                        handledIds.add('dd');
+                    }
+
+                    const oosNp = safeNum(oos.NetProfit);
+                    if (oosNp !== null && oosNp < 0) {
+                        out.push({ severity: 'bad', glyph: '✗', text: t('findingOosUnprofitable') });
+                    }
+
+                    // --- Per-metric collapses (score < 25) ---
+                    for (const r of rows) {
+                        if (handledIds.has(r.id)) continue;
+                        if (r.score !== null && r.score < 25) {
+                            out.push({
+                                severity: 'bad',
+                                glyph: '✗',
+                                text: t('findingMetricBad', {
+                                    label: t(r.labelKey),
+                                    isVal: r.fmtIs,
+                                    oosVal: r.fmtOos
+                                })
+                            });
+                            handledIds.add(r.id);
+                        }
+                    }
+
+                    // --- Per-metric warns (25 <= score < 60) ---
+                    for (const r of rows) {
+                        if (handledIds.has(r.id)) continue;
+                        if (r.score !== null && r.score >= 25 && r.score < 60) {
+                            const dpct = r.deltaPctNum;
+                            const deltaStr = dpct === null ? '—' : Math.round(Math.abs(dpct)).toString();
+                            out.push({
+                                severity: 'warn',
+                                glyph: '⚠',
+                                text: t('findingMetricWarn', {
+                                    label: t(r.labelKey),
+                                    deltaPct: deltaStr,
+                                    isVal: r.fmtIs,
+                                    oosVal: r.fmtOos
+                                })
+                            });
+                            handledIds.add(r.id);
+                        }
+                    }
+
+                    // --- Highlight the strongest holds (score >= 95) ---
+                    const strong = rows.filter(r => !handledIds.has(r.id) && r.score !== null && r.score >= 95);
+                    for (const r of strong) {
+                        out.push({
+                            severity: 'good',
+                            glyph: '✓',
+                            text: t('findingMetricGood', {
+                                label: t(r.labelKey),
+                                isVal: r.fmtIs,
+                                oosVal: r.fmtOos
+                            })
+                        });
+                    }
+
+                    // Cap to 6, preserve priority (bad → warn → good).
+                    const bads  = out.filter(f => f.severity === 'bad').slice(0, 4);
+                    const warns = out.filter(f => f.severity === 'warn').slice(0, 6 - bads.length);
+                    const remaining = 6 - bads.length - warns.length;
+                    const goods = remaining > 0 ? out.filter(f => f.severity === 'good').slice(0, remaining) : [];
+                    return [...bads, ...warns, ...goods];
+                });
+
+                // ----- Computed: adequacy -----
+                const adequacy = computed(() => {
+                    if (status.value !== 'ready') return null;
+                    return adequacyFor(oosTradeCountNum.value);
+                });
+
+                // ============================================================
+                // PostMessage handler
+                // ============================================================
+                function handleMessage(event) {
+                    if (!event.data || !event.data.type) return;
+                    const type = event.data.type;
+                    const payload = event.data.data;
+
+                    if (type === 'STRATEGY_DATA') {
+                        strategyInfo.value = payload || {};
+                        resetData();
+                        if (isStrategySelected(payload)) {
+                            startFetch();
+                        }
+                    }
+                    else if (type === 'STATS_RESPONSE') {
+                        const stats = payload?.stats;
+                        if (!stats) return;
+                        if (awaiting.value === 'IS') {
+                            isStats.value = stats;
+                            awaiting.value = 'OOS';
+                            requestStats('20');
+                        } else if (awaiting.value === 'OOS') {
+                            oosStats.value = stats;
+                            awaiting.value = null;
+                        }
+                        // If awaiting is null, response is stale — ignore.
+                    }
+                    else if (type === 'SET_THEME' || type === 'SWITCH_THEME') {
+                        const newTheme = event.data.theme || payload;
+                        if (newTheme === 'dark' || newTheme === 'light') {
+                            theme.value = newTheme;
+                            document.documentElement.setAttribute('data-theme', newTheme);
+                        }
+                    }
+                    else if (type === 'SET_LANGUAGE') {
+                        const language = event.data.language || payload;
+                        const nextLocale = (typeof language === 'string' ? language : language?.flag || 'en').trim();
+                        lang.value = nextLocale;
+                        localeVersion.value++;
+                        document.documentElement.setAttribute('lang', nextLocale);
+                        loadLocale(nextLocale).then(() => { localeVersion.value++; });
+                    }
+                }
+
+                onMounted(() => {
+                    // Default theme from system preference (in case SET_THEME hasn't fired yet).
+                    const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+                    theme.value = prefersDark ? 'dark' : 'light';
+                    document.documentElement.setAttribute('data-theme', theme.value);
+
+                    loadLocale('en').then(() => { localeVersion.value++; });
+                    window.addEventListener('message', handleMessage);
+                });
+
+                onUnmounted(() => {
+                    window.removeEventListener('message', handleMessage);
+                });
+
+                return {
+                    t, tHtml,
+                    status,
+                    strategyInfo,
+                    isTradeCount, oosTradeCount,
+                    metricRows,
+                    composite, grade,
+                    findings,
+                    adequacy
+                };
+            }
+        }).mount('#app');
+    </script>
+</body>
+</html>

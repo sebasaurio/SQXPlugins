@@ -1,0 +1,1608 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Indicator Calibrator</title>
+    <!-- Use local Vue.js build as required by SQX offline environments -->
+    <script src="vue.global.prod.js"></script>
+    <style>
+        /* ===================================================================
+           CSS Variables & Theming Strategy
+           =================================================================== */
+        :root {
+            /* Light Skin (Default) - Based on SQX Batch1 */
+            --bg-body: #F4F6F9;
+            --bg-surface: #FFFFFF;
+            --text-main: #333333;
+            --text-muted: #666666;
+            --border-color: #E0E0E0;
+            --primary: #337ab7;
+            /* Native SQX Blue */
+            --primary-hover: #286090;
+            --danger: #dc3545;
+            --success: #28a745;
+            --warning: #ffc107;
+            --info: #17a2b8;
+            --card-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+        }
+
+        [data-theme="dark"] {
+            /* Dark Skin - Based on SQX Batch1 */
+            --bg-body: #1e1e1e;
+            --bg-surface: #2d2d2d;
+            --text-main: #e0e0e0;
+            --text-muted: #aaaaaa;
+            --border-color: #444444;
+            --primary: #337ab7;
+            /* Brighter blue for dark mode */
+            --primary-hover: #4090d0;
+            --card-shadow: 0 1px 5px rgba(0, 0, 0, 0.5);
+        }
+
+        /* ===================================================================
+           Global Box Sizing & Layout Constraints
+           =================================================================== */
+        *,
+        *::before,
+        *::after {
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            margin: 0;
+            padding: 20px;
+            background-color: var(--bg-body);
+            color: var(--text-main);
+            /* CRITICAL: Perfect bounds fitting for SQX plugin iframe */
+            height: 100vh;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        #app {
+            display: flex;
+            flex-direction: column;
+            width: 100%;
+            height: 100%;
+            min-height: 0;
+            overflow: hidden;
+        }
+
+        /* ===================================================================
+           Component Styles
+           =================================================================== */
+        .header {
+            margin-bottom: 15px;
+            flex-shrink: 0;
+        }
+
+        .header h1 {
+            margin: 0 0 5px 0;
+            font-size: 24px;
+            font-weight: 500;
+        }
+
+        .header p {
+            margin: 0;
+            color: var(--text-muted);
+            font-size: 14px;
+        }
+
+        /* Strategy info strip (horizontal card just below header) */
+        .strategy-info-strip {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 30px;
+            padding: 12px 20px;
+            margin-bottom: 15px;
+            flex-shrink: 0;
+        }
+
+        .strategy-info-strip .info-cell {
+            display: flex;
+            flex-direction: column;
+            min-width: 100px;
+        }
+
+        .strategy-info-strip .info-value {
+            font-weight: 600;
+            font-size: 14px;
+            color: var(--text-main);
+            margin-top: 2px;
+        }
+
+        .placeholder-strip {
+            padding: 16px 20px;
+            margin-bottom: 15px;
+            text-align: center;
+            color: var(--text-muted);
+            font-size: 14px;
+            flex-shrink: 0;
+        }
+
+        .dashboard {
+            display: flex;
+            gap: 20px;
+            flex-grow: 1;
+            min-height: 0;
+            height: 100%;
+            overflow: hidden;
+        }
+
+        .sidebar {
+            width: 300px;
+            background: var(--bg-surface);
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+            display: flex;
+            flex-direction: column;
+            box-shadow: var(--card-shadow);
+            flex-shrink: 0;
+        }
+
+        .sidebar-header {
+            padding: 15px;
+            border-bottom: 1px solid var(--border-color);
+            background: rgba(0, 0, 0, 0.02);
+        }
+
+        [data-theme="dark"] .sidebar-header {
+            background: rgba(255, 255, 255, 0.02);
+        }
+
+        .sidebar-header h2 {
+            margin: 0;
+            font-size: 16px;
+            font-weight: 500;
+        }
+
+        .sidebar-content {
+            padding: 15px;
+            overflow-y: auto;
+            flex-grow: 1;
+        }
+
+        .form-group {
+            margin-bottom: 12px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 5px;
+            font-size: 13px;
+            font-weight: 500;
+            color: var(--text-main);
+        }
+
+        .form-control {
+            width: 100%;
+            padding: 6px 10px;
+            border: 1px solid var(--border-color);
+            border-radius: 3px;
+            background-color: var(--bg-body);
+            color: var(--text-main);
+            font-size: 13px;
+            transition: border-color 0.2s;
+        }
+
+        .form-control:focus {
+            outline: none;
+            border-color: var(--primary);
+        }
+
+        .main-content {
+            flex-grow: 1;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+            grid-auto-rows: min-content;
+            align-items: start;
+            align-content: start;
+            gap: 20px;
+            overflow-y: auto;
+            min-height: 0;
+            padding-right: 10px;
+        }
+
+        .card {
+            background: var(--bg-surface);
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+            padding: 18px;
+            box-shadow: var(--card-shadow);
+            display: flex;
+            flex-direction: column;
+        }
+
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid var(--border-color);
+            gap: 8px;
+        }
+
+        .card-title {
+            margin: 0;
+            font-size: 15px;
+            font-weight: 500;
+            color: var(--text-main);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .metric-value {
+            font-size: 28px;
+            font-weight: 600;
+            margin-bottom: 5px;
+        }
+
+        .metric-sub {
+            font-size: 13px;
+            color: var(--text-muted);
+        }
+
+        .text-success { color: var(--success); }
+        .text-danger  { color: var(--danger); }
+        .text-warning { color: var(--warning); }
+        .text-info    { color: var(--info); }
+
+        .badge {
+            font-size: 10px;
+            padding: 3px 7px;
+            border-radius: 3px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.3px;
+        }
+
+        .badge-success { background: var(--success); color: white; }
+        .badge-danger  { background: var(--danger);  color: white; }
+        .badge-warning { background: var(--warning); color: #000; }
+        .badge-muted   { background: var(--text-muted); color: white; }
+
+        /* ===================================================================
+           Indicator checklist (sidebar)
+           =================================================================== */
+        .indicator-checklist {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 6px 8px;
+            margin-bottom: 15px;
+        }
+
+        .checkbox-row {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            padding: 5px 6px;
+            border-radius: 3px;
+            cursor: pointer;
+            font-size: 12px;
+            transition: background 0.15s;
+        }
+
+        .checkbox-row:hover {
+            background: rgba(0, 0, 0, 0.04);
+        }
+
+        [data-theme="dark"] .checkbox-row:hover {
+            background: rgba(255, 255, 255, 0.04);
+        }
+
+        .checkbox-row input[type="checkbox"] {
+            margin: 0;
+            cursor: pointer;
+        }
+
+        .checkbox-row span {
+            flex-grow: 1;
+        }
+
+        /* ===================================================================
+           Buttons
+           =================================================================== */
+        .btn {
+            display: inline-block;
+            padding: 7px 14px;
+            margin-bottom: 0;
+            font-size: 13px;
+            font-weight: 500;
+            text-align: center;
+            white-space: nowrap;
+            vertical-align: middle;
+            cursor: pointer;
+            border: 1px solid transparent;
+            border-radius: 4px;
+            user-select: none;
+            transition: background 0.15s, border-color 0.15s;
+        }
+
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .btn-primary {
+            color: #fff;
+            background-color: var(--primary);
+            border-color: var(--primary);
+        }
+
+        .btn-primary:hover:not(:disabled) {
+            background-color: var(--primary-hover);
+            border-color: var(--primary-hover);
+        }
+
+        .btn-secondary {
+            color: var(--text-main);
+            background-color: var(--bg-surface);
+            border-color: var(--border-color);
+        }
+
+        .btn-secondary:hover:not(:disabled) {
+            background: rgba(0, 0, 0, 0.04);
+        }
+
+        [data-theme="dark"] .btn-secondary:hover:not(:disabled) {
+            background: rgba(255, 255, 255, 0.06);
+        }
+
+        .btn-block {
+            display: block;
+            width: 100%;
+        }
+
+        .btn-stack {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            margin-top: 10px;
+        }
+
+        /* ===================================================================
+           Calibration progress badges
+           =================================================================== */
+        .calibrate-progress {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            margin-top: 12px;
+            padding-top: 10px;
+            border-top: 1px solid var(--border-color);
+        }
+
+        /* ===================================================================
+           Result cards
+           =================================================================== */
+        .result-card {
+            gap: 10px;
+        }
+
+        .result-card .rationale {
+            line-height: 1.45;
+            margin-bottom: 6px;
+        }
+
+        .param-row {
+            margin-top: 10px;
+        }
+
+        .param-name {
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--text-main);
+            margin-bottom: 4px;
+        }
+
+        .param-type {
+            font-weight: 400;
+            color: var(--text-muted);
+            font-size: 11px;
+            margin-left: 4px;
+        }
+
+        .param-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr 1fr;
+            gap: 6px;
+        }
+
+        .param-input-cell {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .param-input-cell label {
+            font-size: 10px;
+            font-weight: 600;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.3px;
+            margin-bottom: 2px;
+        }
+
+        .param-input-cell input {
+            padding: 4px 6px;
+            border: 1px solid var(--border-color);
+            border-radius: 3px;
+            background: var(--bg-body);
+            color: var(--text-main);
+            font-size: 12px;
+            width: 100%;
+        }
+
+        .param-input-cell input:focus {
+            outline: none;
+            border-color: var(--primary);
+        }
+
+        /* Source tag (pill next to indicator name) */
+        .source-tag {
+            display: inline-block;
+            font-size: 10px;
+            font-weight: 600;
+            padding: 2px 6px;
+            border-radius: 3px;
+            text-transform: uppercase;
+            letter-spacing: 0.3px;
+        }
+
+        .source-kb     { background: var(--success); color: white; }
+        .source-online { background: var(--warning); color: #000; }
+        .source-manual { background: var(--text-muted); color: white; }
+
+        /* Confidence badge (right side of card header) */
+        .confidence-badge {
+            font-weight: 600;
+        }
+
+        /* ===================================================================
+           JSON preview card
+           =================================================================== */
+        .json-card {
+            grid-column: 1 / -1;
+        }
+
+        .json-preview {
+            font-family: Consolas, Monaco, "Courier New", monospace;
+            font-size: 12px;
+            line-height: 1.5;
+            background: var(--bg-body);
+            color: var(--text-main);
+            padding: 12px;
+            border-radius: 4px;
+            border: 1px solid var(--border-color);
+            max-height: 360px;
+            overflow: auto;
+            white-space: pre;
+            margin: 0;
+        }
+
+        .import-instructions {
+            margin-top: 10px;
+            line-height: 1.5;
+        }
+
+        .card-actions {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        /* Empty state card */
+        .empty-state {
+            grid-column: 1 / -1;
+            text-align: center;
+            color: var(--text-muted);
+            padding: 50px 20px;
+            font-size: 14px;
+        }
+
+        /* ===================================================================
+           Custom Tooltips (sqx-plugin-tooltips pattern)
+           =================================================================== */
+        .tooltip-container {
+            position: relative;
+            display: inline-flex;
+            align-items: center;
+            margin-left: 0;
+            cursor: help;
+            z-index: 50;
+        }
+
+        .tooltip-container:hover {
+            z-index: 999;
+        }
+
+        .tooltip-icon {
+            width: 13px;
+            height: 13px;
+            fill: var(--text-muted);
+            transition: fill 0.2s;
+        }
+
+        .tooltip-container:hover .tooltip-icon {
+            fill: var(--text-main);
+        }
+
+        .tooltip-content {
+            visibility: hidden;
+            opacity: 0;
+            width: 240px;
+            background-color: var(--bg-surface);
+            color: var(--text-main);
+            text-align: left;
+            border-radius: 4px;
+            padding: 10px;
+            position: absolute;
+            z-index: 100;
+            top: 125%;
+            bottom: auto;
+            left: 50%;
+            margin-left: -120px;
+            font-size: 12px;
+            font-weight: normal;
+            border: 1px solid var(--border-color);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+            transition: opacity 0.2s, visibility 0.2s;
+            pointer-events: none;
+            line-height: 1.45;
+        }
+
+        .tooltip-content::after {
+            content: "";
+            position: absolute;
+            top: 100%;
+            left: 50%;
+            margin-left: -5px;
+            border-width: 5px;
+            border-style: solid;
+            border-color: var(--border-color) transparent transparent transparent;
+        }
+
+        .tooltip-container:hover .tooltip-content {
+            visibility: visible;
+            opacity: 1;
+        }
+
+        .tooltip-pos-left .tooltip-content {
+            left: 0;
+            margin-left: -10px;
+        }
+
+        .tooltip-pos-left .tooltip-content::after {
+            left: 20px;
+        }
+
+        .tooltip-pos-right .tooltip-content {
+            left: auto;
+            right: 0;
+            margin-right: -10px;
+        }
+
+        .tooltip-pos-right .tooltip-content::after {
+            left: auto;
+            right: 20px;
+        }
+
+        /* ===================================================================
+           Scrollbar styling
+           =================================================================== */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: var(--bg-body);
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: #888;
+            border-radius: 4px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: #555;
+        }
+
+        /* ===================================================================
+           Disclaimer
+           =================================================================== */
+        .disclaimer {
+            margin-top: 20px;
+            padding-top: 15px;
+            border-top: 1px solid var(--border-color);
+            font-size: 11px;
+            color: var(--text-muted);
+            line-height: 1.5;
+            text-align: justify;
+            flex-shrink: 0;
+        }
+
+        /* Toast (transient feedback) */
+        .toast {
+            position: fixed;
+            bottom: 30px;
+            right: 30px;
+            background: var(--bg-surface);
+            color: var(--text-main);
+            border: 1px solid var(--border-color);
+            border-left: 4px solid var(--success);
+            padding: 10px 16px;
+            border-radius: 4px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+            font-size: 13px;
+            z-index: 1000;
+            opacity: 0;
+            transform: translateY(20px);
+            transition: opacity 0.25s, transform 0.25s;
+            pointer-events: none;
+        }
+
+        .toast.visible {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    </style>
+</head>
+
+<body>
+    <div id="app">
+        <!-- Plugin Info Banner -->
+        <div class="card" style="margin-bottom:16px;padding:12px 16px;background:linear-gradient(135deg,var(--primary),var(--primary-hover));color:white;border-radius:6px;border:none;box-shadow:0 2px 8px rgba(51,122,183,0.3);">
+          <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
+            <span style="font-size:24px;">⚙️</span>
+            <div style="flex:1;min-width:200px;">
+              <h3 style="margin:0 0 6px 0;font-size:15px;font-weight:600;">Indicator Calibrator</h3>
+              <p style="margin:0;font-size:12px;opacity:0.95;line-height:1.5;">
+                <strong>Genera rangos de search-space</strong> para el Genetic Builder de SQX, calibrados al símbolo y timeframe de la estrategia activa. 
+                Lee símbolo, timeframe y rango de datos vía STRATEGY_DATA. 12 indicadores soportados (RSI, MACD, BB, ATR, MA, Stochastic, ADX, CCI, Williams %R, OBV, MFI, Aroon) con tooltip explicativo. 
+                3 fuentes de calibración: KB (curada offline), Online (web search), Manual (defaults). Tags visuales KB/Online/Manual con confidence. 
+                Genera JSON descargable {symbol}_{timeframe}_calibration.json con min/max/step/default por parámetro. Preview + copy/download. Instrucciones para importar manual en SQX Builder.
+              </p>
+            </div>
+            <span style="font-size:11px;opacity:0.8;padding:4px 10px;background:rgba(255,255,255,0.2);border-radius:12px;">GET_SYMBOL_INFO + STRATEGY_DATA</span>
+          </div>
+        </div>
+
+        <!-- 1. Header -->
+        <div class="header">
+            <h1>{{ t('title') }}</h1>
+            <p>{{ t('subtitle') }}</p>
+        </div>
+
+        <!-- 2. Strategy info strip (visible when STRATEGY_DATA arrives) -->
+        <div v-if="isStrategySelected(strategyInfo)" class="card strategy-info-strip">
+            <div class="info-cell">
+                <div class="metric-sub">{{ t('symbolLabel') }}</div>
+                <div class="info-value">{{ displaySymbol }}</div>
+            </div>
+            <div class="info-cell">
+                <div class="metric-sub">{{ t('timeframeLabel') }}</div>
+                <div class="info-value">{{ displayTimeframe }}</div>
+            </div>
+            <div class="info-cell">
+                <div class="metric-sub">{{ t('dataRangeLabel') }}</div>
+                <div class="info-value">{{ displayDateRange }}</div>
+            </div>
+            <div class="info-cell">
+                <div class="metric-sub">{{ t('strategyLabel') }}</div>
+                <div class="info-value">{{ strategyInfo.strategyName }}</div>
+            </div>
+        </div>
+        <div v-else class="card placeholder-strip">
+            {{ t('noStrategySelected') }}
+        </div>
+
+        <!-- 3. Dashboard: sidebar + main content -->
+        <div class="dashboard">
+            <!-- Sidebar: indicator checklist + actions -->
+            <div class="sidebar">
+                <div class="sidebar-header">
+                    <h2>{{ t('indicatorsHeader') }}</h2>
+                </div>
+                <div class="sidebar-content">
+                    <div class="indicator-checklist">
+                        <label v-for="ind in indicatorCatalog" :key="ind.id" class="checkbox-row">
+                            <input type="checkbox" :value="ind.id" v-model="selectedIndicators">
+                            <span>{{ ind.label }}</span>
+                            <div class="tooltip-container tooltip-pos-right">
+                                <svg class="tooltip-icon" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                                    <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z" />
+                                </svg>
+                                <div class="tooltip-content" v-html="tHtml(ind.tooltipKey)"></div>
+                            </div>
+                        </label>
+                    </div>
+
+                    <div class="btn-stack">
+                        <button class="btn btn-primary btn-block"
+                                :disabled="!canCalibrate"
+                                @click="runCalibration">
+                            {{ isCalibrating ? t('calibratingLabel') : t('calibrateButton') }}
+                        </button>
+                        <button class="btn btn-secondary btn-block"
+                                :disabled="!results.length"
+                                @click="resetResults">
+                            {{ t('resetButton') }}
+                        </button>
+                    </div>
+
+                    <div class="calibrate-progress" v-if="results.length">
+                        <span class="badge badge-success">{{ kbHits }} {{ t('kbHitsLabel') }}</span>
+                        <span class="badge badge-warning">{{ onlineHits }} {{ t('onlineHitsLabel') }}</span>
+                        <span class="badge badge-muted">{{ manualHits }} {{ t('manualHitsLabel') }}</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Main content: result cards + JSON preview -->
+            <div class="main-content">
+                <div v-if="!results.length" class="card empty-state">
+                    {{ t('emptyResultsHint') }}
+                </div>
+
+                <!-- One card per calibrated indicator -->
+                <div v-for="res in results" :key="res.id" class="card result-card">
+                    <div class="card-header">
+                        <h3 class="card-title">
+                            {{ res.name }}
+                            <span class="source-tag" :class="'source-' + res.source.toLowerCase()">
+                                {{ sourceLabel(res.source) }}
+                            </span>
+                            <div class="tooltip-container tooltip-pos-right">
+                                <svg class="tooltip-icon" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                                    <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z" />
+                                </svg>
+                                <div class="tooltip-content" v-html="tHtml('sourceTagTooltipHtml')"></div>
+                            </div>
+                        </h3>
+                        <span class="badge confidence-badge" :class="confidenceBadgeClass(res.confidence)">
+                            {{ Math.round(res.confidence * 100) }}%
+                        </span>
+                    </div>
+
+                    <div class="metric-sub rationale" v-html="formatRationale(res.rationale)"></div>
+
+                    <div v-for="param in res.parameters" :key="param.name" class="param-row">
+                        <div class="param-name">
+                            {{ param.name }}<span class="param-type">({{ paramTypeLabel(param.type) }})</span>
+                        </div>
+                        <div class="param-grid">
+                            <div class="param-input-cell">
+                                <label>{{ t('minLabel') }}</label>
+                                <input type="number" class="form-control" v-model.number="param.min"
+                                       :step="param.type === 'float' ? 0.1 : 1">
+                            </div>
+                            <div class="param-input-cell">
+                                <label>{{ t('maxLabel') }}</label>
+                                <input type="number" class="form-control" v-model.number="param.max"
+                                       :step="param.type === 'float' ? 0.1 : 1">
+                            </div>
+                            <div class="param-input-cell">
+                                <label>{{ t('stepLabel') }}</label>
+                                <input type="number" class="form-control" v-model.number="param.step"
+                                       :step="param.type === 'float' ? 0.1 : 1" min="0">
+                            </div>
+                            <div class="param-input-cell">
+                                <label>{{ t('defaultLabel') }}</label>
+                                <input type="number" class="form-control" v-model.number="param.default"
+                                       :step="param.type === 'float' ? 0.1 : 1">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- JSON preview + download (only when results exist) -->
+                <div v-if="results.length" class="card json-card">
+                    <div class="card-header">
+                        <h3 class="card-title">{{ t('jsonPreviewCardTitle') }}</h3>
+                        <div class="card-actions">
+                            <button class="btn btn-secondary" @click="copyJson">{{ t('copyJsonButton') }}</button>
+                            <button class="btn btn-primary" @click="downloadJson">{{ t('downloadJsonButton') }}</button>
+                        </div>
+                    </div>
+                    <pre class="json-preview">{{ jsonPreview }}</pre>
+                    <div class="metric-sub import-instructions" v-html="tHtml('importInstructionsHtml')"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 4. Disclaimer -->
+        <div class="disclaimer" v-html="tHtml('disclaimerHtml')"></div>
+
+        <!-- 5. Toast (transient feedback) -->
+        <div class="toast" :class="{ visible: toastVisible }">{{ toastMessage }}</div>
+    </div>
+
+    <!-- Application Logic -->
+    <script>
+        const { createApp, ref, reactive, computed, onMounted, onUnmounted, nextTick } = Vue;
+
+        createApp({
+            setup() {
+                // ==========================================
+                // 1. i18n / theme state (verbatim pattern from Prop analytics)
+                // ==========================================
+                const theme = ref('light');
+                const lang = ref('en');
+                const localeVersion = ref(0);
+                const messages = reactive({});
+                const loadedLocales = new Set();
+
+                async function loadLocale(localeKey) {
+                    if (!localeKey || loadedLocales.has(localeKey)) return;
+                    try {
+                        const resp = await fetch(`./locales/${localeKey}.json`, { credentials: 'same-origin' });
+                        if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+                        messages[localeKey] = await resp.json();
+                        loadedLocales.add(localeKey);
+                    } catch (e) {
+                        if (localeKey !== 'en') await loadLocale('en');
+                    }
+                }
+
+                const t = (key, vars) => {
+                    localeVersion.value;
+                    let str = messages[lang.value]?.[key] || messages.en?.[key] || key;
+                    if (vars) {
+                        Object.keys(vars).forEach((name) => {
+                            const token = `{${name}}`;
+                            str = str.split(token).join(String(vars[name]));
+                        });
+                    }
+                    return str;
+                };
+
+                const tHtml = (key, vars) => t(key, vars);
+
+                // ==========================================
+                // 2. Indicator catalog (12 indicators)
+                // ==========================================
+                const indicatorCatalog = [
+                    { id: 'RSI',   label: 'RSI',                tooltipKey: 'rsiTooltipHtml' },
+                    { id: 'MACD',  label: 'MACD',               tooltipKey: 'macdTooltipHtml' },
+                    { id: 'BB',    label: 'Bollinger Bands',    tooltipKey: 'bbTooltipHtml' },
+                    { id: 'ATR',   label: 'ATR',                tooltipKey: 'atrTooltipHtml' },
+                    { id: 'MA',    label: 'Moving Average',     tooltipKey: 'maTooltipHtml' },
+                    { id: 'STOCH', label: 'Stochastic',         tooltipKey: 'stochTooltipHtml' },
+                    { id: 'ADX',   label: 'ADX',                tooltipKey: 'adxTooltipHtml' },
+                    { id: 'CCI',   label: 'CCI',                tooltipKey: 'cciTooltipHtml' },
+                    { id: 'WILLR', label: 'Williams %R',        tooltipKey: 'willrTooltipHtml' },
+                    { id: 'OBV',   label: 'OBV',                tooltipKey: 'obvTooltipHtml' },
+                    { id: 'MFI',   label: 'MFI',                tooltipKey: 'mfiTooltipHtml' },
+                    { id: 'AROON', label: 'Aroon',              tooltipKey: 'aroonTooltipHtml' }
+                ];
+
+                // ==========================================
+                // 3. Knowledge base (curated offline ranges)
+                // Shape: KB[id][assetClass][tfBucket] = { parameters, rationale, confidence_boost }
+                // Lookup cascade: exact -> asset-default -> universal-default
+                // ==========================================
+                const KNOWLEDGE_BASE = {
+
+                // === RSI ===
+                RSI: {
+                    default: {
+                        parameters: [
+                            { name: 'period',     type: 'int', min: 7,  max: 25, step: 1, default: 14, description: 'Lookback period (Wilder default 14).' },
+                            { name: 'overbought', type: 'int', min: 65, max: 85, step: 1, default: 70, description: 'Overbought threshold.' },
+                            { name: 'oversold',   type: 'int', min: 15, max: 35, step: 1, default: 30, description: 'Oversold threshold.' }
+                        ],
+                        rationale: 'Wilder (1978) classic 14-period setting; widely used in retail FX and equities.'
+                    },
+                    'forex-major': {
+                        H1:  { parameters: [{ name: 'period', type: 'int', min: 7,  max: 21, step: 1, default: 14 }, { name: 'overbought', type: 'int', min: 65, max: 80, step: 1, default: 70 }, { name: 'oversold', type: 'int', min: 20, max: 35, step: 1, default: 30 }], rationale: 'EUR/USD, GBP/USD, USD/JPY etc. on H1: 14-period is the well-studied default.', confidence_boost: 0.05 },
+                        M15: { parameters: [{ name: 'period', type: 'int', min: 5,  max: 14, step: 1, default: 9  }, { name: 'overbought', type: 'int', min: 65, max: 80, step: 1, default: 70 }, { name: 'oversold', type: 'int', min: 20, max: 35, step: 1, default: 30 }], rationale: 'Lower TFs need shorter periods to stay responsive on majors.', confidence_boost: 0.05 },
+                        D1:  { parameters: [{ name: 'period', type: 'int', min: 10, max: 25, step: 1, default: 21 }, { name: 'overbought', type: 'int', min: 65, max: 80, step: 1, default: 70 }, { name: 'oversold', type: 'int', min: 20, max: 35, step: 1, default: 30 }], rationale: 'D1 majors allow longer periods; classic 21 is common.', confidence_boost: 0.05 }
+                    },
+                    'forex-cross': {
+                        H1:  { parameters: [{ name: 'period', type: 'int', min: 7, max: 21, step: 1, default: 14 }, { name: 'overbought', type: 'int', min: 65, max: 80, step: 1, default: 70 }, { name: 'oversold', type: 'int', min: 20, max: 35, step: 1, default: 30 }], rationale: 'Cross pairs are noisier; use 14 as a starting point.', confidence_boost: 0.03 }
+                    },
+                    'forex-jpy': {
+                        H1:  { parameters: [{ name: 'period', type: 'int', min: 7, max: 21, step: 1, default: 14 }, { name: 'overbought', type: 'int', min: 65, max: 80, step: 1, default: 70 }, { name: 'oversold', type: 'int', min: 20, max: 35, step: 1, default: 30 }], rationale: 'JPY pairs have higher pip volatility; 14 is still the default.', confidence_boost: 0.03 }
+                    },
+                    metal: {
+                        H1:  { parameters: [{ name: 'period', type: 'int', min: 7, max: 21, step: 1, default: 14 }, { name: 'overbought', type: 'int', min: 70, max: 85, step: 1, default: 75 }, { name: 'oversold', type: 'int', min: 15, max: 30, step: 1, default: 25 }], rationale: 'Gold is a strong mean-reverter on H1; wider 75/25 bands catch exhaustion better.', confidence_boost: 0.05 },
+                        M15: { parameters: [{ name: 'period', type: 'int', min: 5, max: 14, step: 1, default: 9  }, { name: 'overbought', type: 'int', min: 70, max: 85, step: 1, default: 75 }, { name: 'oversold', type: 'int', min: 15, max: 30, step: 1, default: 25 }], rationale: 'Short-term gold scalps use faster RSI.', confidence_boost: 0.05 },
+                        D1:  { parameters: [{ name: 'period', type: 'int', min: 10, max: 21, step: 1, default: 14 }, { name: 'overbought', type: 'int', min: 70, max: 85, step: 1, default: 70 }, { name: 'oversold', type: 'int', min: 15, max: 30, step: 1, default: 30 }], rationale: 'Daily gold: classic 14 with 70/30.', confidence_boost: 0.05 }
+                    },
+                    crypto: {
+                        H1:  { parameters: [{ name: 'period', type: 'int', min: 5,  max: 20, step: 1, default: 9  }, { name: 'overbought', type: 'int', min: 70, max: 85, step: 1, default: 75 }, { name: 'oversold', type: 'int', min: 15, max: 30, step: 1, default: 25 }], rationale: 'Crypto is the noisiest asset class; faster RSI (9) and wider bands.', confidence_boost: 0.05 },
+                        M15: { parameters: [{ name: 'period', type: 'int', min: 5,  max: 14, step: 1, default: 7  }, { name: 'overbought', type: 'int', min: 70, max: 85, step: 1, default: 75 }, { name: 'oversold', type: 'int', min: 15, max: 30, step: 1, default: 25 }], rationale: 'Crypto scalping: 7-period RSI is common.', confidence_boost: 0.05 },
+                        D1:  { parameters: [{ name: 'period', type: 'int', min: 7,  max: 21, step: 1, default: 14 }, { name: 'overbought', type: 'int', min: 70, max: 85, step: 1, default: 70 }, { name: 'oversold', type: 'int', min: 15, max: 30, step: 1, default: 30 }], rationale: 'Daily crypto: 14-period is a common starting point.', confidence_boost: 0.03 }
+                    },
+                    index: {
+                        H1:  { parameters: [{ name: 'period', type: 'int', min: 7, max: 21, step: 1, default: 14 }, { name: 'overbought', type: 'int', min: 65, max: 80, step: 1, default: 70 }, { name: 'oversold', type: 'int', min: 20, max: 35, step: 1, default: 30 }], rationale: 'Indices on H1: 14-period with 70/30.', confidence_boost: 0.05 },
+                        D1:  { parameters: [{ name: 'period', type: 'int', min: 10, max: 25, step: 1, default: 14 }, { name: 'overbought', type: 'int', min: 65, max: 80, step: 1, default: 70 }, { name: 'oversold', type: 'int', min: 20, max: 35, step: 1, default: 30 }], rationale: 'Daily indices: longer periods (14-21) catch multi-day swings.', confidence_boost: 0.05 }
+                    }
+                },
+
+                // === MACD ===
+                MACD: {
+                    default: {
+                        parameters: [
+                            { name: 'fastEma', type: 'int', min: 5,  max: 20, step: 1, default: 12, description: 'Fast EMA period.' },
+                            { name: 'slowEma', type: 'int', min: 18, max: 40, step: 1, default: 26, description: 'Slow EMA period.' },
+                            { name: 'signal',  type: 'int', min: 5,  max: 15, step: 1, default: 9,  description: 'Signal line EMA period.' }
+                        ],
+                        rationale: 'Appel (1978) classic 12/26/9 MACD; default in nearly all platforms.'
+                    },
+                    'forex-major': {
+                        H1:  { parameters: [{ name: 'fastEma', type: 'int', min: 8,  max: 16, step: 1, default: 12 }, { name: 'slowEma', type: 'int', min: 21, max: 31, step: 1, default: 26 }, { name: 'signal', type: 'int', min: 7, max: 11, step: 1, default: 9 }], rationale: 'Majors on H1: classic 12/26/9 is the most-studied combo.', confidence_boost: 0.05 },
+                        M15: { parameters: [{ name: 'fastEma', type: 'int', min: 5,  max: 12, step: 1, default: 8  }, { name: 'slowEma', type: 'int', min: 17, max: 26, step: 1, default: 21 }, { name: 'signal', type: 'int', min: 5, max: 9,  step: 1, default: 7 }], rationale: 'Lower TF MACD: faster EMAs (8/21/7) catch intraday swings.', confidence_boost: 0.05 },
+                        D1:  { parameters: [{ name: 'fastEma', type: 'int', min: 8,  max: 16, step: 1, default: 12 }, { name: 'slowEma', type: 'int', min: 21, max: 35, step: 1, default: 26 }, { name: 'signal', type: 'int', min: 7, max: 11, step: 1, default: 9 }], rationale: 'Daily majors: classic 12/26/9.', confidence_boost: 0.05 }
+                    },
+                    metal: {
+                        H1:  { parameters: [{ name: 'fastEma', type: 'int', min: 8,  max: 16, step: 1, default: 12 }, { name: 'slowEma', type: 'int', min: 21, max: 31, step: 1, default: 26 }, { name: 'signal', type: 'int', min: 7, max: 11, step: 1, default: 9 }], rationale: 'Gold on H1: classic 12/26/9.', confidence_boost: 0.05 },
+                        D1:  { parameters: [{ name: 'fastEma', type: 'int', min: 8,  max: 16, step: 1, default: 12 }, { name: 'slowEma', type: 'int', min: 21, max: 35, step: 1, default: 26 }, { name: 'signal', type: 'int', min: 7, max: 11, step: 1, default: 9 }], rationale: 'Daily gold: classic 12/26/9.', confidence_boost: 0.05 }
+                    },
+                    crypto: {
+                        H1:  { parameters: [{ name: 'fastEma', type: 'int', min: 5,  max: 12, step: 1, default: 5  }, { name: 'slowEma', type: 'int', min: 10, max: 20, step: 1, default: 13 }, { name: 'signal', type: 'int', min: 3, max: 7,  step: 1, default: 4 }], rationale: 'Crypto on H1: faster (5/13/4) tracks BTC/ETH volatility.', confidence_boost: 0.05 }
+                    },
+                    index: {
+                        D1:  { parameters: [{ name: 'fastEma', type: 'int', min: 8,  max: 16, step: 1, default: 12 }, { name: 'slowEma', type: 'int', min: 21, max: 35, step: 1, default: 26 }, { name: 'signal', type: 'int', min: 7, max: 11, step: 1, default: 9 }], rationale: 'Daily indices: classic 12/26/9.', confidence_boost: 0.05 }
+                    }
+                },
+
+                // === Bollinger Bands ===
+                BB: {
+                    default: {
+                        parameters: [
+                            { name: 'period', type: 'int',   min: 10, max: 30, step: 1, default: 20, description: 'SMA period.' },
+                            { name: 'stdDev', type: 'float', min: 1.5, max: 2.5, step: 0.1, default: 2.0, description: 'Standard deviation multiplier.' }
+                        ],
+                        rationale: 'Bollinger (1980s) classic 20-period, 2 std-dev envelope.'
+                    },
+                    'forex-major': {
+                        H1:  { parameters: [{ name: 'period', type: 'int', min: 14, max: 25, step: 1, default: 20 }, { name: 'stdDev', type: 'float', min: 1.5, max: 2.5, step: 0.1, default: 2.0 }], rationale: 'Majors on H1: classic 20/2.', confidence_boost: 0.05 },
+                        M15: { parameters: [{ name: 'period', type: 'int', min: 10, max: 20, step: 1, default: 14 }, { name: 'stdDev', type: 'float', min: 1.5, max: 2.2, step: 0.1, default: 1.8 }], rationale: 'Lower TF: tighter bands for faster signals.', confidence_boost: 0.05 }
+                    },
+                    metal: {
+                        H1:  { parameters: [{ name: 'period', type: 'int', min: 14, max: 25, step: 1, default: 20 }, { name: 'stdDev', type: 'float', min: 1.8, max: 2.5, step: 0.1, default: 2.0 }], rationale: 'Gold on H1: classic 20/2.', confidence_boost: 0.05 }
+                    },
+                    crypto: {
+                        H1:  { parameters: [{ name: 'period', type: 'int', min: 10, max: 25, step: 1, default: 20 }, { name: 'stdDev', type: 'float', min: 2.0, max: 2.8, step: 0.1, default: 2.5 }], rationale: 'Crypto: wider bands (2.5) account for high volatility.', confidence_boost: 0.05 }
+                    },
+                    index: {
+                        D1:  { parameters: [{ name: 'period', type: 'int', min: 14, max: 30, step: 1, default: 20 }, { name: 'stdDev', type: 'float', min: 1.8, max: 2.5, step: 0.1, default: 2.2 }], rationale: 'Daily indices: 20-period with slightly wider 2.2.', confidence_boost: 0.05 }
+                    }
+                },
+
+                // === ATR ===
+                ATR: {
+                    default: {
+                        parameters: [
+                            { name: 'period', type: 'int', min: 7, max: 21, step: 1, default: 14, description: 'ATR period (Wilder).' }
+                        ],
+                        rationale: 'Wilder ATR default 14; used almost universally for stops.'
+                    },
+                    'forex-major': {
+                        H1:  { parameters: [{ name: 'period', type: 'int', min: 10, max: 20, step: 1, default: 14 }], rationale: 'Majors on H1: classic 14.', confidence_boost: 0.05 },
+                        M15: { parameters: [{ name: 'period', type: 'int', min: 7,  max: 14, step: 1, default: 10 }], rationale: 'Lower TF ATR: 7-10 for responsive stops.', confidence_boost: 0.05 }
+                    },
+                    metal: {
+                        H1:  { parameters: [{ name: 'period', type: 'int', min: 10, max: 20, step: 1, default: 14 }], rationale: 'Gold on H1: 14.', confidence_boost: 0.05 }
+                    },
+                    crypto: {
+                        H1:  { parameters: [{ name: 'period', type: 'int', min: 7, max: 20, step: 1, default: 14 }], rationale: 'Crypto ATR: 14-period default.', confidence_boost: 0.05 }
+                    }
+                },
+
+                // === Moving Average (generic) ===
+                MA: {
+                    default: {
+                        parameters: [
+                            { name: 'period', type: 'int', min: 5,  max: 200, step: 1, default: 50, description: 'MA period.' }
+                        ],
+                        rationale: 'Generic MA: 50 is a common default for trend filters.'
+                    },
+                    'forex-major': {
+                        M15: { parameters: [{ name: 'period', type: 'int', min: 5,  max: 50, step: 1, default: 20 }], rationale: 'Scalping majors: 5-50 with default 20.', confidence_boost: 0.05 },
+                        H1:  { parameters: [{ name: 'period', type: 'int', min: 10, max: 100, step: 1, default: 50 }], rationale: 'H1 majors: 10-100 with classic 50.', confidence_boost: 0.05 },
+                        D1:  { parameters: [{ name: 'period', type: 'int', min: 20, max: 200, step: 1, default: 100 }], rationale: 'Daily majors: 20-200, classic 100/200 for swing traders.', confidence_boost: 0.05 }
+                    },
+                    metal: {
+                        H1:  { parameters: [{ name: 'period', type: 'int', min: 10, max: 100, step: 1, default: 50 }], rationale: 'Gold on H1: 10-100, default 50.', confidence_boost: 0.05 }
+                    },
+                    crypto: {
+                        H1:  { parameters: [{ name: 'period', type: 'int', min: 5, max: 100, step: 1, default: 20 }], rationale: 'Crypto on H1: shorter MAs (5-100) capture trends faster.', confidence_boost: 0.05 }
+                    }
+                },
+
+                // === Stochastic ===
+                STOCH: {
+                    default: {
+                        parameters: [
+                            { name: 'kPeriod',     type: 'int', min: 5,  max: 21, step: 1, default: 14, description: '%K lookback period.' },
+                            { name: 'dPeriod',     type: 'int', min: 1,  max: 7,  step: 1, default: 3,  description: '%D smoothing period.' },
+                            { name: 'slowing',     type: 'int', min: 1,  max: 5,  step: 1, default: 3,  description: 'Slowing period.' },
+                            { name: 'overbought',  type: 'int', min: 70, max: 90, step: 1, default: 80, description: 'Overbought threshold.' },
+                            { name: 'oversold',    type: 'int', min: 10, max: 30, step: 1, default: 20, description: 'Oversold threshold.' }
+                        ],
+                        rationale: 'Lane stochastic classic 14/3/3 with 80/20 thresholds.'
+                    },
+                    'forex-major': {
+                        H1:  { parameters: [{ name: 'kPeriod', type: 'int', min: 10, max: 21, step: 1, default: 14 }, { name: 'dPeriod', type: 'int', min: 2, max: 5, step: 1, default: 3 }, { name: 'slowing', type: 'int', min: 2, max: 4, step: 1, default: 3 }, { name: 'overbought', type: 'int', min: 70, max: 85, step: 1, default: 80 }, { name: 'oversold', type: 'int', min: 15, max: 30, step: 1, default: 20 }], rationale: 'Majors on H1: classic 14/3/3 with 80/20.', confidence_boost: 0.05 }
+                    },
+                    metal: {
+                        H1:  { parameters: [{ name: 'kPeriod', type: 'int', min: 10, max: 21, step: 1, default: 14 }, { name: 'dPeriod', type: 'int', min: 2, max: 5, step: 1, default: 3 }, { name: 'slowing', type: 'int', min: 2, max: 4, step: 1, default: 3 }, { name: 'overbought', type: 'int', min: 70, max: 85, step: 1, default: 80 }, { name: 'oversold', type: 'int', min: 15, max: 30, step: 1, default: 20 }], rationale: 'Gold on H1: classic 14/3/3.', confidence_boost: 0.05 }
+                    },
+                    crypto: {
+                        H1:  { parameters: [{ name: 'kPeriod', type: 'int', min: 7, max: 18, step: 1, default: 14 }, { name: 'dPeriod', type: 'int', min: 2, max: 5, step: 1, default: 3 }, { name: 'slowing', type: 'int', min: 2, max: 4, step: 1, default: 3 }, { name: 'overbought', type: 'int', min: 75, max: 90, step: 1, default: 80 }, { name: 'oversold', type: 'int', min: 10, max: 25, step: 1, default: 20 }], rationale: 'Crypto: classic 14/3/3 with 80/20.', confidence_boost: 0.05 }
+                    }
+                },
+
+                // === ADX ===
+                ADX: {
+                    default: {
+                        parameters: [
+                            { name: 'period',    type: 'int', min: 7,  max: 30, step: 1, default: 14, description: 'ADX period.' },
+                            { name: 'threshold', type: 'int', min: 18, max: 30, step: 1, default: 25, description: 'Trend strength threshold.' }
+                        ],
+                        rationale: 'Wilder ADX classic 14-period with 25 trend threshold.'
+                    },
+                    'forex-major': {
+                        H1:  { parameters: [{ name: 'period', type: 'int', min: 10, max: 21, step: 1, default: 14 }, { name: 'threshold', type: 'int', min: 20, max: 30, step: 1, default: 25 }], rationale: 'Majors on H1: 14/25 is the well-studied default.', confidence_boost: 0.05 }
+                    },
+                    metal: {
+                        H1:  { parameters: [{ name: 'period', type: 'int', min: 10, max: 21, step: 1, default: 14 }, { name: 'threshold', type: 'int', min: 20, max: 30, step: 1, default: 25 }], rationale: 'Gold on H1: 14/25.', confidence_boost: 0.05 }
+                    },
+                    crypto: {
+                        H1:  { parameters: [{ name: 'period', type: 'int', min: 10, max: 21, step: 1, default: 14 }, { name: 'threshold', type: 'int', min: 20, max: 35, step: 1, default: 25 }], rationale: 'Crypto: 14/25 with optional higher threshold.', confidence_boost: 0.05 }
+                    }
+                },
+
+                // === CCI ===
+                CCI: {
+                    default: {
+                        parameters: [
+                            { name: 'period',     type: 'int', min: 10, max: 30, step: 1, default: 20, description: 'CCI period.' },
+                            { name: 'upperBand',  type: 'int', min: 80,  max: 200, step: 5, default: 100, description: 'Upper threshold (overbought).' },
+                            { name: 'lowerBand',  type: 'int', min: -200, max: -80, step: 5, default: -100, description: 'Lower threshold (oversold).' }
+                        ],
+                        rationale: 'Lambert CCI default 20-period with classic ±100 thresholds.'
+                    },
+                    'forex-major': {
+                        H1:  { parameters: [{ name: 'period', type: 'int', min: 14, max: 25, step: 1, default: 20 }, { name: 'upperBand', type: 'int', min: 80, max: 200, step: 5, default: 100 }, { name: 'lowerBand', type: 'int', min: -200, max: -80, step: 5, default: -100 }], rationale: 'Majors on H1: 20/±100.', confidence_boost: 0.05 }
+                    },
+                    metal: {
+                        H1:  { parameters: [{ name: 'period', type: 'int', min: 14, max: 25, step: 1, default: 20 }, { name: 'upperBand', type: 'int', min: 80, max: 200, step: 5, default: 100 }, { name: 'lowerBand', type: 'int', min: -200, max: -80, step: 5, default: -100 }], rationale: 'Gold on H1: 20/±100.', confidence_boost: 0.05 }
+                    }
+                },
+
+                // === Williams %R ===
+                WILLR: {
+                    default: {
+                        parameters: [
+                            { name: 'period',     type: 'int', min: 7,  max: 21, step: 1, default: 14, description: 'Lookback period.' },
+                            { name: 'overbought', type: 'int', min: -25, max: -10, step: 1, default: -20, description: 'Overbought (less negative = higher).' },
+                            { name: 'oversold',   type: 'int', min: -90, max: -75, step: 1, default: -80, description: 'Oversold (more negative = lower).' }
+                        ],
+                        rationale: 'Williams classic 14-period with -20/-80 levels.'
+                    },
+                    'forex-major': {
+                        H1:  { parameters: [{ name: 'period', type: 'int', min: 10, max: 21, step: 1, default: 14 }, { name: 'overbought', type: 'int', min: -25, max: -10, step: 1, default: -20 }, { name: 'oversold', type: 'int', min: -90, max: -75, step: 1, default: -80 }], rationale: 'Majors on H1: 14/-20/-80.', confidence_boost: 0.05 }
+                    },
+                    metal: {
+                        H1:  { parameters: [{ name: 'period', type: 'int', min: 10, max: 21, step: 1, default: 14 }, { name: 'overbought', type: 'int', min: -25, max: -10, step: 1, default: -20 }, { name: 'oversold', type: 'int', min: -90, max: -75, step: 1, default: -80 }], rationale: 'Gold on H1: 14/-20/-80.', confidence_boost: 0.05 }
+                    }
+                },
+
+                // === OBV (no tunable params in SQX) ===
+                OBV: {
+                    default: {
+                        parameters: [],
+                        rationale: 'On-Balance Volume has no tunable parameters in SQX; it is a cumulative volume indicator.'
+                    }
+                },
+
+                // === MFI ===
+                MFI: {
+                    default: {
+                        parameters: [
+                            { name: 'period',     type: 'int', min: 7,  max: 21, step: 1, default: 14, description: 'MFI period.' },
+                            { name: 'overbought', type: 'int', min: 70, max: 90, step: 1, default: 80, description: 'Overbought threshold.' },
+                            { name: 'oversold',   type: 'int', min: 10, max: 30, step: 1, default: 20, description: 'Oversold threshold.' }
+                        ],
+                        rationale: 'Volume-weighted RSI classic 14-period with 80/20.'
+                    },
+                    'forex-major': {
+                        H1:  { parameters: [{ name: 'period', type: 'int', min: 10, max: 21, step: 1, default: 14 }, { name: 'overbought', type: 'int', min: 70, max: 85, step: 1, default: 80 }, { name: 'oversold', type: 'int', min: 15, max: 30, step: 1, default: 20 }], rationale: 'Majors on H1: 14/80/20.', confidence_boost: 0.05 }
+                    }
+                },
+
+                // === Aroon ===
+                AROON: {
+                    default: {
+                        parameters: [
+                            { name: 'period',    type: 'int', min: 7,  max: 30, step: 1, default: 14, description: 'Aroon period.' },
+                            { name: 'threshold', type: 'int', min: 50, max: 90, step: 5, default: 70, description: 'Trend emergence threshold.' }
+                        ],
+                        rationale: 'Aroon classic 14-period with 70 threshold for trend emergence.'
+                    },
+                    'forex-major': {
+                        H1:  { parameters: [{ name: 'period', type: 'int', min: 10, max: 25, step: 1, default: 14 }, { name: 'threshold', type: 'int', min: 50, max: 90, step: 5, default: 70 }], rationale: 'Majors on H1: 14/70.', confidence_boost: 0.05 }
+                    }
+                }
+
+                };
+
+                // ==========================================
+                // 4. State
+                // ==========================================
+                const strategyInfo = ref({});
+                const selectedIndicators = ref([]);
+                const results = ref([]);
+                const isCalibrating = ref(false);
+                const toastVisible = ref(false);
+                const toastMessage = ref('');
+
+                let toastTimer = null;
+                function showToast(msg) {
+                    toastMessage.value = msg;
+                    toastVisible.value = true;
+                    clearTimeout(toastTimer);
+                    toastTimer = setTimeout(() => { toastVisible.value = false; }, 2200);
+                }
+
+                // ==========================================
+                // 5. Helpers: normalization + asset class + timeframe bucket
+                // ==========================================
+                function normalizeSymbol(sym) {
+                    if (!sym) return '';
+                    return String(sym).toUpperCase().replace(/[^A-Z0-9]/g, '');
+                }
+
+                function classifyAssetClass(sym) {
+                    const s = normalizeSymbol(sym);
+                    if (!s) return 'other';
+                    if (/^(XAU|XAG|GOLD|SILVER)/.test(s)) return 'metal';
+                    if (/^(BTC|ETH|LTC|XRP|SOL|DOGE|ADA|BNB)/.test(s)) return 'crypto';
+                    if (/^(US30|US500|NAS|NQ|SPX|SP|DAX|FTSE|N225|JP225|UK100|HSI|AS51)/.test(s)) return 'index';
+                    if (['EURUSD','GBPUSD','AUDUSD','NZDUSD','USDCAD','USDCHF'].includes(s)) return 'forex-major';
+                    if (s.endsWith('JPY') && s.length === 6) return 'forex-jpy';
+                    if (s.length === 6) return 'forex-cross';
+                    return 'other';
+                }
+
+                function bucketTimeframe(period) {
+                    const p = String(period || '').toUpperCase().replace(/\s+/g, '');
+                    const map = {
+                        M1:'M1', M2:'M5', M3:'M5', M4:'M5', M5:'M5',
+                        M6:'M15', M10:'M15', M12:'M15', M15:'M15',
+                        M20:'M30', M30:'M30',
+                        H1:'H1', H2:'H4', H3:'H4', H4:'H4', H6:'H4', H8:'H4', H12:'D1',
+                        D1:'D1', W1:'W1', MN:'W1'
+                    };
+                    return map[p] || 'H1';
+                }
+
+                function isStrategySelected(info) {
+                    return info?.projectName && String(info.projectName).trim() !== ''
+                        && info?.databankName && String(info.databankName).trim() !== ''
+                        && info?.strategyName && String(info.strategyName).trim() !== '';
+                }
+
+                // Display helpers (extract fields from STRATEGY_DATA with multiple-key fallback)
+                function pickField(obj, ...keys) {
+                    for (const k of keys) {
+                        if (obj && obj[k] != null && obj[k] !== '') return obj[k];
+                    }
+                    return null;
+                }
+                const displaySymbol = computed(() => {
+                    const v = pickField(strategyInfo.value, 'symbol', 'Symbol', 'ticker', 'instrument');
+                    return v || '—';
+                });
+                const displayTimeframe = computed(() => {
+                    const v = pickField(strategyInfo.value, 'period', 'Period', 'timeframe', 'Timeframe', 'tf', 'TF');
+                    return v || '—';
+                });
+                const displayDateRange = computed(() => {
+                    const from = pickField(strategyInfo.value, 'dateFrom', 'fromDate', 'from', 'startDate', 'dataFrom');
+                    const to = pickField(strategyInfo.value, 'dateTo', 'toDate', 'to', 'endDate', 'dataTo');
+                    if (from && to) return `${from} → ${to}`;
+                    return '—';
+                });
+
+                // ==========================================
+                // 6. Knowledge-base lookup with confidence cascade
+                // ==========================================
+                function lookupInKnowledgeBase(indicatorId, assetClass, tfBucket) {
+                    const ind = KNOWLEDGE_BASE[indicatorId];
+                    if (!ind) return null;
+                    const byClass = ind[assetClass];
+                    if (byClass && byClass[tfBucket]) {
+                        const e = byClass[tfBucket];
+                        return { parameters: deepClone(e.parameters), rationale: e.rationale, confidence: 0.95 + (e.confidence_boost || 0) };
+                    }
+                    if (byClass && byClass.default) {
+                        const e = byClass.default;
+                        return { parameters: deepClone(e.parameters), rationale: e.rationale, confidence: 0.75 };
+                    }
+                    if (ind.default) {
+                        const e = ind.default;
+                        return { parameters: deepClone(e.parameters), rationale: e.rationale, confidence: 0.55 };
+                    }
+                    return null;
+                }
+
+                function deepClone(o) { return JSON.parse(JSON.stringify(o)); }
+
+                // Generic defaults for indicators that have no KB coverage
+                function genericDefaults(indicatorId) {
+                    const meta = {
+                        RSI:   { parameters: [{ name: 'period', type: 'int', min: 7,  max: 25, step: 1, default: 14 }, { name: 'overbought', type: 'int', min: 65, max: 85, step: 1, default: 70 }, { name: 'oversold', type: 'int', min: 15, max: 35, step: 1, default: 30 }], rationale: 'Generic RSI defaults (no KB or online match for this combination).' },
+                        MACD:  { parameters: [{ name: 'fastEma', type: 'int', min: 5,  max: 20, step: 1, default: 12 }, { name: 'slowEma', type: 'int', min: 18, max: 40, step: 1, default: 26 }, { name: 'signal',  type: 'int', min: 5,  max: 15, step: 1, default: 9  }], rationale: 'Generic MACD defaults (no KB or online match).' },
+                        BB:    { parameters: [{ name: 'period', type: 'int',   min: 10, max: 30, step: 1,  default: 20 }, { name: 'stdDev', type: 'float', min: 1.5, max: 2.5, step: 0.1, default: 2.0 }], rationale: 'Generic Bollinger Bands defaults.' },
+                        ATR:   { parameters: [{ name: 'period', type: 'int', min: 7, max: 21, step: 1, default: 14 }], rationale: 'Generic ATR default (Wilder 14).' },
+                        MA:    { parameters: [{ name: 'period', type: 'int', min: 5, max: 200, step: 1, default: 50 }], rationale: 'Generic MA default.' },
+                        STOCH: { parameters: [{ name: 'kPeriod', type: 'int', min: 5,  max: 21, step: 1, default: 14 }, { name: 'dPeriod', type: 'int', min: 1,  max: 7,  step: 1, default: 3 }, { name: 'slowing', type: 'int', min: 1,  max: 5,  step: 1, default: 3 }, { name: 'overbought', type: 'int', min: 70, max: 90, step: 1, default: 80 }, { name: 'oversold',   type: 'int', min: 10, max: 30, step: 1, default: 20 }], rationale: 'Generic Stochastic defaults (Lane 14/3/3).' },
+                        ADX:   { parameters: [{ name: 'period', type: 'int', min: 7,  max: 30, step: 1, default: 14 }, { name: 'threshold', type: 'int', min: 18, max: 30, step: 1, default: 25 }], rationale: 'Generic ADX defaults (Wilder 14/25).' },
+                        CCI:   { parameters: [{ name: 'period', type: 'int', min: 10, max: 30, step: 1, default: 20 }, { name: 'upperBand', type: 'int', min: 80,  max: 200, step: 5, default: 100 }, { name: 'lowerBand', type: 'int', min: -200, max: -80, step: 5, default: -100 }], rationale: 'Generic CCI defaults (Lambert 20/±100).' },
+                        WILLR: { parameters: [{ name: 'period', type: 'int', min: 7,  max: 21, step: 1, default: 14 }, { name: 'overbought', type: 'int', min: -25, max: -10, step: 1, default: -20 }, { name: 'oversold',   type: 'int', min: -90, max: -75, step: 1, default: -80 }], rationale: 'Generic Williams %R defaults.' },
+                        OBV:   { parameters: [], rationale: 'On-Balance Volume has no tunable parameters.' },
+                        MFI:   { parameters: [{ name: 'period', type: 'int', min: 7,  max: 21, step: 1, default: 14 }, { name: 'overbought', type: 'int', min: 70, max: 90, step: 1, default: 80 }, { name: 'oversold',   type: 'int', min: 10, max: 30, step: 1, default: 20 }], rationale: 'Generic MFI defaults.' },
+                        AROON: { parameters: [{ name: 'period', type: 'int', min: 7,  max: 30, step: 1, default: 14 }, { name: 'threshold', type: 'int', min: 50, max: 90, step: 5, default: 70 }], rationale: 'Generic Aroon defaults.' }
+                    };
+                    const m = meta[indicatorId];
+                    return m ? { parameters: deepClone(m.parameters), rationale: m.rationale } : { parameters: [], rationale: 'No defaults available.' };
+                }
+
+                // ==========================================
+                // 7. Online fetch (Wikipedia first, then CORS proxies)
+                // ==========================================
+                const PROXIES = [
+                    { name: 'allorigins', buildUrl: t => `https://api.allorigins.win/raw?url=${encodeURIComponent(t)}` },
+                    { name: 'corsproxy',  buildUrl: t => `https://corsproxy.io/?${encodeURIComponent(t)}` },
+                    { name: 'codetabs',   buildUrl: t => `https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(t)}` }
+                ];
+
+                async function fetchWithTimeout(url, ms = 5000) {
+                    const ctrl = new AbortController();
+                    const tid = setTimeout(() => ctrl.abort(), ms);
+                    try {
+                        return await fetch(url, { signal: ctrl.signal, credentials: 'omit' });
+                    } finally {
+                        clearTimeout(tid);
+                    }
+                }
+
+                // Regex patterns for parameter extraction from web text
+                const ONLINE_PATTERNS = {
+                    RSI:   { period: /\bperiod\s*[=:]?\s*(\d+)/i,  overbought: /\boverbought\s*[=:]?\s*(\d+)/i,  oversold: /\boversold\s*[=:]?\s*(\d+)/i },
+                    MACD:  { fastEma: /\bfast[_\s-]?ema\s*[=:]?\s*(\d+)/i, slowEma: /\bslow[_\s-]?ema\s*[=:]?\s*(\d+)/i, signal: /\bsignal\s*[=:]?\s*(\d+)/i },
+                    BB:    { period: /\bperiod\s*[=:]?\s*(\d+)/i, stdDev: /(\d+(?:\.\d+)?)\s*(?:std|standard)[-\s]?dev(?:iation)?/i },
+                    ATR:   { period: /\bperiod\s*[=:]?\s*(\d+)/i },
+                    MA:    { period: /\bperiod\s*[=:]?\s*(\d+)/i },
+                    STOCH: { kPeriod: /%K\s*[=:]?\s*(\d+)/i, dPeriod: /%D\s*[=:]?\s*(\d+)/i, slowing: /\bslowing\s*[=:]?\s*(\d+)/i },
+                    ADX:   { period: /\bperiod\s*[=:]?\s*(\d+)/i, threshold: /\bthreshold\s*[=:]?\s*(\d+)/i },
+                    CCI:   { period: /\bperiod\s*[=:]?\s*(\d+)/i, upperBand: /\b(?:upper|overbought)\s*[=:]?\s*(\d+)/i, lowerBand: /\b(?:lower|oversold)\s*[=:]?\s*-?(\d+)/i },
+                    WILLR: { period: /\bperiod\s*[=:]?\s*(\d+)/i },
+                    OBV:   {},
+                    MFI:   { period: /\bperiod\s*[=:]?\s*(\d+)/i },
+                    AROON: { period: /\bperiod\s*[=:]?\s*(\d+)/i }
+                };
+
+                function parseOnlineRanges(text, indicatorId) {
+                    const patterns = ONLINE_PATTERNS[indicatorId];
+                    if (!patterns || !text) return null;
+                    const generic = genericDefaults(indicatorId);
+                    let hitCount = 0;
+                    for (const p of generic.parameters) {
+                        const re = patterns[p.name];
+                        if (!re) continue;
+                        const m = re.exec(text);
+                        if (m && m[1]) {
+                            const v = parseFloat(m[1]);
+                            if (!isNaN(v)) {
+                                p.default = v;
+                                const spread = Math.max(1, Math.round(v * 0.4));
+                                p.min = Math.max(0, v - spread);
+                                p.max = v + spread;
+                                hitCount++;
+                            }
+                        }
+                    }
+                    if (hitCount === 0) return null;
+                    return {
+                        parameters: generic.parameters,
+                        rationale: 'Best-effort extraction from web search; please verify before use.',
+                        confidence: Math.min(0.6, 0.4 + hitCount * 0.05)
+                    };
+                }
+
+                async function fetchOnline(indicatorId, assetClass, tfBucket) {
+                    const q = `${indicatorId} ${tfBucket} ${assetClass} parameter range`;
+                    // 1) Wikipedia (CORS-native)
+                    try {
+                        const wikiUrl = `https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=${encodeURIComponent(indicatorId)}&format=json&origin=*`;
+                        const r = await fetchWithTimeout(wikiUrl, 4000);
+                        if (r.ok) {
+                            const j = await r.json();
+                            const hits = (j?.query?.search || []).slice(0, 3);
+                            const text = hits.map(h => h.snippet || '').join(' ');
+                            const parsed = parseOnlineRanges(text, indicatorId);
+                            if (parsed) return parsed;
+                        }
+                    } catch (e) { /* fall through */ }
+                    // 2) CORS proxies with DuckDuckGo HTML
+                    const ddg = `https://html.duckduckgo.com/html/?q=${encodeURIComponent('best ' + q)}`;
+                    for (const proxy of PROXIES) {
+                        try {
+                            const r = await fetchWithTimeout(proxy.buildUrl(ddg), 5000);
+                            if (!r.ok) continue;
+                            const text = await r.text();
+                            const parsed = parseOnlineRanges(text, indicatorId);
+                            if (parsed) return parsed;
+                        } catch (e) { /* try next */ }
+                    }
+                    return null;
+                }
+
+                // ==========================================
+                // 8. Main calibration orchestrator
+                // ==========================================
+                async function runCalibration() {
+                    if (!canCalibrate.value) return;
+                    isCalibrating.value = true;
+                    results.value = [];
+                    const symRaw = pickField(strategyInfo.value, 'symbol', 'Symbol', 'ticker', 'instrument');
+                    const tfRaw = pickField(strategyInfo.value, 'period', 'Period', 'timeframe', 'Timeframe', 'tf', 'TF');
+                    const symbol = normalizeSymbol(symRaw);
+                    const assetClass = classifyAssetClass(symbol);
+                    const tfBucket = bucketTimeframe(tfRaw);
+
+                    for (const indId of selectedIndicators.value) {
+                        let entry = lookupInKnowledgeBase(indId, assetClass, tfBucket);
+                        if (entry) {
+                            results.value.push({ id: indId, name: indId, source: 'KB', ...entry });
+                        } else {
+                            // Try online
+                            entry = await fetchOnline(indId, assetClass, tfBucket);
+                            if (entry) {
+                                results.value.push({ id: indId, name: indId, source: 'ONLINE', ...entry });
+                            } else {
+                                // Manual fallback
+                                const g = genericDefaults(indId);
+                                results.value.push({ id: indId, name: indId, source: 'MANUAL', ...g, confidence: 0.3 });
+                            }
+                        }
+                    }
+                    isCalibrating.value = false;
+                }
+
+                function resetResults() {
+                    results.value = [];
+                }
+
+                // ==========================================
+                // 9. Output JSON builder + download / copy
+                // ==========================================
+                function buildOutputJson() {
+                    const sym = pickField(strategyInfo.value, 'symbol', 'Symbol', 'ticker', 'instrument') || '';
+                    const tf  = pickField(strategyInfo.value, 'period', 'Period', 'timeframe', 'Timeframe', 'tf', 'TF') || '';
+                    const dateFrom = pickField(strategyInfo.value, 'dateFrom', 'fromDate', 'from', 'startDate', 'dataFrom') || '';
+                    const dateTo   = pickField(strategyInfo.value, 'dateTo', 'toDate', 'to', 'endDate', 'dataTo') || '';
+                    return {
+                        schemaVersion: '1.0',
+                        generatedBy: 'IndicatorCalibrator',
+                        generatorVersion: '1.0.0',
+                        symbol: normalizeSymbol(sym),
+                        timeframe: String(tf),
+                        assetClass: classifyAssetClass(sym),
+                        dateFrom: String(dateFrom),
+                        dateTo: String(dateTo),
+                        generatedAt: new Date().toISOString(),
+                        strategy: {
+                            projectName: strategyInfo.value.projectName || '',
+                            databankName: strategyInfo.value.databankName || '',
+                            strategyName: strategyInfo.value.strategyName || ''
+                        },
+                        indicators: results.value.map(r => ({
+                            name: r.name,
+                            block: r.name,
+                            source: r.source,
+                            confidence: Math.round(r.confidence * 100) / 100,
+                            rationale: r.rationale,
+                            parameters: r.parameters.map(p => ({
+                                name: p.name,
+                                type: p.type,
+                                min: p.min,
+                                max: p.max,
+                                step: p.step,
+                                default: p.default
+                            }))
+                        })),
+                        summary: {
+                            totalIndicators: results.value.length,
+                            kbHits: kbHits.value,
+                            onlineHits: onlineHits.value,
+                            manualHits: manualHits.value
+                        },
+                        importInstructions: '1) Open the strategy in SQX Builder. 2) For each indicator, right-click the indicator block -> "Search space" / "Indicator settings". 3) Enter the min, max, step, and default values for each parameter. 4) Click Build to start the genetic search with the calibrated ranges.'
+                    };
+                }
+
+                function downloadJson() {
+                    const data = buildOutputJson();
+                    const json = JSON.stringify(data, null, 2);
+                    const filename = `${data.symbol || 'strategy'}_${data.timeframe || 'tf'}_calibration.json`;
+                    const blob = new Blob([json], { type: 'application/json' });
+                    const url = URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = filename;
+                    document.body.appendChild(a);
+                    a.click();
+                    document.body.removeChild(a);
+                    setTimeout(() => URL.revokeObjectURL(url), 1000);
+                    showToast(t('downloadSuccess') + ': ' + filename);
+                }
+
+                async function copyJson() {
+                    const json = JSON.stringify(buildOutputJson(), null, 2);
+                    try {
+                        if (navigator.clipboard && window.isSecureContext) {
+                            await navigator.clipboard.writeText(json);
+                        } else {
+                            const ta = document.createElement('textarea');
+                            ta.value = json;
+                            ta.style.position = 'fixed';
+                            ta.style.opacity = '0';
+                            document.body.appendChild(ta);
+                            ta.select();
+                            document.execCommand('copy');
+                            document.body.removeChild(ta);
+                        }
+                        showToast(t('copySuccess'));
+                    } catch (e) {
+                        showToast(t('copyFailed'));
+                    }
+                }
+
+                // ==========================================
+                // 10. Computed properties
+                // ==========================================
+                const canCalibrate = computed(() =>
+                    selectedIndicators.value.length > 0 &&
+                    !isCalibrating.value &&
+                    isStrategySelected(strategyInfo.value)
+                );
+                const kbHits     = computed(() => results.value.filter(r => r.source === 'KB').length);
+                const onlineHits = computed(() => results.value.filter(r => r.source === 'ONLINE').length);
+                const manualHits = computed(() => results.value.filter(r => r.source === 'MANUAL').length);
+                const jsonPreview = computed(() => {
+                    if (!results.value.length) return '';
+                    return JSON.stringify(buildOutputJson(), null, 2);
+                });
+
+                // ==========================================
+                // 11. Display helpers (label / class)
+                // ==========================================
+                function sourceLabel(s) {
+                    if (s === 'KB')     return t('sourceKbLabel');
+                    if (s === 'ONLINE') return t('sourceOnlineLabel');
+                    if (s === 'MANUAL') return t('sourceManualLabel');
+                    return s;
+                }
+                function paramTypeLabel(t) {
+                    if (t === 'int')   return t_('paramTypeInt');
+                    if (t === 'float') return t_('paramTypeFloat');
+                    if (t === 'enum')  return t_('paramTypeEnum');
+                    return t;
+                }
+                // alias to avoid shadowing the `t` i18n helper
+                function t_(key) { return t(key); }
+                function confidenceBadgeClass(c) {
+                    if (c >= 0.7) return 'badge-success';
+                    if (c >= 0.4) return 'badge-warning';
+                    return 'badge-danger';
+                }
+                function formatRationale(r) {
+                    return String(r || '').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+                }
+
+                // ==========================================
+                // 12. PostMessage handler (SQX host -> plugin)
+                // ==========================================
+                const handleMessage = (event) => {
+                    if (!event.data || !event.data.type) return;
+                    const type = event.data.type;
+                    const payload = event.data.data;
+
+                    if (type === 'STRATEGY_DATA') {
+                        // Merge with the previous payload so partial updates don't blank fields.
+                        strategyInfo.value = Object.assign({}, strategyInfo.value, payload || {});
+                        // Reset calibration results on strategy change (but keep selections)
+                        results.value = [];
+                    }
+                    else if (type === 'STATS_RESPONSE' || type === 'ORDERS_RESPONSE') {
+                        // Silently accept; this plugin does not use stats or orders.
+                    }
+                    else if (type === 'SET_LANGUAGE') {
+                        const language = event.data.language || payload;
+                        const nextLocale = (typeof language === 'string' ? language : language?.flag || 'en').trim();
+                        lang.value = nextLocale;
+                        localeVersion.value++;
+                        document.documentElement.setAttribute('lang', nextLocale);
+                        loadLocale(nextLocale).then(() => { localeVersion.value++; });
+                    }
+                    else if (type === 'SET_THEME' || type === 'SWITCH_THEME') {
+                        const newTheme = event.data.theme || payload;
+                        if (newTheme === 'dark' || newTheme === 'light') {
+                            theme.value = newTheme;
+                            document.documentElement.setAttribute('data-theme', theme.value);
+                        }
+                    }
+                    else if (type === 'LAST_SETTINGS_XML_RESPONSE') {
+                        // The host may push settings XML; we use it to backfill symbol/timeframe/dates.
+                        const xml = payload?.lastSettingsXml;
+                        if (xml) {
+                            const fromMatch = xml.match(/<From>([^<]+)<\/From>/i) || xml.match(/DataFrom="([^"]+)"/i);
+                            const toMatch   = xml.match(/<To>([^<]+)<\/To>/i)     || xml.match(/DataTo="([^"]+)"/i);
+                            const symMatch  = xml.match(/Symbol="([^"]+)"/i)      || xml.match(/<Symbol>([^<]+)<\/Symbol>/i);
+                            const tfMatch   = xml.match(/Period="([^"]+)"/i)     || xml.match(/<Period>([^<]+)<\/Period>/i);
+                            if (fromMatch) strategyInfo.value.dateFrom = fromMatch[1];
+                            if (toMatch)   strategyInfo.value.dateTo   = toMatch[1];
+                            if (symMatch && !strategyInfo.value.symbol)  strategyInfo.value.symbol  = symMatch[1];
+                            if (tfMatch  && !strategyInfo.value.period)  strategyInfo.value.period  = tfMatch[1];
+                        }
+                    }
+                };
+
+                // ==========================================
+                // 13. Lifecycle
+                // ==========================================
+                onMounted(() => {
+                    loadLocale('en').then(() => { localeVersion.value++; });
+                    window.addEventListener('message', handleMessage);
+                });
+
+                onUnmounted(() => {
+                    window.removeEventListener('message', handleMessage);
+                    clearTimeout(toastTimer);
+                });
+
+                // ==========================================
+                // 14. Expose to template
+                // ==========================================
+                return {
+                    theme, lang, t, tHtml,
+                    indicatorCatalog,
+                    strategyInfo,
+                    selectedIndicators,
+                    results,
+                    isCalibrating,
+                    canCalibrate,
+                    kbHits, onlineHits, manualHits,
+                    jsonPreview,
+                    isStrategySelected,
+                    displaySymbol, displayTimeframe, displayDateRange,
+                    runCalibration,
+                    resetResults,
+                    downloadJson,
+                    copyJson,
+                    sourceLabel,
+                    paramTypeLabel,
+                    confidenceBadgeClass,
+                    formatRationale,
+                    toastVisible,
+                    toastMessage
+                };
+            }
+        }).mount('#app');
+    </script>
+</body>
+
+</html>

@@ -1,0 +1,73 @@
+{
+  "title": "Indicator Calibrator",
+  "subtitle": "Generate search-space ranges for the SQX Builder from the active strategy's symbol and timeframe.",
+
+  "noStrategySelected": "No strategy selected — pick a strategy in SQX to begin calibration.",
+
+  "symbolLabel": "Symbol",
+  "timeframeLabel": "Timeframe",
+  "dataRangeLabel": "Data Range",
+  "strategyLabel": "Strategy",
+
+  "indicatorsHeader": "Indicators",
+  "calibrateButton": "Calibrate Selected",
+  "calibratingLabel": "Calibrating…",
+  "resetButton": "Reset Results",
+  "emptyResultsHint": "Select one or more indicators on the left and click Calibrate to generate ranges.",
+
+  "kbHitsLabel": "from KB",
+  "onlineHitsLabel": "online",
+  "manualHitsLabel": "manual",
+
+  "sourceKbLabel": "KB",
+  "sourceOnlineLabel": "Online",
+  "sourceManualLabel": "Manual",
+  "sourceTagTooltipHtml": "<strong>KB</strong>: matched the offline knowledge base (curated ranges).<br><strong>Online</strong>: extracted from a web search via CORS proxy — please verify.<br><strong>Manual</strong>: generic defaults — review carefully before using in production.",
+
+  "minLabel": "Min",
+  "maxLabel": "Max",
+  "stepLabel": "Step",
+  "defaultLabel": "Default",
+
+  "jsonPreviewCardTitle": "Generated JSON",
+  "copyJsonButton": "Copy",
+  "downloadJsonButton": "Download",
+  "importInstructionsHtml": "<strong>How to import into the SQX Builder:</strong><ol style=\"margin: 5px 0 0 18px; padding: 0;\"><li>Save the downloaded JSON next to your project file.</li><li>Open the strategy in <strong>SQX Builder</strong>.</li><li>For each indicator in the <code>indicators</code> array, right-click the block on the canvas and choose <strong>Search space</strong> (or <strong>Indicator settings</strong>).</li><li>Enter the <code>min</code>, <code>max</code>, <code>step</code>, and <code>default</code> values for each parameter.</li><li>Repeat for every indicator, then click <strong>Build</strong> to start the genetic search with the calibrated ranges.</li></ol><em style=\"display:block; margin-top:8px;\">SQX does not provide a native JSON import path for indicator search space. The workflow above is the standard manual procedure.</em>",
+
+  "rsiTooltipHtml": "<strong>RSI</strong> — Relative Strength Index. Mean-reversion oscillator (Wilder, 1978). Classic default: period 14, overbought 70, oversold 30.",
+  "macdTooltipHtml": "<strong>MACD</strong> — Moving Average Convergence/Divergence. Trend-following momentum (Appel, 1978). Classic default: fast EMA 12, slow EMA 26, signal 9.",
+  "bbTooltipHtml": "<strong>Bollinger Bands</strong> — Volatility envelope. Classic default: period 20, 2 standard deviations.",
+  "atrTooltipHtml": "<strong>ATR</strong> — Average True Range. Volatility measure, primarily used for stops. Wilder default: period 14.",
+  "maTooltipHtml": "<strong>Moving Average</strong> — SMA / EMA / WMA / SMMA. Trend filter. Common periods: 20, 50, 100, 200 depending on timeframe.",
+  "stochTooltipHtml": "<strong>Stochastic Oscillator</strong> — Momentum oscillator (Lane). Classic default: %K 14, %D 3, slowing 3, overbought 80, oversold 20.",
+  "adxTooltipHtml": "<strong>ADX</strong> — Average Directional Index. Measures trend strength, not direction. Wilder default: period 14, trend threshold 25.",
+  "cciTooltipHtml": "<strong>CCI</strong> — Commodity Channel Index. Mean-reversion / breakout hybrid (Lambert). Classic default: period 20, upper +100, lower -100.",
+  "willrTooltipHtml": "<strong>Williams %R</strong> — Inverted Stochastic. Classic default: period 14, overbought -20, oversold -80.",
+  "obvTooltipHtml": "<strong>OBV</strong> — On-Balance Volume. Cumulative volume trend. <em>No tunable parameters in SQX</em> — included for completeness.",
+  "mfiTooltipHtml": "<strong>MFI</strong> — Money Flow Index. Volume-weighted RSI. Classic default: period 14, overbought 80, oversold 20.",
+  "aroonTooltipHtml": "<strong>Aroon</strong> — Trend emergence / exhaustion indicator. Classic default: period 14, threshold 70.",
+
+  "noOnlineResults": "No online calibration available for this indicator on this asset class.",
+  "confidenceHigh": "High confidence",
+  "confidenceMedium": "Medium confidence",
+  "confidenceLow": "Low confidence",
+
+  "copySuccess": "Copied to clipboard",
+  "copyFailed": "Copy failed — please copy manually from the JSON panel",
+  "downloadSuccess": "Downloaded",
+
+  "jsonFilenamePattern": "{symbol}_{timeframe}_calibration.json",
+
+  "paramTypeInt": "integer",
+  "paramTypeFloat": "decimal",
+  "paramTypeEnum": "enum",
+
+  "strategyInfoMissing": "Strategy info unavailable — open a strategy and try again.",
+  "noIndicatorsSelected": "Select at least one indicator first.",
+
+  "kbDescription": "Offline ranges curated from trader literature (Wilder, Bollinger, Appel, etc.).",
+  "onlineDescription": "Live web search via CORS proxy. Slower and less reliable — use as fallback only.",
+  "manualDescription": "Generic defaults. Use only as a last resort; review carefully.",
+
+  "disclaimerHtml": "This analysis is provided strictly for informational and educational purposes within StrategyQuant X. It does not constitute financial, investment, or trading advice. All results, including backtests and simulations, are based on historical data and hypothetical performance, which may not reflect future market conditions. Past performance is not indicative of future results. Trading involves substantial risk, and you should conduct your own independent research and consult a licensed financial advisor before making any investment or trading decisions. <strong>This tool utilizes statistical math based on historical sequences; actual market execution may vary significantly.</strong>"
+}

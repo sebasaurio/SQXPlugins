@@ -1,0 +1,73 @@
+{
+  "title": "Kalibrator Indikator",
+  "subtitle": "Menghasilkan rentang ruang pencarian untuk SQX Builder dari simbol dan timeframe strategi aktif.",
+
+  "noStrategySelected": "Tidak ada strategi yang dipilih — pilih strategi di SQX untuk memulai kalibrasi.",
+
+  "symbolLabel": "Simbol",
+  "timeframeLabel": "Timeframe",
+  "dataRangeLabel": "Rentang Data",
+  "strategyLabel": "Strategi",
+
+  "indicatorsHeader": "Indikator",
+  "calibrateButton": "Kalibrasi yang Dipilih",
+  "calibratingLabel": "Mengkalibrasi…",
+  "resetButton": "Atur Ulang Hasil",
+  "emptyResultsHint": "Pilih satu atau beberapa indikator di sebelah kiri dan klik Kalibrasi untuk menghasilkan rentang.",
+
+  "kbHitsLabel": "dari KB",
+  "onlineHitsLabel": "online",
+  "manualHitsLabel": "manual",
+
+  "sourceKbLabel": "KB",
+  "sourceOnlineLabel": "Online",
+  "sourceManualLabel": "Manual",
+  "sourceTagTooltipHtml": "<strong>KB</strong>: cocok dengan basis pengetahuan offline (rentang terkurasi).<br><strong>Online</strong>: diekstrak dari pencarian web melalui proxy CORS — harap diverifikasi.<br><strong>Manual</strong>: nilai default generik — periksa dengan cermat sebelum digunakan di produksi.",
+
+  "minLabel": "Min",
+  "maxLabel": "Maks",
+  "stepLabel": "Langkah",
+  "defaultLabel": "Default",
+
+  "jsonPreviewCardTitle": "JSON yang Dihasilkan",
+  "copyJsonButton": "Salin",
+  "downloadJsonButton": "Unduh",
+  "importInstructionsHtml": "<strong>Cara mengimpor ke SQX Builder:</strong><ol style=\"margin: 5px 0 0 18px; padding: 0;\"><li>Simpan JSON yang diunduh di samping file proyek Anda.</li><li>Buka strategi di <strong>SQX Builder</strong>.</li><li>Untuk setiap indikator dalam array <code>indicators</code>, klik kanan pada blok di kanvas dan pilih <strong>Search space</strong> (atau <strong>Indicator settings</strong>).</li><li>Masukkan nilai <code>min</code>, <code>max</code>, <code>step</code>, dan <code>default</code> untuk setiap parameter.</li><li>Ulangi untuk setiap indikator, lalu klik <strong>Build</strong> untuk memulai pencarian genetik dengan rentang yang dikalibrasi.</li></ol><em style=\"display:block; margin-top:8px;\">SQX tidak menyediakan jalur impor JSON asli untuk ruang pencarian indikator. Prosedur di atas adalah metode manual standar.</em>",
+
+  "rsiTooltipHtml": "<strong>RSI</strong> — Indeks Kekuatan Relatif. Osilator mean-reversion (Wilder, 1978). Default: periode 14, overbought 70, oversold 30.",
+  "macdTooltipHtml": "<strong>MACD</strong> — Konvergensi/Divergensi Rata-rata Bergerak. Momentum pengikut tren (Appel, 1978). Default: EMA cepat 12, EMA lambat 26, sinyal 9.",
+  "bbTooltipHtml": "<strong>Bollinger Bands</strong> — Selubung volatilitas. Default: periode 20, 2 deviasi standar.",
+  "atrTooltipHtml": "<strong>ATR</strong> — Average True Range. Ukuran volatilitas, terutama digunakan untuk stop. Default (Wilder): periode 14.",
+  "maTooltipHtml": "<strong>Moving Average</strong> — SMA / EMA / WMA / SMMA. Filter tren. Periode umum: 20, 50, 100, 200 tergantung timeframe.",
+  "stochTooltipHtml": "<strong>Osilator Stochastic</strong> — Momentum (Lane). Default: %K 14, %D 3, perlambatan 3, overbought 80, oversold 20.",
+  "adxTooltipHtml": "<strong>ADX</strong> — Average Directional Index. Mengukur kekuatan tren, bukan arah. Default (Wilder): periode 14, ambang batas 25.",
+  "cciTooltipHtml": "<strong>CCI</strong> — Commodity Channel Index. Hibrida mean-reversion/breakout (Lambert). Default: periode 20, atas +100, bawah -100.",
+  "willrTooltipHtml": "<strong>Williams %R</strong> — Stochastic terbalik. Default: periode 14, overbought -20, oversold -80.",
+  "obvTooltipHtml": "<strong>OBV</strong> — On-Balance Volume. Tren volume kumulatif. <em>Tidak ada parameter yang dapat diatur di SQX</em> — disertakan untuk kelengkapan.",
+  "mfiTooltipHtml": "<strong>MFI</strong> — Money Flow Index. RSI tertimbang volume. Default: periode 14, overbought 80, oversold 20.",
+  "aroonTooltipHtml": "<strong>Aroon</strong> — Indikator kemunculan/kehabisan tren. Default: periode 14, ambang batas 70.",
+
+  "noOnlineResults": "Tidak ada kalibrasi online yang tersedia untuk indikator ini pada kelas aset ini.",
+  "confidenceHigh": "Kepercayaan tinggi",
+  "confidenceMedium": "Kepercayaan sedang",
+  "confidenceLow": "Kepercayaan rendah",
+
+  "copySuccess": "Disalin ke clipboard",
+  "copyFailed": "Penyalinan gagal — salin secara manual dari panel JSON",
+  "downloadSuccess": "Diunduh",
+
+  "jsonFilenamePattern": "{symbol}_{timeframe}_calibration.json",
+
+  "paramTypeInt": "bilangan bulat",
+  "paramTypeFloat": "desimal",
+  "paramTypeEnum": "enum",
+
+  "strategyInfoMissing": "Informasi strategi tidak tersedia — buka strategi dan coba lagi.",
+  "noIndicatorsSelected": "Pilih setidaknya satu indikator terlebih dahulu.",
+
+  "kbDescription": "Rentang offline yang dikurasi dari literatur trader (Wilder, Bollinger, Appel, dll.).",
+  "onlineDescription": "Pencarian web langsung melalui proxy CORS. Lebih lambat dan kurang andal — gunakan hanya sebagai cadangan.",
+  "manualDescription": "Nilai default generik. Gunakan hanya sebagai pilihan terakhir; periksa dengan cermat.",
+
+  "disclaimerHtml": "Analisis ini disediakan secara ketat untuk tujuan informasi dan edukasi dalam StrategyQuant X. Ini bukan merupakan nasihat keuangan, investasi, atau perdagangan. Semua hasil, termasuk backtest dan simulasi, didasarkan pada data historis dan kinerja hipotetis, yang mungkin tidak mencerminkan kondisi pasar di masa depan. Kinerja masa lalu bukan indikator hasil di masa depan. Perdagangan melibatkan risiko yang signifikan, dan Anda harus melakukan riset independen serta berkonsultasi dengan penasihat keuangan berlisensi sebelum membuat keputusan investasi atau perdagangan apa pun. <strong>Alat ini menggunakan matematika statistik berbasis rangkaian historis; pelaksanaan pasar yang sebenarnya dapat berbeda secara signifikan.</strong>"
+}

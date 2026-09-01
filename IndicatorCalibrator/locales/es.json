@@ -1,0 +1,73 @@
+{
+  "title": "Calibrador de Indicadores",
+  "subtitle": "Genera rangos de espacio de búsqueda para el SQX Builder a partir del símbolo y timeframe de la estrategia activa.",
+
+  "noStrategySelected": "Ninguna estrategia seleccionada — elige una estrategia en SQX para iniciar la calibración.",
+
+  "symbolLabel": "Símbolo",
+  "timeframeLabel": "Timeframe",
+  "dataRangeLabel": "Rango de Datos",
+  "strategyLabel": "Estrategia",
+
+  "indicatorsHeader": "Indicadores",
+  "calibrateButton": "Calibrar Seleccionados",
+  "calibratingLabel": "Calibrando…",
+  "resetButton": "Reiniciar Resultados",
+  "emptyResultsHint": "Selecciona uno o más indicadores a la izquierda y haz clic en Calibrar para generar los rangos.",
+
+  "kbHitsLabel": "de KB",
+  "onlineHitsLabel": "en línea",
+  "manualHitsLabel": "manual",
+
+  "sourceKbLabel": "KB",
+  "sourceOnlineLabel": "En línea",
+  "sourceManualLabel": "Manual",
+  "sourceTagTooltipHtml": "<strong>KB</strong>: coincide con la base de conocimiento offline (rangos curados).<br><strong>En línea</strong>: extraído de una búsqueda web vía proxy CORS — por favor verifica.<br><strong>Manual</strong>: valores por defecto genéricos — revisa cuidadosamente antes de usar en producción.",
+
+  "minLabel": "Mín",
+  "maxLabel": "Máx",
+  "stepLabel": "Paso",
+  "defaultLabel": "Por defecto",
+
+  "jsonPreviewCardTitle": "JSON Generado",
+  "copyJsonButton": "Copiar",
+  "downloadJsonButton": "Descargar",
+  "importInstructionsHtml": "<strong>Cómo importar al SQX Builder:</strong><ol style=\"margin: 5px 0 0 18px; padding: 0;\"><li>Guarda el JSON descargado junto al archivo de tu proyecto.</li><li>Abre la estrategia en <strong>SQX Builder</strong>.</li><li>Para cada indicador del array <code>indicators</code>, haz clic derecho en el bloque del canvas y elige <strong>Search space</strong> (o <strong>Indicator settings</strong>).</li><li>Introduce los valores <code>min</code>, <code>max</code>, <code>step</code> y <code>default</code> de cada parámetro.</li><li>Repite para cada indicador y haz clic en <strong>Build</strong> para iniciar la búsqueda genética con los rangos calibrados.</li></ol><em style=\"display:block; margin-top:8px;\">SQX no dispone de una ruta nativa de importación JSON para el espacio de búsqueda. El flujo anterior es el procedimiento manual estándar.</em>",
+
+  "rsiTooltipHtml": "<strong>RSI</strong> — Índice de Fuerza Relativa. Oscilador de reversión a la media (Wilder, 1978). Por defecto: periodo 14, sobrecompra 70, sobreventa 30.",
+  "macdTooltipHtml": "<strong>MACD</strong> — Convergencia/Divergencia de Medias Móviles. Momentum seguidor de tendencia (Appel, 1978). Por defecto: EMA rápida 12, EMA lenta 26, señal 9.",
+  "bbTooltipHtml": "<strong>Bandas de Bollinger</strong> — Envolvente de volatilidad. Por defecto: periodo 20, 2 desviaciones estándar.",
+  "atrTooltipHtml": "<strong>ATR</strong> — Rango Verdadero Medio. Medida de volatilidad, usada principalmente para stops. Por defecto (Wilder): periodo 14.",
+  "maTooltipHtml": "<strong>Media Móvil</strong> — SMA / EMA / WMA / SMMA. Filtro de tendencia. Periodos comunes: 20, 50, 100, 200 según timeframe.",
+  "stochTooltipHtml": "<strong>Oscilador Estocástico</strong> — Momentum (Lane). Por defecto: %K 14, %D 3, slowing 3, sobrecompra 80, sobreventa 20.",
+  "adxTooltipHtml": "<strong>ADX</strong> — Índice Direccional Medio. Mide la fuerza de la tendencia, no la dirección. Por defecto (Wilder): periodo 14, umbral 25.",
+  "cciTooltipHtml": "<strong>CCI</strong> — Índice de Canal de Materias Primas. Híbrido reversión/ruptura (Lambert). Por defecto: periodo 20, superior +100, inferior -100.",
+  "willrTooltipHtml": "<strong>Williams %R</strong> — Estocástico invertido. Por defecto: periodo 14, sobrecompra -20, sobreventa -80.",
+  "obvTooltipHtml": "<strong>OBV</strong> — Volumen de Balance. Tendencia acumulativa de volumen. <em>Sin parámetros ajustables en SQX</em> — incluido por completitud.",
+  "mfiTooltipHtml": "<strong>MFI</strong> — Índice de Flujo de Dinero. RSI ponderado por volumen. Por defecto: periodo 14, sobrecompra 80, sobreventa 20.",
+  "aroonTooltipHtml": "<strong>Aroon</strong> — Indicador de aparición/agotamiento de tendencia. Por defecto: periodo 14, umbral 70.",
+
+  "noOnlineResults": "No hay calibración online disponible para este indicador en esta clase de activo.",
+  "confidenceHigh": "Alta confianza",
+  "confidenceMedium": "Confianza media",
+  "confidenceLow": "Baja confianza",
+
+  "copySuccess": "Copiado al portapapeles",
+  "copyFailed": "Error al copiar — copia manualmente desde el panel JSON",
+  "downloadSuccess": "Descargado",
+
+  "jsonFilenamePattern": "{symbol}_{timeframe}_calibration.json",
+
+  "paramTypeInt": "entero",
+  "paramTypeFloat": "decimal",
+  "paramTypeEnum": "enum",
+
+  "strategyInfoMissing": "Información de la estrategia no disponible — abre una estrategia y vuelve a intentarlo.",
+  "noIndicatorsSelected": "Selecciona al menos un indicador primero.",
+
+  "kbDescription": "Rangos offline curados a partir de literatura de trading (Wilder, Bollinger, Appel, etc.).",
+  "onlineDescription": "Búsqueda web en vivo vía proxy CORS. Más lento y menos fiable — usar solo como respaldo.",
+  "manualDescription": "Valores por defecto genéricos. Usar solo como último recurso; revisa cuidadosamente.",
+
+  "disclaimerHtml": "Este análisis se proporciona estrictamente con fines informativos y educativos dentro de StrategyQuant X. No constituye asesoramiento financiero, de inversión o de trading. Todos los resultados, incluidas las pruebas retrospectivas (backtests) y las simulaciones, se basan en datos históricos y en rendimiento hipotético, que puede no reflejar las condiciones futuras del mercado. El rendimiento pasado no indica resultados futuros. El trading implica un riesgo sustancial y debes realizar tu propia investigación independiente y consultar con un asesor financiero autorizado antes de tomar cualquier decisión de inversión o trading. <strong>Esta herramienta utiliza matemáticas estadísticas basadas en secuencias históricas; la ejecución real en el mercado puede variar significativamente.</strong>"
+}

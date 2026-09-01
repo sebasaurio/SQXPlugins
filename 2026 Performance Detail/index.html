@@ -1,0 +1,2199 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>2026 Performance Detail</title>
+<script src="vue.global.prod.js"></script>
+<script src="fullcalendar.min.js"></script>
+<script src="fc-es.min.js"></script>
+<style>
+:root {
+  --bg-body: #F0F2F5;
+  --bg-surface: #FFFFFF;
+  --bg-surface-2: #f5f6f8;
+  --text-main: #1a1a2e;
+  --text-muted: #6b7280;
+  --border-color: #e5e7eb;
+  --primary: #3b82f6;
+  --primary-hover: #2563eb;
+  --success: #10b981;
+  --danger: #ef4444;
+  --warning: #f59e0b;
+  --info: #06b6d4;
+  --shadow: 0 1px 3px rgba(0,0,0,0.06), 0 1px 2px rgba(0,0,0,0.04);
+  --shadow-hover: 0 4px 12px rgba(0,0,0,0.08), 0 2px 4px rgba(0,0,0,0.06);
+}
+[data-theme="dark"] {
+  --bg-body: #0f1117;
+  --bg-surface: #1a1b23;
+  --bg-surface-2: #25262e;
+  --text-main: #e4e5ed;
+  --text-muted: #9ca0af;
+  --border-color: #2e3040;
+  --primary: #60a5fa;
+  --primary-hover: #3b82f6;
+  --success: #34d399;
+  --danger: #f87171;
+  --shadow: 0 1px 3px rgba(0,0,0,0.2), 0 1px 2px rgba(0,0,0,0.15);
+  --shadow-hover: 0 4px 16px rgba(0,0,0,0.35), 0 2px 6px rgba(0,0,0,0.2);
+}
+*, *::before, *::after { box-sizing: border-box; }
+body {
+  margin: 0; padding: 16px 20px;
+  background: var(--bg-body);
+  color: var(--text-main);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  font-size: 14px;
+  height: 100vh;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+#app { display: flex; flex-direction: column; width: 100%; height: 100%; min-height: 0; overflow: hidden; }
+header {
+  flex-shrink: 0;
+  padding-bottom: 12px;
+  margin-bottom: 12px;
+  border-bottom: 1px solid var(--border-color);
+}
+header h1 {
+  margin: 0 0 2px 0;
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: -0.3px;
+  color: var(--text-main);
+}
+header h1 span { color: var(--primary); }
+header .sub {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 12px;
+  font-weight: 400;
+}
+/* Scrollbar */
+main::-webkit-scrollbar { width: 6px; }
+main::-webkit-scrollbar-track { background: transparent; }
+main::-webkit-scrollbar-thumb { background: var(--border-color); border-radius: 3px; }
+main::-webkit-scrollbar-thumb:hover { background: var(--text-muted); }
+main {
+  flex: 1; min-height: 0; overflow-y: auto;
+  display: flex; flex-direction: column; gap: 24px;
+  padding-right: 4px;
+}
+/* Hero grid */
+.hero {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(136px, 1fr));
+  gap: 10px;
+  flex-shrink: 0;
+}
+.hero-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-color);
+  border-radius: 10px;
+  padding: 14px 12px;
+  text-align: center;
+  box-shadow: var(--shadow);
+  transition: box-shadow 0.2s, transform 0.2s;
+  cursor: default;
+}
+.hero-card:hover {
+  box-shadow: var(--shadow-hover);
+  transform: translateY(-1px);
+}
+.hero-card .label {
+  font-size: 10px; color: var(--text-muted);
+  margin-bottom: 6px;
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+  font-weight: 600;
+}
+.hero-card .value {
+  font-size: 18px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.hero-card .value.green { color: var(--success); }
+.hero-card .value.red { color: var(--danger); }
+.hero-card .mini {
+  font-size: 10px;
+  color: var(--text-muted);
+  margin-top: 4px;
+  font-variant-numeric: tabular-nums;
+  opacity: 0.8;
+}
+/* Metric captions: small always-visible description below each element */
+.metric {
+  position: relative;
+  display: inline-block;
+  cursor: default;
+}
+.metric::after {
+  content: attr(data-tip);
+  display: block;
+  margin-top: 3px;
+  font-size: 9px;
+  font-weight: 400;
+  line-height: 1.35;
+  color: var(--text-muted);
+  white-space: normal;
+  max-width: 240px;
+  text-align: left;
+  text-transform: none;
+  letter-spacing: normal;
+}
+/* Section cards */
+.section {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-color);
+  border-radius: 10px;
+  box-shadow: var(--shadow);
+  display: flex; flex-direction: column;
+  overflow: hidden;
+  isolation: isolate;
+  transition: box-shadow 0.2s;
+}
+.section:hover { box-shadow: var(--shadow-hover); }
+.section-title {
+  padding: 14px 18px;
+  font-size: 13px;
+  font-weight: 600;
+  border-bottom: 1px solid var(--border-color);
+  background: var(--bg-surface-2);
+  display: flex; align-items: center; gap: 8px;
+  flex-shrink: 0;
+  letter-spacing: 0.2px;
+}
+.section-title::before {
+  content: '';
+  width: 3px; height: 16px;
+  border-radius: 2px;
+  background: var(--primary);
+  flex-shrink: 0;
+}
+/* Tables */
+.table-scroll { overflow: auto; flex: 1; min-height: 0; padding: 4px 0; }
+table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: 13px;
+}
+thead th {
+  background: var(--bg-body);
+  color: var(--text-muted);
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+  padding: 8px 14px;
+  text-align: right;
+  border-bottom: 2px solid var(--border-color);
+  font-weight: 700;
+  white-space: nowrap;
+}
+thead th:first-child { text-align: left; padding-left: 18px; }
+thead th:last-child { padding-right: 18px; }
+tbody td {
+  padding: 9px 14px;
+  text-align: right;
+  border-bottom: 1px solid var(--border-color);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  transition: background 0.15s;
+}
+tbody td:first-child { text-align: left; font-weight: 500; padding-left: 18px; }
+tbody td:last-child { padding-right: 18px; }
+tbody tr { transition: background 0.15s; }
+tbody tr:hover td { background: var(--bg-surface-2); }
+tbody tr:last-child td { border-bottom: none; }
+.table-scroll-sm { max-height: 200px; overflow: auto; }
+.table-scroll-md { max-height: 320px; overflow: auto; }
+.table-scroll-lg { max-height: 440px; overflow: auto; }
+.bar-cell { display: flex; align-items: center; gap: 6px; justify-content: flex-end; }
+.bar-cell .bar { height: 12px; border-radius: 3px; transition: width 0.4s; }
+.bar-cell .bar.pos { background: var(--success); }
+.bar-cell .bar.neg { background: var(--danger); }
+.bar-cell .bar-val { font-variant-numeric: tabular-nums; min-width: 44px; text-align: right; font-size: 12px; }
+.canvas-container { position: relative; width: 100%; min-height: 200px; flex-shrink: 0; padding: 12px 16px; }
+.canvas-container canvas { width: 100%; height: 100%; display: block; }
+.toggle-btn {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-color);
+  color: var(--text-muted);
+  cursor: pointer;
+  font-size: 11px;
+  padding: 4px 14px;
+  border-radius: 20px;
+  margin-left: auto;
+  transition: all 0.2s;
+  font-family: inherit;
+  font-weight: 500;
+}
+.toggle-btn:hover { background: var(--primary); color: #fff; border-color: var(--primary); }
+.symbol-badge {
+  display: inline-block; padding: 2px 8px; border-radius: 4px;
+  background: var(--bg-surface-2); font-size: 11px; font-weight: 600;
+  white-space: nowrap;
+  font-variant-numeric: normal;
+}
+.green { color: var(--success); }
+.red { color: var(--danger); }
+.disclaimer {
+  margin-top: 16px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border-color);
+  font-size: 11px;
+  color: var(--text-muted);
+  line-height: 1.5;
+  text-align: justify;
+  flex-shrink: 0;
+}
+/* Grade badge */
+.grade-circle {
+  width: 60px; height: 60px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 28px; font-weight: 800;
+  border: 3px solid; flex-shrink: 0;
+  transition: transform 0.3s;
+}
+.grade-circle:hover { transform: scale(1.08); }
+/* Score bar */
+.score-track { height: 8px; background: var(--bg-body); border-radius: 4px; overflow: hidden; flex: 1; }
+.score-fill { height: 100%; border-radius: 4px; transition: width 0.8s ease; }
+/* Quality bar track */
+.qbar-track { height: 10px; border-radius: 5px; overflow: hidden; display: flex; flex: 1; min-width: 60px; }
+.qbar-seg { height: 100%; transition: width 0.6s; }
+/* Metric row with inline quality */
+.q-row { display: flex; align-items: center; gap: 8px; padding: 6px 0; }
+.q-row + .q-row { border-top: 1px solid var(--border-color); }
+.q-label { font-size: 12px; color: var(--text-muted); min-width: 110px; }
+.q-val { font-size: 13px; font-weight: 600; min-width: 60px; text-align: right; }
+.q-badge { font-size: 10px; padding: 2px 8px; border-radius: 10px; font-weight: 600; white-space: nowrap; }
+/* Quality metric item: label row on top, full-width bar below */
+.q-item { padding: 12px 18px; }
+.q-item + .q-item { border-top: 1px solid var(--border-color); }
+.q-item-top { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; margin-bottom: 8px; }
+.q-item-top .metric { font-size: 12px; color: var(--text-muted); font-weight: 600; }
+.q-item-side { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
+.q-item .score-track { flex: none; }
+/* Quality table */
+.tq-row { display: flex; align-items: center; gap: 10px; padding: 8px 0; }
+.tq-row + .tq-row { border-top: 1px solid var(--border-color); }
+.tq-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+.tq-label { font-size: 12px; flex: 1; }
+.tq-count { font-size: 13px; font-weight: 600; min-width: 30px; text-align: right; }
+.tq-pct { font-size: 11px; color: var(--text-muted); min-width: 40px; text-align: right; }
+/* Summary text */
+.summary-text {
+  font-size: 13px; line-height: 1.7; color: var(--text-main);
+  padding: 14px 18px;
+}
+.summary-text strong { font-weight: 600; }
+/* Winner/loser cards */
+.trade-card { display:flex; align-items:center; gap:10px; padding:10px 14px; border-radius:8px; font-size:12px; }
+.trade-card + .trade-card { margin-top:6px; }
+.trade-card .tc-rank { font-size:16px; font-weight:800; min-width:22px; }
+.trade-card .tc-pl { font-size:15px; font-weight:700; min-width:70px; text-align:right; }
+.trade-card .tc-detail { flex:1; font-size:11px; color:var(--text-muted); line-height:1.5; min-width:0; }
+.trade-card .tc-detail strong { color:var(--text-main); }
+.trade-card.win { background: color-mix(in srgb, var(--success) 10%, transparent); }
+.trade-card.loss { background: color-mix(in srgb, var(--danger) 10%, transparent); }
+/* Heatmap */
+.hm-hdr { font-size:9px; color:var(--text-muted); text-align:center; padding:2px 0 6px; font-weight:600; letter-spacing:.3px; }
+.hm-lbl { display:flex; align-items:center; font-weight:600; color:var(--text-muted); font-size:10px; padding:0 2px 0 0; }
+.hm-cel { position:relative; border-radius:6px; min-height:44px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; cursor:default; transition:transform .15s; }
+.hm-cel:hover { transform:scale(1.12); z-index:3; }
+.hm-cel.nul { background:transparent; }
+.hm-cel.pos { border:1px solid color-mix(in srgb, var(--success) 25%, transparent); }
+.hm-cel.neg { border:1px solid color-mix(in srgb, var(--danger) 25%, transparent); }
+.hm-val { font-size:10px; font-weight:700; font-variant-numeric:tabular-nums; position:relative; z-index:1; }
+.hm-cel.pos .hm-val { color:var(--success); }
+.hm-cel.neg .hm-val { color:var(--danger); }
+.hm-bar { position:absolute; bottom:0; left:0; height:3px; border-radius:0 0 5px 5px; transition:width .3s; }
+.hm-cel.pos .hm-bar { background:var(--success); }
+.hm-cel.neg .hm-bar { background:var(--danger); }
+/* Trade calendar (FullCalendar) */
+.cal-hint { margin-left:auto; font-size:10px; font-weight:400; color:var(--text-muted); letter-spacing:.2px; }
+.cal-wrap { padding:12px 16px 16px; }
+#tradeCalendar { font-family: inherit; font-size: 13px; }
+#tradeCalendar .fc {
+  --fc-border-color: var(--border-color);
+  --fc-page-bg-color: var(--bg-surface);
+  --fc-neutral-bg-color: var(--bg-surface-2);
+  --fc-neutral-text-color: var(--text-muted);
+  --fc-today-bg-color: color-mix(in srgb, var(--primary) 12%, transparent);
+  --fc-event-bg-color: var(--bg-surface-2);
+  --fc-event-border-color: var(--border-color);
+  --fc-event-text-color: var(--text-main);
+  --fc-button-bg-color: var(--bg-surface-2);
+  --fc-button-border-color: var(--border-color);
+  --fc-button-text-color: var(--text-muted);
+  --fc-button-hover-bg-color: var(--primary);
+  --fc-button-hover-border-color: var(--primary);
+  --fc-button-hover-text-color: #fff;
+  --fc-button-active-bg-color: var(--primary);
+  --fc-button-active-border-color: var(--primary);
+  --fc-button-active-text-color: #fff;
+  --fc-now-indicator-color: var(--danger);
+  --fc-small-font-size: 0.82em;
+  color: var(--text-main);
+}
+#tradeCalendar .fc .fc-toolbar-title { font-size: 16px; font-weight: 700; color: var(--text-main); letter-spacing: -0.3px; }
+#tradeCalendar .fc .fc-button { font-family: inherit; font-size: 12px; font-weight: 500; border-radius: 6px; box-shadow: none; text-transform: none; padding: 4px 12px; }
+#tradeCalendar .fc .fc-button:focus { box-shadow: none; }
+#tradeCalendar .fc .fc-button-primary:not(:disabled):focus { box-shadow: 0 0 0 2px color-mix(in srgb, var(--primary) 40%, transparent); }
+#tradeCalendar .fc .fc-scrollgrid { border-radius: 8px; overflow: hidden; }
+#tradeCalendar .fc .fc-col-header-cell { background: var(--bg-surface-2); color: var(--text-muted); font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .5px; padding: 6px 0; }
+#tradeCalendar .fc .fc-daygrid-day-frame { min-height: 62px; }
+#tradeCalendar .fc .fc-daygrid-day-top { padding: 3px 4px 0; }
+#tradeCalendar .fc .fc-daygrid-day-number { color: var(--text-muted); font-size: 11px; font-weight: 500; padding: 3px 4px; }
+#tradeCalendar .fc .fc-daygrid-day.fc-day-today .fc-daygrid-day-number { background: color-mix(in srgb, var(--primary) 20%, transparent); color: var(--primary); border-radius: 6px; font-weight: 700; }
+#tradeCalendar .fc .fc-daygrid-day.fc-day-today .fc-daygrid-day-frame { background: color-mix(in srgb, var(--primary) 6%, transparent); }
+#tradeCalendar .fc .fc-day-other .fc-daygrid-day-number { opacity: .35; }
+#tradeCalendar .fc .fc-daygrid-day { cursor: pointer; }
+#tradeCalendar .fc .fc-daygrid-day:hover .fc-daygrid-day-frame { background: color-mix(in srgb, var(--primary) 6%, transparent); }
+#tradeCalendar .fc .fc-daygrid-day-frame { border-radius: 6px; }
+.fc-trade-day { cursor: pointer; border: none !important; background: transparent !important; padding: 0 3px 3px; }
+.fc-trade-block { display: flex; flex-direction: column; align-items: center; justify-content: center; border-radius: 6px; padding: 3px 2px; gap: 1px; width: 100%; margin: 0 auto; border: 1px solid; }
+.fc-trade-block.pos { background: color-mix(in srgb, var(--success) 14%, transparent); border-color: color-mix(in srgb, var(--success) 35%, transparent); }
+.fc-trade-block.neg { background: color-mix(in srgb, var(--danger) 14%, transparent); border-color: color-mix(in srgb, var(--danger) 35%, transparent); }
+.fc-trade-block.flat { background: var(--bg-surface-2); border-color: var(--border-color); }
+.fc-trade-pl { font-size: 11px; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1; }
+.fc-trade-block.pos .fc-trade-pl { color: var(--success); }
+.fc-trade-block.neg .fc-trade-pl { color: var(--danger); }
+.fc-trade-block.flat .fc-trade-pl { color: var(--text-muted); }
+.fc-trade-count { font-size: 9px; color: var(--text-muted); line-height: 1; font-variant-numeric: tabular-nums; }
+#tradeCalendar .fc .fc-more-link { color: var(--primary); font-size: 11px; }
+#tradeCalendar .fc .fc-more-popover .fc-popover-header { background: var(--bg-surface-2); color: var(--text-main); font-size: 12px; }
+/* Day detail panel */
+.day-panel { margin-top: 14px; border: 1px solid var(--border-color); border-radius: 8px; background: var(--bg-surface); overflow: hidden; }
+.day-panel-head { display: flex; align-items: center; gap: 10px; padding: 10px 14px; background: var(--bg-surface-2); border-bottom: 1px solid var(--border-color); flex-wrap: wrap; }
+.day-panel-title { font-size: 13px; font-weight: 700; text-transform: capitalize; }
+.day-panel-summary { display: flex; align-items: center; gap: 10px; }
+.day-panel-meta { font-size: 11px; color: var(--text-muted); }
+/* Pareto banner */
+.pareto-bar { display:flex; align-items:center; gap:10px; padding:8px 18px 14px; }
+.pareto-bar .pbar-track { height:10px; background:var(--bg-body); border-radius:5px; overflow:hidden; flex:1; }
+.pareto-bar .pbar-fill { height:100%; border-radius:5px; }
+/* Grid for small stat cards */
+.stat-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 8px; padding: 10px 16px 16px; }
+.stat-card { background: var(--bg-body); border-radius: 8px; padding: 12px; text-align: center; }
+.stat-card .sval { font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.stat-card .slabel { font-size: 10px; color: var(--text-muted); margin-top: 4px; text-transform: uppercase; letter-spacing: 0.5px; }
+/* ===== Tab navigation ===== */
+.tabbar { display: flex; gap: 6px; margin-top: 10px; flex-wrap: wrap; }
+.tab {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-color);
+  color: var(--text-muted);
+  border-radius: 8px;
+  padding: 6px 16px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  font-family: inherit;
+  transition: all .2s;
+}
+.tab:hover { background: var(--bg-surface-2); }
+.tab.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+/* ===== V2 · Decision ===== */
+.v2-intro { display: flex; align-items: center; gap: 16px; padding: 16px 18px; flex-wrap: wrap; }
+.v2-verdict-chip {
+  width: 72px; height: 72px; border-radius: 18px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 10px; font-weight: 800; text-align: center; line-height: 1.2;
+  flex-shrink: 0; letter-spacing: .3px;
+}
+.chip-positive { background: color-mix(in srgb, var(--success) 15%, transparent); color: var(--success); border: 2px solid color-mix(in srgb, var(--success) 50%, transparent); }
+.chip-limited { background: color-mix(in srgb, var(--warning) 15%, transparent); color: var(--warning); border: 2px solid color-mix(in srgb, var(--warning) 50%, transparent); }
+.chip-concentrated { background: color-mix(in srgb, #f97316 15%, transparent); color: #f97316; border: 2px solid color-mix(in srgb, #f97316 55%, transparent); }
+.chip-neg { background: color-mix(in srgb, var(--danger) 15%, transparent); color: var(--danger); border: 2px solid color-mix(in srgb, var(--danger) 50%, transparent); }
+.chip-none { background: var(--bg-surface-2); color: var(--text-muted); border: 2px solid var(--border-color); }
+.v2-alert { display: flex; align-items: flex-start; gap: 10px; padding: 10px 18px; font-size: 12px; line-height: 1.5; }
+.v2-alert + .v2-alert { border-top: 1px solid var(--border-color); }
+.alert-badge { font-size: 9px; font-weight: 800; letter-spacing: .4px; padding: 2px 8px; border-radius: 10px; text-transform: uppercase; flex-shrink: 0; margin-top: 1px; }
+.alert-risk { background: color-mix(in srgb, var(--danger) 15%, transparent); color: var(--danger); }
+.alert-warn { background: color-mix(in srgb, var(--warning) 15%, transparent); color: var(--warning); }
+.alert-info { background: color-mix(in srgb, var(--info) 15%, transparent); color: var(--info); }
+.ev-row { display: flex; align-items: center; gap: 12px; padding: 9px 18px; font-size: 12px; }
+.ev-row + .ev-row { border-top: 1px solid var(--border-color); }
+.ev-track { flex: 1; height: 8px; border-radius: 4px; background: var(--bg-body); overflow: hidden; }
+.ev-fill { height: 100%; border-radius: 4px; transition: width .5s; }
+.ev-state { min-width: 84px; text-align: right; font-weight: 600; font-size: 11px; }
+.state-good { color: var(--success); }
+.state-ok { color: var(--warning); }
+.state-risk { color: var(--danger); }
+.scen-pos { color: var(--success); }
+.scen-neg { color: var(--danger); }
+.v2-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.v2-panel { font-size: 13px; }
+.v2-panel .section-title { font-size: 14px; }
+.v2-panel .summary-text { font-size: 13px; line-height: 1.65; }
+.v2-panel .stat-card .slabel {
+  min-height: 26px;
+  font-size: 11px;
+  line-height: 1.25;
+  letter-spacing: 0;
+  text-transform: none;
+}
+.v2-panel .ev-row > span:first-child {
+  flex: 0 1 210px;
+  min-width: 0 !important;
+  line-height: 1.3;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.v2-panel .ev-state { flex: 0 0 auto; min-width: 84px; }
+.v2-panel .v2-alert > span:last-child { flex: 1; min-width: 0; }
+.v2-panel .v2-concentration-stats,
+.v2-panel .v2-direction-stats,
+.v2-panel .v2-half-stats,
+.v2-panel .v2-quarter-grid { display: grid; gap: 10px; }
+.v2-panel .v2-concentration-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.v2-panel .v2-direction-stats,
+.v2-panel .v2-half-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.v2-panel .v2-quarter-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+@media (max-width: 800px) { .v2-grid-2 { grid-template-columns: 1fr; } }
+@keyframes spin { to { transform: rotate(360deg); } }
+/* Mobile */
+@media (max-width: 600px) {
+  body { padding: 10px; }
+  main { gap: 16px; }
+  .hero { grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  .table-grid { grid-template-columns: 1fr !important; }
+  .hm-cel { min-height: 36px; }
+  .hm-val { font-size: 9px; }
+  .hero-card { padding: 10px 8px; }
+  .hero-card .value { font-size: 15px; }
+  .hero-card .label { font-size: 9px; }
+  .hero-card .mini { font-size: 9px; }
+  .v2-panel .v2-concentration-stats,
+  .v2-panel .v2-quarter-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .v2-panel .ev-row { align-items: flex-start; flex-wrap: wrap; }
+  .v2-panel .ev-row > span:first-child { flex-basis: 100%; }
+  .v2-panel .ev-track { min-width: 0; }
+  .section-title { padding: 12px 14px; }
+  .table-scroll { padding: 2px 0; }
+  thead th, tbody td { padding: 7px 10px; font-size: 11px; }
+  thead th:first-child, tbody td:first-child { padding-left: 14px; }
+  thead th:last-child, tbody td:last-child { padding-right: 14px; }
+}
+</style>
+</head>
+<body>
+<!-- Vanilla fallback log — works even if Vue fails -->
+<div id="vlog" style="display:none;position:fixed;bottom:0;left:0;right:0;max-height:45vh;overflow:auto;background:rgba(0,0,0,.92);color:#0f0;font-family:monospace;font-size:11px;padding:8px;z-index:99999;line-height:1.4;border-top:2px solid #f00">
+<div style="color:#ff0;font-weight:bold;margin-bottom:6px">⚠ VANILLA LOG <a href="#" onclick="document.getElementById('vlog').style.display='none';return false" style="color:#0ff">[hide]</a></div>
+<div id="vlog-body"></div>
+</div>
+<script>
+(function(){
+  var body=document.getElementById('vlog-body');
+  if(!body)return;
+  document.getElementById('vlog').style.display='block';
+  function add(cls,text){
+    var d=new Date(),t=d.toTimeString().slice(0,8);
+    var line=document.createElement('div');
+    line.style.color=cls==='err'?'#f55':cls==='ok'?'#5f5':cls==='warn'?'#fa0':'#ccc';
+    line.style.borderBottom='1px dotted #333';line.style.padding='1px 0';
+    line.textContent=t+' '+cls.toUpperCase()+': '+text;
+    body.appendChild(line);
+    while(body.children.length>50)body.removeChild(body.firstChild);
+    body.scrollTop=body.scrollHeight;
+  }
+  window.__vlog=add;
+  add('ok','vanilla log ready');
+  window.addEventListener('error',function(e){add('err','UNCAUGHT: '+(e.message||e.error)+' at '+(e.filename||'?')+':'+(e.lineno||'?'));});
+  window.addEventListener('unhandledrejection',function(e){add('err','PROMISE: '+(e.reason&&e.reason.message?e.reason.message:e.reason));});
+  if(typeof Vue==='undefined'){add('warn','Vue not loaded yet');
+  }else{add('ok','Vue version='+(Vue.version||'?'));}
+})();
+</script>
+<div id="app">
+  <header>
+    <button @click="showDebug=!showDebug" style="position:fixed;top:4px;right:4px;z-index:9999;background:var(--bg-surface);border:1px solid var(--border-color);border-radius:6px;padding:3px 10px;font-size:10px;cursor:pointer;color:var(--text-muted);font-family:inherit;transition:all 0.2s;" @mouseenter="$event.target.style.background='var(--bg-surface-2)'" @mouseleave="$event.target.style.background='var(--bg-surface)'">{{ showDebug ? '✕' : '⚙' }}</button>
+    <div v-if="showDebug" style="position:fixed;top:24px;right:4px;z-index:9999;background:var(--bg-surface);border:1px solid var(--border-color);border-radius:8px;padding:10px;max-width:400px;max-height:280px;overflow:auto;font-family:monospace;font-size:10px;line-height:1.5;color:var(--text-main);box-shadow:var(--shadow-hover);">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;"><h5 style="margin:0;font-size:10px;text-transform:uppercase;letter-spacing:0.5px;color:var(--text-muted)">Debug</h5><span style="font-size:9px;color:var(--text-muted)">{{ debugLog.length }} lines</span></div>
+      <div v-for="(l,i) in debugLog" :key="i" style="padding:2px 0;border-bottom:1px dotted var(--border-color);word-break:break-all;font-size:10px;" :style="{color:l.cls==='err'?'var(--danger)':l.cls==='ok'?'var(--success)':l.cls==='warn'?'var(--warning)':'var(--text-muted)'}">{{ l.time }} {{ l.text }}</div>
+    </div>
+    <h1>{{ t('title') }}</h1>
+    <p class="sub">{{ strategyName }}</p>
+    <nav class="tabbar">
+      <button class="tab" :class="{active: activeTab === 'decision'}" @click="activeTab = 'decision'">V2 · {{ t('tabDecision') }}</button>
+      <button class="tab" :class="{active: activeTab === 'detail'}" @click="activeTab = 'detail'">V1 · {{ t('tabDetail') }}</button>
+    </nav>
+  </header>
+
+  <!-- Plugin info banner -->
+  <div style="flex-shrink:0;padding:12px 16px;background:linear-gradient(135deg,var(--primary),var(--primary-hover));color:#fff;border-radius:10px;box-shadow:0 2px 8px rgba(0,0,0,0.15);margin-bottom:4px;">
+    <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
+      <span style="opacity:0.9;"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg></span>
+      <div style="flex:1;min-width:180px;">
+        <h3 style="margin:0 0 4px 0;font-size:14px;font-weight:600;">2026 Performance Detail</h3>
+        <p style="margin:0;font-size:12px;opacity:0.95;line-height:1.5;">
+          <strong>Filters all trades closed in 2026</strong> — month, day-of-week, direction, symbol, close reason, bar duration &amp; P&amp;L distribution breakdowns. Hero metrics, monthly cumulative equity, full trade list.
+        </p>
+      </div>
+      <span style="font-size:10px;opacity:0.85;padding:4px 10px;background:rgba(255,255,255,0.2);border-radius:12px;white-space:nowrap;">GET_ORDERS</span>
+    </div>
+  </div>
+
+  <main>
+    <div v-if="!strategyReady && !loading" style="flex:1;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:12px;color:var(--text-muted);">
+      <div style="width:40px;height:40px;border:2px solid var(--border-color);border-radius:10px;display:flex;align-items:center;justify-content:center;opacity:0.4;"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="18" rx="1"/><rect x="14" y="9" width="7" height="12" rx="1"/></svg></div>
+      <div style="font-size:15px;font-weight:500;">{{ t('selectStrategy') }}</div>
+      <div style="font-size:12px;opacity:0.6;">{{ t('subtitle') }}</div>
+    </div>
+    <div v-if="loading" style="flex:1;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:12px;color:var(--text-muted);">
+      <div style="width:28px;height:28px;border:3px solid var(--border-color);border-top-color:var(--primary);border-radius:50%;animation:spin 0.8s linear infinite;"></div>
+      <div style="font-size:13px;">{{ t('loading') }}</div>
+    </div>
+    <!-- ============ V2 · DECISION ============ -->
+    <div v-if="hasData2026" v-show="activeTab === 'decision'" class="v2-panel" style="display:flex;flex-direction:column;gap:24px;">
+
+      <!-- Verdict -->
+      <div class="section">
+        <div class="section-title">{{ t('v2VerdictTitle') }}</div>
+        <div class="v2-intro">
+          <div class="v2-verdict-chip" :class="'chip-' + verdict.state">{{ verdictChip }}</div>
+          <div style="flex:1;min-width:200px;">
+            <div style="font-size:15px;font-weight:700;margin-bottom:2px;">{{ verdict.title }}</div>
+            <div style="font-size:12px;color:var(--text-muted);line-height:1.6;margin-bottom:6px;">{{ verdict.summary }}</div>
+            <div style="font-size:11px;">
+              <span class="q-badge" :style="{color: confColor, border: '1px solid ' + confColor}">{{ t('v2Confidence') }}: {{ verdict.confLabel }}</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Period coverage -->
+      <div class="section" v-if="periodInfo">
+        <div class="section-title">{{ t('v2PeriodTitle') }}</div>
+        <div class="stat-grid">
+          <div class="stat-card"><div class="sval" style="font-size:14px;">{{ fd(periodInfo.first) }}</div><div class="slabel">{{ t('periodFirst') }}</div></div>
+          <div class="stat-card"><div class="sval" style="font-size:14px;">{{ fd(periodInfo.last) }}</div><div class="slabel">{{ t('periodLast') }}</div></div>
+          <div class="stat-card"><div class="sval" :class="periodInfo.activeMonths >= 6 ? 'green' : 'red'">{{ periodInfo.activeMonths }}/12</div><div class="slabel">{{ t('periodMonths') }}</div></div>
+          <div class="stat-card"><div class="sval">{{ periodInfo.totalDays }}</div><div class="slabel">{{ t('periodDays') }}</div></div>
+          <div class="stat-card"><div class="sval" style="font-size:13px;" :class="periodInfo.partial ? '' : 'green'">{{ periodInfo.partial ? t('periodPartial') : t('periodFull') }}</div><div class="slabel">{{ t('periodYear') }}</div></div>
+        </div>
+      </div>
+
+      <!-- Observed result -->
+      <div class="section">
+        <div class="section-title">{{ t('v2ResultTitle') }}</div>
+        <div class="stat-grid">
+          <div class="stat-card"><div class="sval" :class="s.netProfit >= 0 ? 'green' : 'red'">{{ fmt(s.netProfit) }}</div><div class="slabel">{{ t('v2NetProfit') }}</div></div>
+          <div class="stat-card"><div class="sval">{{ s.trades }}</div><div class="slabel">{{ t('v2Trades') }}</div></div>
+          <div class="stat-card"><div class="sval" :class="s.winRate >= 50 ? 'green' : 'red'">{{ s.winRate.toFixed(1) }}%</div><div class="slabel">{{ t('v2WinRate') }}</div></div>
+          <div class="stat-card"><div class="sval" :class="s.profitFactor >= 1.3 ? 'green' : s.profitFactor >= 1 ? '' : 'red'">{{ s.profitFactor.toFixed(2) }}</div><div class="slabel">{{ t('v2ProfitFactor') }}</div></div>
+          <div class="stat-card"><div class="sval" :class="s.avgTrade >= 0 ? 'green' : 'red'">{{ fmt(s.avgTrade) }}</div><div class="slabel">{{ t('v2AvgTrade') }}</div></div>
+          <div class="stat-card"><div class="sval" :class="s.expectancy >= 0 ? 'green' : 'red'">{{ fmt(s.expectancy) }}</div><div class="slabel">{{ t('v2Expectancy') }}</div></div>
+          <div class="stat-card"><div class="sval red">{{ fmt(s.maxDD) }}</div><div class="slabel">{{ t('v2MaxDD') }}</div></div>
+          <div class="stat-card"><div class="sval" :class="bestWorstMonth.best ? 'green' : ''">{{ bestWorstMonth.best ? fmt(bestWorstMonth.best.pl) : '—' }}</div><div class="slabel">{{ t('v2BestMonth') }}</div></div>
+          <div class="stat-card"><div class="sval red">{{ bestWorstMonth.worst ? fmt(bestWorstMonth.worst.pl) : '—' }}</div><div class="slabel">{{ t('v2WorstMonth') }}</div></div>
+          <div class="stat-card"><div class="sval" :class="s.bestDay >= 0 ? 'green' : ''">{{ fmt(s.bestDay) }}</div><div class="slabel">{{ t('v2BestDay') }}</div></div>
+          <div class="stat-card"><div class="sval red">{{ fmt(s.worstDay) }}</div><div class="slabel">{{ t('v2WorstDay') }}</div></div>
+        </div>
+      </div>
+
+      <!-- Evidence quality -->
+      <div class="section">
+        <div class="section-title">{{ t('v2EvidenceTitle') }} <span class="cal-hint">{{ evidence.levelLabel }}</span></div>
+        <div v-for="b in evidence.bars" :key="b.label" class="ev-row">
+          <span style="min-width:150px;">{{ b.label }}</span>
+          <div class="ev-track"><div class="ev-fill" :style="{width: b.pct + '%', background: stateColor(b.state)}"></div></div>
+          <span class="ev-state" :class="'state-' + b.state">{{ b.value }}</span>
+        </div>
+      </div>
+
+      <!-- Alerts -->
+      <div class="section">
+        <div class="section-title">{{ t('v2AlertsTitle') }}</div>
+        <div v-if="!decisionAlerts.length" style="padding:12px 18px;font-size:12px;color:var(--text-muted);">{{ t('alNone') }}</div>
+        <div v-for="(a, i) in decisionAlerts" :key="i" class="v2-alert">
+          <span class="alert-badge" :class="'alert-' + a.level">{{ t('lvl' + a.level) }}</span>
+          <span>{{ a.label }}</span>
+        </div>
+      </div>
+
+      <!-- Concentration -->
+      <div class="section" v-if="concentration">
+        <div class="section-title">{{ t('v2ConcentrationTitle') }}</div>
+        <div class="pareto-bar">
+          <span class="metric" :data-tip="tips.pareto" style="font-size:11px;color:var(--text-muted);white-space:nowrap;min-width:50px;">{{ t('paretoLabel') }}</span>
+          <div class="pbar-track"><div class="pbar-fill" :style="{width: concentration.top3Pct + '%', background: stateColor(concentration.state)}"></div></div>
+          <span style="font-size:12px;font-weight:600;min-width:50px;text-align:right;">{{ concentration.top3Pct.toFixed(1) }}%</span>
+        </div>
+        <div class="ev-row"><span style="min-width:150px;">{{ t('concTop1') }}</span><div class="ev-track"><div class="ev-fill" :style="{width: concentration.top1Pct + '%', background: 'var(--warning)'}"></div></div><span class="ev-state">{{ concentration.top1Pct.toFixed(1) }}%</span></div>
+        <div class="ev-row"><span style="min-width:150px;">{{ t('concTop3') }}</span><div class="ev-track"><div class="ev-fill" :style="{width: concentration.top3Pct + '%', background: 'var(--warning)'}"></div></div><span class="ev-state">{{ concentration.top3Pct.toFixed(1) }}%</span></div>
+        <div class="ev-row"><span style="min-width:150px;">{{ t('concTop5') }}</span><div class="ev-track"><div class="ev-fill" :style="{width: concentration.top5Pct + '%', background: 'var(--warning)'}"></div></div><span class="ev-state">{{ concentration.top5Pct.toFixed(1) }}%</span></div>
+        <div class="ev-row" style="border-top:1px solid var(--border-color);"><span style="min-width:150px;font-weight:600;">{{ t('v2VerdictTitle') }}</span><div class="ev-track"><div class="ev-fill" :style="{width: 100, background: stateColor(concentration.state)}"></div></div><span class="ev-state" :class="'state-' + concentration.state">{{ concentration.label }}</span></div>
+        <div class="v2-concentration-stats" style="padding:12px 18px;">
+          <div class="stat-card"><div class="sval" :class="concentration.np >= 0 ? 'green' : 'red'" style="font-size:14px;">{{ fmt(concentration.np) }}</div><div class="slabel">{{ t('senBase') }}</div></div>
+          <div class="stat-card"><div class="sval" :class="concentration.noTop3 >= 0 ? 'green' : 'red'" style="font-size:14px;">{{ fmt(concentration.noTop3) }}</div><div class="slabel">{{ t('senNoTop3') }}</div></div>
+          <div class="stat-card"><div class="sval" :class="concentration.noTop5 >= 0 ? 'green' : 'red'" style="font-size:14px;">{{ fmt(concentration.noTop5) }}</div><div class="slabel">{{ t('senNoTop5') }}</div></div>
+        </div>
+      </div>
+
+      <!-- Dependencies grid -->
+      <div class="v2-grid-2">
+        <div class="section" v-if="symbolDeps">
+          <div class="section-title">{{ t('v2SymbolsTitle') }}</div>
+          <div v-for="e in symbolDeps.entries" :key="e[0]" class="ev-row">
+            <span style="min-width:110px;"><span class="symbol-badge">{{ e[0] }}</span></span>
+            <div class="ev-track"><div class="ev-fill" :style="{width: Math.abs(e[1]) / (Math.abs(symbolDeps.topPL) || 1) * 100 + '%', background: e[1] >= 0 ? 'var(--success)' : 'var(--danger)'}"></div></div>
+            <span class="ev-state" :class="e[1] >= 0 ? 'state-good' : 'state-risk'">{{ fmt(e[1]) }}</span>
+          </div>
+          <div v-if="symbolDeps.count > 1" style="padding:10px 18px;font-size:12px;border-top:1px solid var(--border-color);color:var(--text-muted);">{{ t('depNoTopSym', {sym: symbolDeps.topSym, pl: fmt(symbolDeps.noTop)}) }}</div>
+        </div>
+        <div class="section" v-if="dirDeps">
+          <div class="section-title">{{ t('v2DirsTitle') }}</div>
+          <div class="v2-direction-stats" style="padding:12px 18px;">
+            <div class="stat-card" v-if="dirDeps.L.count"><div class="sval" :class="dirDeps.L.pl >= 0 ? 'green' : 'red'">{{ fmt(dirDeps.L.pl) }}</div><div class="slabel">{{ t('long') }} · {{ dirDeps.L.count }} · {{ dirDeps.L.winRate.toFixed(0) }}%</div></div>
+            <div class="stat-card" v-if="dirDeps.S.count"><div class="sval" :class="dirDeps.S.pl >= 0 ? 'green' : 'red'">{{ fmt(dirDeps.S.pl) }}</div><div class="slabel">{{ t('short') }} · {{ dirDeps.S.count }} · {{ dirDeps.S.winRate.toFixed(0) }}%</div></div>
+          </div>
+          <div class="ev-row" v-if="dirDeps.hasBoth"><span style="min-width:150px;">{{ dirDeps.maxSideName }} {{ t('dirShare') }}</span><div class="ev-track"><div class="ev-fill" :style="{width: dirDeps.topPct + '%', background: stateColor(dirDeps.state)}"></div></div><span class="ev-state" :class="'state-' + dirDeps.state">{{ dirDeps.topPct.toFixed(0) }}%</span></div>
+          <div v-if="dirDeps.hasBoth" style="padding:10px 18px;font-size:12px;border-top:1px solid var(--border-color);color:var(--text-muted);">{{ t('depNoTopDir', {dir: dirDeps.maxSideName, pl: fmt(dirDeps.noTop)}) }}</div>
+          <div v-else style="padding:10px 18px;font-size:12px;border-top:1px solid var(--border-color);color:var(--text-muted);">{{ t('depSingleDir', {dir: dirDeps.maxSideName}) }}</div>
+        </div>
+      </div>
+
+      <!-- Stability -->
+      <div class="section" v-if="stability">
+        <div class="section-title">{{ t('v2StabilityTitle') }}</div>
+        <div class="v2-quarter-grid" style="padding:12px 18px;">
+          <div v-for="q in stability.quarters" :key="q.label" class="stat-card"><div class="sval" :class="q.pl >= 0 ? 'green' : 'red'" style="font-size:15px;">{{ fmt(q.pl) }}</div><div class="slabel">{{ q.label }}</div></div>
+        </div>
+        <div class="v2-half-stats" style="padding:0 18px 12px;">
+          <div class="stat-card"><div class="sval" :class="stability.h1 >= 0 ? 'green' : 'red'" style="font-size:15px;">{{ fmt(stability.h1) }}</div><div class="slabel">{{ t('stabH1') }}</div></div>
+          <div class="stat-card"><div class="sval" :class="stability.h2 >= 0 ? 'green' : 'red'" style="font-size:15px;">{{ fmt(stability.h2) }}</div><div class="slabel">{{ t('stabH2') }}</div></div>
+        </div>
+        <div style="padding:10px 18px;font-size:12px;border-top:1px solid var(--border-color);color:var(--text-muted);">
+          {{ t('stabProfMonths') }}: <strong>{{ stability.profMonths }}/{{ stability.totalMonths }}</strong> · {{ t('stabTrend') }}: <strong :class="stability.trend === 'deteriorating' ? 'red' : 'green'">{{ trendLabel }}</strong>
+        </div>
+      </div>
+
+      <!-- Sensitivity -->
+      <div class="section" v-if="sensitivity.length">
+        <div class="section-title">{{ t('v2SensitivityTitle') }}</div>
+        <div class="table-scroll">
+          <table>
+            <thead>
+              <tr><th>{{ t('thScenario') }}</th><th>{{ t('thNetPL') }}</th><th>{{ t('thStatus') }}</th></tr>
+            </thead>
+            <tbody>
+              <tr v-for="r in sensitivity" :key="r.key">
+                <td>{{ r.label }}</td>
+                <td :class="r.pl >= 0 ? 'green' : 'red'" style="font-weight:600;">{{ fmt(r.pl) }}</td>
+                <td :class="r.pl > 0 ? 'scen-pos' : r.pl < 0 ? 'scen-neg' : ''">{{ r.pl > 0 ? t('stPos') : r.pl < 0 ? t('stNeg') : t('stFlat') }}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Conclusion -->
+      <div class="section" v-if="verdict.state !== 'none'">
+        <div class="section-title">{{ t('v2NextTitle') }}</div>
+        <div class="summary-text">{{ t('v2NextText', {state: verdict.title}) }}</div>
+      </div>
+    </div>
+
+    <!-- ============ V1 · DETAIL ============ -->
+    <div v-if="hasData2026" v-show="activeTab === 'detail'" style="display:flex;flex-direction:column;gap:24px;">
+
+      <!-- Hero -->
+      <div class="hero">
+        <div class="hero-card">
+          <div class="label"><span class="metric" :data-tip="tips.trades">Trades</span></div>
+          <div class="value">{{ s.trades }}</div>
+          <div class="mini">{{ s.wins }}W / {{ s.losses }}L</div>
+        </div>
+        <div class="hero-card">
+          <div class="label"><span class="metric" :data-tip="tips.winRate">Win Rate</span></div>
+          <div class="value" :class="s.winRate >= 50 ? 'green' : 'red'">{{ s.winRate.toFixed(1) }}%</div>
+          <div class="mini">Payoff: {{ s.payoffRatio.toFixed(2) }}</div>
+        </div>
+        <div class="hero-card">
+          <div class="label"><span class="metric" :data-tip="tips.netProfit">Net Profit</span></div>
+          <div class="value money" :class="s.netProfit >= 0 ? 'green' : 'red'">{{ fmt(s.netProfit) }}</div>
+          <div class="mini">PF: {{ s.profitFactor.toFixed(2) }}</div>
+        </div>
+        <div class="hero-card">
+          <div class="label"><span class="metric" :data-tip="tips.avgTrade">Avg/Trade</span></div>
+          <div class="value money" :class="s.avgTrade >= 0 ? 'green' : 'red'">{{ fmt(s.avgTrade) }}</div>
+          <div class="mini">Exp: {{ s.expectancy.toFixed(2) }}</div>
+        </div>
+        <div class="hero-card">
+          <div class="label"><span class="metric" :data-tip="tips.maxDD">Max DD %</span></div>
+          <div class="value red">{{ s.maxDDPct.toFixed(2) }}%</div>
+          <div class="mini">${{ fmt(s.maxDD) }}</div>
+        </div>
+        <div class="hero-card">
+          <div class="label"><span class="metric" :data-tip="tips.sharpe">Sharpe</span></div>
+          <div class="value" :class="s.sharpe >= 1 ? 'green' : ''">{{ s.sharpe.toFixed(2) }}</div>
+          <div class="mini">SQN: {{ s.sqn.toFixed(2) }}</div>
+        </div>
+        <div class="hero-card">
+          <div class="label"><span class="metric" :data-tip="tips.streaks">Streaks</span></div>
+          <div class="value green">{{ s.maxConsecWins }}</div>
+          <div class="mini">W: {{ s.maxConsecWins }} / L: {{ s.maxConsecLosses }}</div>
+        </div>
+        <div class="hero-card">
+          <div class="label"><span class="metric" :data-tip="tips.avgBars">Avg Bars</span></div>
+          <div class="value">{{ s.avgBars.toFixed(1) }}</div>
+          <div class="mini">W: {{ s.avgBarsWin.toFixed(1) }} L: {{ s.avgBarsLoss.toFixed(1) }}</div>
+        </div>
+        <div class="hero-card">
+          <div class="label"><span class="metric" :data-tip="tips.grossPL">Gross</span></div>
+          <div class="value money green">{{ fmt(s.grossProfit) }}</div>
+          <div class="mini">Loss: {{ fmt(s.grossLoss) }}</div>
+        </div>
+        <div class="hero-card">
+          <div class="label"><span class="metric" :data-tip="tips.avgWL">Avg W/L</span></div>
+          <div class="value money green">{{ fmt(s.avgWin) }}</div>
+          <div class="mini">{{ fmt(s.avgLoss) }}</div>
+        </div>
+      </div>
+
+      <!-- Performance assessment -->
+      <div class="section">
+        <div class="section-title">{{ t('assessmentTitle') }}</div>
+        <div style="display:flex;align-items:center;gap:16px;padding:16px 18px;flex-wrap:wrap;">
+          <div class="grade-circle" :style="{borderColor: grade.color, color: grade.color, background: grade.bg}">{{ grade.grade }}</div>
+          <div style="flex:1;min-width:160px;">
+            <div style="font-size:14px;font-weight:600;margin-bottom:2px;">{{ grade.label }} — {{ grade.score }}/100</div>
+            <div style="font-size:12px;color:var(--text-muted);margin-bottom:8px;">{{ t('assessmentDesc') }}</div>
+            <div style="display:flex;align-items:center;gap:8px;">
+              <div class="score-track"><div class="score-fill" :style="{width:grade.score+'%', background: grade.color}"></div></div>
+            </div>
+          </div>
+        </div>
+        <div class="summary-text">{{ summaryText }}</div>
+        <div style="padding:0 18px 14px;font-size:11px;color:var(--text-muted);line-height:1.5;">{{ t('assessmentNote') }}</div>
+        <div v-if="s.trades >= 3" class="q-row" style="align-items:flex-start;padding:12px 18px;border-top:1px solid var(--border-color);background:var(--bg-body);">
+          <div class="q-label" style="min-width:90px;font-size:11px;"><span class="metric" :data-tip="tips.tTest">T-Test</span></div>
+          <div style="flex:1;font-size:12px;padding-top:1px;">
+            <span :style="{color: tTest.sig ? 'var(--success)' : 'var(--text-muted)', fontWeight: 600}">{{ tTest.label }}</span>
+            <span style="color:var(--text-muted);margin-left:8px;">t={{ tTest.tStat.toFixed(3) }} p={{ tTest.pValue.toFixed(4) }}</span>
+          </div>
+          <div style="font-size:11px;color:var(--text-muted);text-align:right;">
+            <span v-if="tTest.sig" style="color:var(--success)">✓ {{ t('tTestSigEdge') }}</span>
+            <span v-else style="color:var(--text-muted)">— {{ t('tTestNoEdge') }}</span>
+          </div>
+        </div>
+        <div class="q-item" style="border-top:1px solid var(--border-color);">
+          <div class="q-item-top">
+            <span class="metric" :data-tip="tips.profitFactor">Profit Factor</span>
+            <div class="q-item-side">
+              <span class="q-val" :style="{color: pfColor}">{{ s.profitFactor.toFixed(2) }}</span>
+              <span class="q-badge" :style="{color: pfColor, border: '1px solid '+pfColor}">{{ pfLabel }}</span>
+            </div>
+          </div>
+          <div class="score-track"><div class="score-fill" :style="{width:pfPct+'%', background: pfColor}"></div></div>
+        </div>
+        <div class="q-item">
+          <div class="q-item-top">
+            <span class="metric" :data-tip="tips.sharpe">Sharpe Ratio</span>
+            <div class="q-item-side">
+              <span class="q-val" :style="{color: shColor}">{{ s.sharpe.toFixed(2) }}</span>
+              <span class="q-badge" :style="{color: shColor, border: '1px solid '+shColor}">{{ shLabel }}</span>
+            </div>
+          </div>
+          <div class="score-track"><div class="score-fill" :style="{width:shPct+'%', background: shColor}"></div></div>
+        </div>
+        <div class="q-item">
+          <div class="q-item-top">
+            <span class="metric" :data-tip="tips.sqn">SQN</span>
+            <div class="q-item-side">
+              <span class="q-val" :style="{color: sqnColor}">{{ s.sqn.toFixed(2) }}</span>
+              <span class="q-badge" :style="{color: sqnColor, border: '1px solid '+sqnColor}">{{ sqnLabel }}</span>
+            </div>
+          </div>
+          <div class="score-track"><div class="score-fill" :style="{width:sqnPct+'%', background: sqnColor}"></div></div>
+        </div>
+        <div class="q-item">
+          <div class="q-item-top">
+            <span class="metric" :data-tip="tips.calmar">Calmar Ratio</span>
+            <div class="q-item-side">
+              <span class="q-val" :style="{color: calmarColor}">{{ calmarRatio.toFixed(2) }}</span>
+              <span class="q-badge" :style="{color: calmarColor, border: '1px solid '+calmarColor}">{{ calmarLabel }}</span>
+            </div>
+          </div>
+          <div class="score-track"><div class="score-fill" :style="{width:calmarPct+'%', background: calmarColor}"></div></div>
+        </div>
+      </div>
+
+      <!-- Trade quality -->
+      <div class="section">
+        <div class="section-title">{{ t('tradeQualityTitle') }}</div>
+        <div style="display:flex;align-items:center;gap:4px;padding:12px 18px 0;">
+          <div class="qbar-track">
+            <div v-for="(b, bi) in tradeQuality" :key="bi" class="qbar-seg" :style="{width:b.pct+'%', background: b.color}" :title="b.label+': '+b.count+' trades'"></div>
+          </div>
+        </div>
+        <div style="padding:6px 18px 4px;">
+          <div v-for="(b, bi) in tradeQuality" :key="bi" class="tq-row">
+            <div class="tq-dot" :style="{background: b.color}"></div>
+            <div class="tq-label">{{ b.label }}</div>
+            <div class="tq-count" :style="{color: b.pl >= 0 ? 'var(--success)' : 'var(--danger)'}">{{ fmt(b.pl) }}</div>
+            <div class="tq-pct">{{ b.pct.toFixed(1) }}%</div>
+            <div class="tq-count" style="color:var(--text-muted);min-width:24px;">{{ b.count }}</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Risk-efficiency summary -->
+      <div class="section">
+        <div class="section-title">{{ t('riskTitle') }}</div>
+        <div class="stat-grid">
+          <div class="stat-card">
+            <div class="sval" :class="calmarRatio >= 1 ? 'green' : calmarRatio >= 0.5 ? '' : 'red'">{{ calmarRatio.toFixed(2) }}</div>
+            <div class="slabel"><span class="metric" :data-tip="tips.calmar">{{ t('calmarRatio') }}</span></div>
+          </div>
+          <div class="stat-card">
+            <div class="sval" :class="recoveryFactor >= 3 ? 'green' : recoveryFactor >= 1.5 ? '' : 'red'">{{ recoveryFactor.toFixed(2) }}</div>
+            <div class="slabel"><span class="metric" :data-tip="tips.recoveryFactor">{{ t('recoveryFactor') }}</span></div>
+          </div>
+          <div class="stat-card">
+            <div class="sval" :class="consistency.pctProfMonths >= 70 ? 'green' : consistency.pctProfMonths >= 50 ? '' : 'red'">{{ consistency.pctProfMonths.toFixed(0) }}%</div>
+            <div class="slabel"><span class="metric" :data-tip="tips.profMonths">{{ t('profMonths') }}</span></div>
+          </div>
+          <div class="stat-card">
+            <div class="sval" :class="consistency.monthlyStdDev < s.avgTrade * 3 ? 'green' : consistency.monthlyStdDev < s.avgTrade * 6 ? '' : 'red'">{{ fmt(consistency.monthlyStdDev) }}</div>
+            <div class="slabel"><span class="metric" :data-tip="tips.monthlyStd">{{ t('monthlyStd') }}</span></div>
+          </div>
+          <div class="stat-card">
+            <div class="sval" :class="consistency.worstMonth >= 0 ? 'green' : 'red'">{{ fmt(consistency.worstMonth) }}</div>
+            <div class="slabel"><span class="metric" :data-tip="tips.worstMonth">{{ t('worstMonth') }}</span></div>
+          </div>
+          <div class="stat-card">
+            <div class="sval" :class="s.symmetry >= 0.7 ? 'green' : s.symmetry >= 0.4 ? '' : 'red'">{{ (s.symmetry * 100).toFixed(1) }}%</div>
+            <div class="slabel"><span class="metric" :data-tip="tips.symmetry">{{ t('symmetry') }}</span></div>
+          </div>
+          <div class="stat-card">
+            <div class="sval" :class="s.maxDDPct < 15 ? 'green' : s.maxDDPct < 25 ? '' : 'red'">{{ s.maxDDPct.toFixed(2) }}%</div>
+            <div class="slabel"><span class="metric" :data-tip="tips.maxDDPct">{{ t('maxDDpct') }}</span></div>
+          </div>
+          <div class="stat-card">
+            <div class="sval" :class="s.maxConsecLosses <= 4 ? 'green' : s.maxConsecLosses <= 8 ? '' : 'red'">{{ s.maxConsecLosses }}</div>
+            <div class="slabel"><span class="metric" :data-tip="tips.maxConsecLosses">{{ t('maxConsecLosses') }}</span></div>
+          </div>
+          <div class="stat-card">
+            <div class="sval" :class="s.expectancy >= 0 ? 'green' : 'red'">{{ fmt(s.expectancy) }}</div>
+            <div class="slabel"><span class="metric" :data-tip="tips.expectancy">{{ t('expectancy') }}</span></div>
+          </div>
+          <div class="stat-card">
+            <div class="sval">{{ fmt(s.bestDay) }}</div>
+            <div class="slabel"><span class="metric" :data-tip="tips.bestWorstDay">{{ t('bestWorstDay') }}</span></div>
+          </div>
+          <div class="stat-card">
+            <div class="sval red">{{ fmt(s.worstDay) }}</div>
+            <div class="slabel"><span class="metric" :data-tip="tips.bestWorstDay">{{ t('worstDay') }}</span></div>
+          </div>
+          <div class="stat-card">
+            <div class="sval" :class="consistency.returnDD >= 3 ? 'green' : consistency.returnDD >= 1.5 ? '' : 'red'">{{ consistency.returnDD.toFixed(2) }}</div>
+            <div class="slabel"><span class="metric" :data-tip="tips.returnDD">{{ t('returnDD') }}</span></div>
+          </div>
+          <div class="stat-card">
+            <div class="sval" :class="consistency.winDays >= 60 ? 'green' : consistency.winDays >= 50 ? '' : 'red'">{{ consistency.winDays.toFixed(0) }}%</div>
+            <div class="slabel"><span class="metric" :data-tip="tips.winDays">{{ t('winDays') }}</span></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Top winners & losers -->
+      <div class="section" v-if="topTrades.winners.length">
+        <div class="section-title">{{ t('topWLTile') }}</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:10px 14px;">
+          <div>
+            <div style="font-size:10px;font-weight:600;color:var(--success);text-transform:uppercase;letter-spacing:.5px;margin-bottom:6px;padding-left:2px;">{{ t('topWinners') }}</div>
+            <div v-for="(t, i) in topTrades.winners" :key="i" class="trade-card win">
+              <span class="tc-rank" style="color:var(--success)">#{{ i + 1 }}</span>
+              <div class="tc-detail"><strong>{{ t.Symbol || '?' }}</strong> {{ t.Size != null && t.Size !== nd ? t.Size.toFixed(2) : '—' }} · {{ fd(t.CloseTime) }}<br>{{ ctLabel(t.CloseType) }} · {{ t.BarsInTrade != null && t.BarsInTrade !== nd ? t.BarsInTrade : '?' }} bars</div>
+              <span class="tc-pl green">{{ fmt(t.ProfitLoss) }}</span>
+            </div>
+          </div>
+          <div>
+            <div style="font-size:10px;font-weight:600;color:var(--danger);text-transform:uppercase;letter-spacing:.5px;margin-bottom:6px;padding-left:2px;">{{ t('topLosers') }}</div>
+            <div v-for="(t, i) in topTrades.losers" :key="i" class="trade-card loss">
+              <span class="tc-rank" style="color:var(--danger)">#{{ i + 1 }}</span>
+              <div class="tc-detail"><strong>{{ t.Symbol || '?' }}</strong> {{ t.Size != null && t.Size !== nd ? t.Size.toFixed(2) : '—' }} · {{ fd(t.CloseTime) }}<br>{{ ctLabel(t.CloseType) }} · {{ t.BarsInTrade != null && t.BarsInTrade !== nd ? t.BarsInTrade : '?' }} bars</div>
+              <span class="tc-pl red">{{ fmt(t.ProfitLoss) }}</span>
+            </div>
+          </div>
+        </div>
+        <div class="pareto-bar" v-if="topTrades.topPct > 0">
+          <span class="metric" :data-tip="tips.pareto" style="font-size:11px;color:var(--text-muted);white-space:nowrap;min-width:50px;">{{ t('paretoLabel') }}</span>
+          <div class="pbar-track"><div class="pbar-fill" :style="{width:topTrades.topPct+'%', background: 'var(--warning)'}"></div></div>
+          <span style="font-size:12px;font-weight:600;min-width:50px;text-align:right;">{{ topTrades.topPct.toFixed(1) }}%</span>
+        </div>
+      </div>
+
+      <!-- Calendar heatmap -->
+      <div class="section" v-if="heatmapData.rows.length">
+        <div class="section-title">{{ t('heatmapTitle') }}</div>
+        <div style="padding:12px 16px 16px;">
+          <div style="display:grid;grid-template-columns:44px repeat(5,1fr);gap:3px;">
+            <div></div>
+            <div class="hm-hdr">{{ t('week1') }}</div>
+            <div class="hm-hdr">{{ t('week2') }}</div>
+            <div class="hm-hdr">{{ t('week3') }}</div>
+            <div class="hm-hdr">{{ t('week4') }}</div>
+            <div class="hm-hdr">{{ t('week5') }}</div>
+            <template v-for="m in heatmapData.rows" :key="m.key">
+              <div class="hm-lbl">{{ m.label }}</div>
+              <div v-for="(v, wi) in m.weeks" :key="wi" class="hm-cel" :class="v > 0 ? 'pos' : v < 0 ? 'neg' : 'nul'" :style="v !== 0 ? {background: 'color-mix(in srgb, ' + (v > 0 ? 'var(--success)' : 'var(--danger)') + ' ' + (10 + Math.abs(v) / heatmapData.maxAbs * 60).toFixed(0) + '%, transparent)'} : {}" :title="m.label+' W'+(wi+1)+': $'+Number(v).toFixed(2)">
+                <span class="hm-val">{{ fmtShort(v) }}</span>
+                <span class="hm-bar" :style="{width: (Math.abs(v) / heatmapData.maxAbs * 100).toFixed(0) + '%'}"></span>
+              </div>
+            </template>
+          </div>
+          <div style="display:flex;justify-content:flex-end;align-items:center;gap:4px;margin-top:8px;font-size:9px;color:var(--text-muted);">
+            <span>Low</span>
+            <span style="width:50px;height:6px;border-radius:3px;background:linear-gradient(90deg, transparent 0%, color-mix(in srgb, var(--success) 70%, transparent) 100%);display:inline-block;"></span>
+            <span style="color:var(--success);font-weight:600;">High +</span>
+            <span style="margin-left:8px;width:50px;height:6px;border-radius:3px;background:linear-gradient(90deg, transparent 0%, color-mix(in srgb, var(--danger) 70%, transparent) 100%);display:inline-block;"></span>
+            <span style="color:var(--danger);font-weight:600;">High -</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Trade calendar (FullCalendar) -->
+      <div class="section">
+        <div class="section-title">
+          {{ t('tradeCalendarTitle') }}
+          <span class="cal-hint">{{ t('calHint') }}</span>
+        </div>
+        <div class="cal-wrap">
+          <div id="tradeCalendar"></div>
+          <div v-if="selectedDay" class="day-panel">
+            <div class="day-panel-head">
+              <div class="day-panel-title">{{ selectedDay.label }}</div>
+              <div class="day-panel-summary">
+                <span :class="selectedDay.pl >= 0 ? 'green' : 'red'" style="font-weight:700;font-variant-numeric:tabular-nums;">{{ fmt(selectedDay.pl) }}</span>
+                <span class="day-panel-meta">{{ selectedDay.trades.length }} {{ t('calTrades') }} · {{ selectedDay.wins }}W / {{ selectedDay.losses }}L</span>
+              </div>
+              <button class="toggle-btn" @click="selectedDay = null" style="margin-left:auto;">{{ t('calClose') }}</button>
+            </div>
+            <div class="table-scroll table-scroll-sm" style="margin-top:0;">
+              <table>
+                <thead>
+                  <tr><th>#</th><th>{{ t('symbol') }}</th><th>Type</th><th>Dir</th><th>{{ t('openTime') }}</th><th>{{ t('size') }}</th><th>{{ t('bars') }}</th><th>{{ t('closeReason') }}</th><th>{{ t('pl') }}</th></tr>
+                </thead>
+                <tbody>
+                  <tr v-for="(td, i) in selectedDay.trades" :key="td.Ticket || i">
+                    <td>{{ i + 1 }}</td>
+                    <td><span class="symbol-badge">{{ td.Symbol }}</span></td>
+                    <td>{{ otLabel(td.Type) }}</td>
+                    <td>{{ (td.Type === 1 || td.Type === 3 || td.Type === 5) ? 'L' : 'S' }}</td>
+                    <td style="font-size:11px;">{{ fd(td.OpenTime) }}</td>
+                    <td>{{ td.Size != null && td.Size !== nd ? td.Size.toFixed(2) : '—' }}</td>
+                    <td>{{ td.BarsInTrade != null && td.BarsInTrade !== nd ? td.BarsInTrade : '—' }}</td>
+                    <td>{{ ctLabel(td.CloseType) }}</td>
+                    <td :class="pl(td.ProfitLoss) > 0 ? 'green' : pl(td.ProfitLoss) < 0 ? 'red' : ''" style="font-weight:600;">{{ fmt(td.ProfitLoss) }}</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tables grid (2x2) -->
+      <div class="table-grid" style="display:grid;grid-template-columns:1fr 1fr;gap:16px;">
+        <div class="section" v-if="ddPeriods.length">
+          <div class="section-title">{{ t('ddPeriodsTitle') }} ({{ ddPeriods.length }})</div>
+          <div class="table-scroll table-scroll-sm">
+            <table>
+              <thead>
+                <tr><th>#</th><th>{{ t('ddFrom') }}</th><th>{{ t('ddTo') }}</th><th>{{ t('ddDepth') }}</th><th>{{ t('ddPct') }}</th><th>{{ t('ddDuration') }}</th></tr>
+              </thead>
+              <tbody>
+                <tr v-for="(dd, i) in ddPeriods" :key="i"><td>{{ i + 1 }}</td><td>#{{ dd.from }}</td><td>#{{ dd.to }}</td><td class="red" style="font-weight:600;">{{ fmt(dd.depth) }}</td><td class="red">{{ dd.pctDepth.toFixed(2) }}%</td><td>{{ dd.duration }} trades</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+        <div class="section">
+          <div class="section-title">{{ t('dayOfWeekTitle') }}</div>
+          <div class="table-scroll table-scroll-sm">
+            <table>
+              <thead>
+                <tr><th>{{ t('dayOfWeek') }}</th><th>Trades</th><th>Win%</th><th>Profit</th><th>Avg</th></tr>
+              </thead>
+              <tbody>
+                <tr v-for="d in dowData" :key="d.day"><td>{{ d.label }}</td><td>{{ d.trades }}</td><td :class="d.wr >= 50 ? 'green' : 'red'">{{ d.wr.toFixed(1) }}%</td><td :class="d.pl >= 0 ? 'green' : 'red'" style="font-weight:600;">{{ fmt(d.pl) }}</td><td :class="d.avg >= 0 ? 'green' : 'red'">{{ fmt(d.avg) }}</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+        <div class="section">
+          <div class="section-title">{{ t('monthlyBreakdown') }}</div>
+          <div class="table-scroll table-scroll-sm">
+            <table>
+              <thead>
+                <tr><th>{{ t('month') }}</th><th>{{ t('trades') }}</th><th>{{ t('winRate') }}</th><th>{{ t('profit') }}</th><th>Best</th><th>Worst</th><th>SP</th></tr>
+              </thead>
+              <tbody>
+                <tr v-for="m in monthlyData" :key="m.key"><td>{{ m.label }}</td><td>{{ m.trades }}</td><td :class="m.wr >= 50 ? 'green' : 'red'">{{ m.wr.toFixed(1) }}%</td><td :class="m.pl >= 0 ? 'green' : 'red'" style="font-weight:600;">{{ fmt(m.pl) }}</td><td class="green">{{ fmt(m.bestT) }}</td><td class="red">{{ fmt(m.worstT) }}</td><td :class="m.sharpe >= 1 ? 'green' : ''">{{ m.sharpe.toFixed(1) }}</td></tr>
+                <tr style="font-weight:700;border-top:2px solid var(--border-color);"><td>{{ t('total') }}</td><td>{{ s.trades }}</td><td>{{ s.winRate.toFixed(1) }}%</td><td :class="s.netProfit >= 0 ? 'green' : 'red'">{{ fmt(s.netProfit) }}</td><td class="green">{{ fmt(s.bestDay) }}</td><td class="red">{{ fmt(s.worstDay) }}</td><td :class="s.sharpe >= 1 ? 'green' : ''">{{ s.sharpe.toFixed(1) }}</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+        <div class="section">
+          <div class="section-title">{{ t('directionBreakdown') }}</div>
+          <div class="table-scroll table-scroll-sm">
+            <table>
+              <thead>
+                <tr><th>Dir</th><th>Trades</th><th>Win%</th><th>Profit</th><th>Avg</th></tr>
+              </thead>
+              <tbody>
+                <tr v-for="d in dirData" :key="d.dir"><td>{{ d.dir === 1 ? t('long') : t('short') }}</td><td>{{ d.trades }}</td><td :class="d.wr >= 50 ? 'green' : 'red'">{{ d.wr.toFixed(1) }}%</td><td :class="d.pl >= 0 ? 'green' : 'red'" style="font-weight:600;">{{ fmt(d.pl) }}</td><td :class="d.avg >= 0 ? 'green' : 'red'">{{ fmt(d.avg) }}</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+        <div class="section" v-if="hourData.length">
+          <div class="section-title">{{ t('hourTitle') }}</div>
+          <div class="table-scroll table-scroll-sm">
+            <table>
+              <thead>
+                <tr><th>Hour</th><th>Trades</th><th>Win%</th><th>Profit</th><th>Avg</th></tr>
+              </thead>
+              <tbody>
+                <tr v-for="h in hourData" :key="h.hour"><td>{{ h.label }}</td><td>{{ h.trades }}</td><td :class="h.wr >= 50 ? 'green' : 'red'">{{ h.wr.toFixed(1) }}%</td><td :class="h.pl >= 0 ? 'green' : 'red'" style="font-weight:600;">{{ fmt(h.pl) }}</td><td :class="h.avg >= 0 ? 'green' : 'red'">{{ fmt(h.avg) }}</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+        <div class="section" v-if="symbolData.length">
+          <div class="section-title">{{ t('symbolBreakdown') }}</div>
+          <div class="table-scroll table-scroll-sm">
+            <table>
+              <thead>
+                <tr><th>{{ t('symbol') }}</th><th>Trades</th><th>Win%</th><th>Profit</th><th>Avg</th><th>%</th></tr>
+              </thead>
+              <tbody>
+                <tr v-for="s2 in symbolData" :key="s2.sym"><td><span class="symbol-badge">{{ s2.sym }}</span></td><td>{{ s2.trades }}</td><td>{{ s2.wr.toFixed(1) }}%</td><td :class="s2.pl >= 0 ? 'green' : 'red'" style="font-weight:600;">{{ fmt(s2.pl) }}</td><td :class="s2.avg >= 0 ? 'green' : 'red'">{{ fmt(s2.avg) }}</td><td><div class="bar-cell"><div class="bar" :class="s2.pl >= 0 ? 'pos' : 'neg'" :style="{width:Math.abs(s2.pct).toFixed(1)+'%',maxWidth:'60px'}"></div><span class="bar-val" style="font-size:10px;">{{ s2.pct.toFixed(1) }}%</span></div></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+        <div class="section" v-if="ctData.length > 1">
+          <div class="section-title">{{ t('closeTypeTitle') }}</div>
+          <div class="table-scroll table-scroll-sm">
+            <table>
+              <thead>
+                <tr><th>Reason</th><th>Trades</th><th>Win%</th><th>Profit</th><th>Avg</th></tr>
+              </thead>
+              <tbody>
+                <tr v-for="c in ctData" :key="c.reason"><td>{{ c.reason }}</td><td>{{ c.trades }}</td><td :class="c.wr >= 50 ? 'green' : 'red'">{{ c.wr.toFixed(1) }}%</td><td :class="c.pl >= 0 ? 'green' : 'red'" style="font-weight:600;">{{ fmt(c.pl) }}</td><td :class="c.avg >= 0 ? 'green' : 'red'">{{ fmt(c.avg) }}</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+        <div class="section">
+          <div class="section-title">{{ t('durationTitle') }}</div>
+          <div class="table-scroll table-scroll-sm">
+            <table>
+              <thead>
+                <tr><th>Range</th><th>Trades</th><th>%</th><th>Profit</th></tr>
+              </thead>
+              <tbody>
+                <tr v-for="d in durData" :key="d.label"><td>{{ d.label }}</td><td>{{ d.count }}</td><td>{{ d.pct.toFixed(1) }}%</td><td :class="d.pl >= 0 ? 'green' : 'red'">{{ fmt(d.pl) }}</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+        <div class="section">
+          <div class="section-title">{{ t('profitDistTitle') }}</div>
+          <div class="table-scroll table-scroll-sm">
+            <table>
+              <thead>
+                <tr><th>Range</th><th>Trades</th><th>%</th></tr>
+              </thead>
+              <tbody>
+                <tr v-for="p in pdData" :key="p.label"><td>{{ p.label }}</td><td>{{ p.count }}</td><td>{{ p.pct.toFixed(1) }}%</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- Full trade list -->
+      <div class="section">
+        <div class="section-title">
+          {{ t('fullOrdersTitle') }} ({{ orders.length }})
+          <button class="toggle-btn" @click="showAll = !showAll">{{ showAll ? t('viewLess') : t('viewMore') }}</button>
+        </div>
+        <div class="table-scroll table-scroll-lg" v-show="showAll">
+          <table>
+            <thead>
+              <tr>
+                <th>#</th><th>{{ t('symbol') }}</th><th>Type</th><th>Dir</th>
+                <th>{{ t('closeTime') }}</th><th>{{ t('size') }}</th><th>{{ t('pl') }}</th>
+                <th>{{ t('bars') }}</th><th>{{ t('closeReason') }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="(t, i) in orders" :key="t.Ticket || i">
+                <td>{{ i + 1 }}</td>
+                <td><span class="symbol-badge">{{ t.Symbol }}</span></td>
+                <td>{{ otLabel(t.Type) }}</td>
+                <td>{{ (t.Type === 1 || t.Type === 3 || t.Type === 5) ? 'L' : 'S' }}</td>
+                <td style="font-size:12px;">{{ fd(t.CloseTime) }}</td>
+                <td>{{ t.Size != null && t.Size !== nd ? t.Size.toFixed(2) : '—' }}</td>
+                <td :class="pl(t.ProfitLoss) > 0 ? 'green' : pl(t.ProfitLoss) < 0 ? 'red' : ''" style="font-weight:600;">{{ fmt(t.ProfitLoss) }}</td>
+                <td>{{ t.BarsInTrade != null && t.BarsInTrade !== nd ? t.BarsInTrade : '—' }}</td>
+                <td>{{ ctLabel(t.CloseType) }}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div v-if="!hasData2026 && !loading && strategyReady" style="flex:1;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:8px;color:var(--text-muted);">
+      <div style="width:40px;height:40px;border:2px solid var(--border-color);border-radius:10px;display:flex;align-items:center;justify-content:center;opacity:0.4;"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg></div>
+      <div style="font-size:14px;font-weight:500;">{{ t('noData2026') }}</div>
+    </div>
+  </main>
+
+  <div class="disclaimer" v-html="tHtml('disclaimerHtml')"></div>
+</div>
+
+<script>
+'use strict';
+console.log('[2026 Plugin] Starting...');
+const { createApp, ref, reactive, computed, watch, onMounted, nextTick } = Vue;
+console.log('[2026 Plugin] Vue loaded OK');
+
+const nd = -99999999;
+const TRADE_TYPES = new Set([1, 2, 3, 4, 5, 6, 7, 8, 100, 101, 102, 103]);
+function pl(v) { return (v == null || v === nd) ? 0 : v; }
+function fmt(v) {
+  if (v == null || v === nd) return '—';
+  return (v >= 0 ? '+' : '') + Number(v).toFixed(2);
+}
+function fd(ts) {
+  if (!ts) return '—';
+  const d = new Date(ts);
+  return String(d.getFullYear()).slice(2) + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+}
+
+const ctLabel = (t) => ({
+  1:'Manual', 2:'SL', 3:'PT', 4:'EndTest', 5:'EndOfDay', 6:'Expired',
+  7:'Reversed', 8:'Deleted', 9:'Replaced', 11:'OCA', 12:'Commission',
+  13:'EndOfDay(T)', 14:'EndOfFriday', 16:'EndOfFriday(T)', 17:'EndOfRange',
+  18:'ControlOrder', 19:'ExitAfterXBars', 20:'MoveSL2BE', 21:'TrailingStop',
+  22:'ExitSignal', 55:'EndOfDay(NMO)', 60:'Delisted'
+}[t] || ('Close ' + t));
+
+const otLabel = (t) => ({
+  1:'Buy', 2:'Sell', 3:'BuyLimit', 4:'SellLimit', 5:'BuyStop', 6:'SellStop',
+  7:'BuyStopLimit', 8:'SellStopLimit', 9:'Deposit', 10:'Withdrawal', 11:'Balance',
+  100:'BuyToCoverStop', 101:'BuyToCoverLimit', 102:'SellToCoverStop', 103:'SellToCoverLimit'
+}[t] || ('Type ' + t));
+
+const INLINE_LOCALES = {"en":{"title":"2026 Performance — Detail","subtitle":"Detailed analysis of trades closed in 2026","selectStrategy":"Select a strategy…","noStrategySelected":"Select a strategy in SQX to view analysis","noData2026":"No trades closed in 2026 for this strategy","loading":"Loading data…","total":"2026 TOTAL","metrics":{"trades":"Trades","wins":"Wins","losses":"Losses","winRate":"Win Rate","netProfit":"Net Profit","grossProfit":"Gross Profit","grossLoss":"Gross Loss","profitFactor":"Profit Factor","avgTrade":"Avg/Trade","avgWin":"Avg Win","avgLoss":"Avg Loss","maxWin":"Best Trade","maxLoss":"Worst Trade","maxDrawdown":"Max Drawdown","maxDrawdownPct":"Max DD %","sharpe":"Sharpe Ratio","calmar":"Calmar Ratio","sqn":"SQN","expectancy":"Expectancy","avgBars":"Avg Bars","consecWins":"Max Win Streak","consecLosses":"Max Loss Streak","totalPips":"Total Pips","commission":"Commission","slippage":"Slippage","exposure":"Exposure","payoffRatio":"Payoff Ratio","avgBarsWin":"Avg Bars Win","avgBarsLoss":"Avg Bars Loss"},"monthlyBreakdown":"Monthly Breakdown 2026","month":"Month","trades":"Trades","profit":"Profit","winRate":"Win%","avgProfit":"Avg Profit","bestDay":"Best Day","worstDay":"Worst Day","dailyBreakdown":"Daily Breakdown","date":"Date","dayPL":"Day P&L","dayTrades":"Trades/Day","weeklyBreakdown":"Weekly Breakdown","week":"Week","weekPL":"Week P&L","weekTrades":"Trades/Week","symbolBreakdown":"By Symbol","symbol":"Symbol","symbolTrades":"Trades","symbolProfit":"Profit","symbolWinRate":"Win%","typeBreakdown":"By Order Type","type":"Type","typeTrades":"Trades","typeProfit":"Profit","typeWinRate":"Win%","directionBreakdown":"By Direction","direction":"Direction","long":"Long","short":"Short","cumulativeTitle":"Monthly Cumulative Equity","cumulativeLabel":"Cumulative P&L","dayOfWeekTitle":"Performance by Day of Week","dayOfWeek":"Day","dowProfit":"Profit","dowTrades":"Trades","dowWinRate":"Win%","dowAvg":"Avg","monday":"Monday","tuesday":"Tuesday","wednesday":"Wednesday","thursday":"Thursday","friday":"Friday","saturday":"Saturday","sunday":"Sunday","closeTypeTitle":"By Close Reason","closeType":"Reason","ctTrades":"Trades","ctProfit":"Profit","ctWinRate":"Win%","ctAvgPL":"Avg P&L","durationTitle":"Duration Distribution (bars)","durationRange":"Range","durationCount":"Trades","durationPct":"%","durationProfit":"Profit","profitDistTitle":"Profit Distribution","profitRange":"P&L Range","profitCount":"Trades","profitPct":"%","viewMore":"View more…","viewLess":"View less…","fullOrdersTitle":"Full Trade List 2026","ticket":"Ticket","openTime":"Open","closeTime":"Close","typeCol":"Type","size":"Size","openPrice":"Entry","closePrice":"Exit","pl":"P&L","bars":"Bars","closeReason":"Reason","hourTitle":"P&L by Hour","rollingTitle":"Rolling Win Rate (last 20)","streakTitle":"Win / Loss Streaks","descriptionHtml":"Filters all trades closed in <strong>2026</strong> and breaks them down by month, day of week, direction, symbol, close reason, bar duration, and P&L range. Includes hero metrics, monthly cumulative equity, and a full collapsible trade list.","assessmentTitle":"Performance Assessment 2026","assessmentDesc":"Composite score based on Profit Factor, Sharpe, Win Rate, Payoff Ratio, Max DD & trade count","gradeA":"Excellent","gradeB":"Good","gradeC":"Fair","gradeD":"Poor","gradeF":"Very Weak","qExcellent":"Excellent","qFair":"Fair","qWeak":"Weak","tradeQualityTitle":"Trade Quality (R-Multiple Distribution)","tqHomeRun":"Home Runs (>3R)","tqGoodWin":"Good Wins (1R-3R)","tqSmallWin":"Small Wins (0-1R)","tqSmallLoss":"Small Losses (0-1R)","tqBadLoss":"Bad Losses (1R-3R)","tqDisaster":"Disasters (<-3R)","riskTitle":"Risk-Efficiency Summary","calmarRatio":"Calmar","recoveryFactor":"Recovery Factor","profMonths":"Profitable Months","monthlyStd":"Monthly Std Dev","worstMonth":"Worst Month","symmetry":"Symmetry","maxDDpct":"Max DD %","maxConsecLosses":"Max Loss Streak","expectancy":"Expectancy","bestWorstDay":"Best Day","returnDD":"Return/DD","winDays":"Winning Days","summaryIntro":"2026 grade {grade}: {trades} trades analyzed.","summaryProfitable":"Profitable: {profit} (PF: {pf}).","summaryUnprofitable":"Unprofitable: {loss}.","summarySharpeGood":"Sharpe ratio is solid — good risk-adjusted returns.","summarySharpeOk":"Sharpe is acceptable — risk-adjusted returns are moderate.","summarySharpePoor":"Sharpe is low — returns are not compensating for risk taken.","summaryDDGood":"Drawdown controlled at {dd}% — strong risk management.","summaryDDOk":"Max drawdown {dd}% — moderate, monitor closely.","summaryDDPoor":"Max drawdown {dd}% — high; consider position sizing adjustments.","summaryDisaster":"{pct}% of trades are disasters (>3R losses) — review risk rules.","summaryAsymmetric":"Performance is asymmetric (long/short imbalance) — check market dependence.","topWLTile":"Top Winners & Losers","topWinners":"Top Winners","topLosers":"Top Losers","paretoLabel":"Concentration","heatmapTitle":"Weekly P&L Calendar (Weeks 1-5)","week1":"W1","week2":"W2","week3":"W3","week4":"W4","week5":"W5","tradeCalendarTitle":"Trade Calendar 2026","calHint":"Click a day to see its trades","calTrades":"trades","calClose":"Close","calNoEvents":"No trades in this month","monthlyChartTitle":"Monthly P&L Overview","monthlyChartLabel":"Monthly Profit/Loss","equityTitle":"Equity Curve & Drawdown","equityCurveLabel":"Cumulative P&L","ddPeriodsTitle":"Drawdown Periods","ddFrom":"From (trade)","ddTo":"To (trade)","ddDepth":"Depth ($)","ddPct":"Depth %","ddDuration":"Duration","tTestInsufficient":"Insufficient data","tTestSig":"Statistically significant edge","tTestModerate":"Moderate significance","tTestNotSig":"Not statistically significant","tTestSigEdge":"Edge detected","tTestNoEdge":"No clear edge","tTestInsuff":"Insufficient variation","disclaimerHtml":"This analysis is provided strictly for informational and educational purposes within StrategyQuant X. It does not constitute financial, investment, or trading advice. All results, including backtests and simulations, are based on historical data and hypothetical performance, which may not reflect future market conditions. Past performance is not indicative of future results. Trading involves substantial risk, and you should conduct your own independent research and consult a licensed financial advisor before making any investment or trading decisions. <strong>This tool utilizes statistical math based on historical sequences; actual market execution may vary significantly.</strong> Scores and ratios displayed (Sharpe, SQN, Profit Factor, etc.) are statistical summaries of past behavior within 2026, not guarantees of future results. The letter grade and trade quality classification are interpretative tools based on historical data — they do not predict future performance. This tool exclusively filters trades closed in 2026 for analysis.","assessmentNote":"Note: this is a heuristic composite score. It summarizes correlated metrics, not proof of robustness. For a decision-oriented view use the Decision tab.","tabDecision":"Decision","tabDetail":"Detail","v2VerdictTitle":"Verdict","v2PeriodTitle":"Period Coverage","v2ResultTitle":"Observed Result","v2EvidenceTitle":"Evidence Quality","v2AlertsTitle":"Alerts & Risks","v2ConcentrationTitle":"Concentration","v2SymbolsTitle":"Symbol Dependence","v2DirsTitle":"Direction Dependence","v2StabilityTitle":"Stability","v2SensitivityTitle":"Sensitivity","v2NextTitle":"Conclusion & Next Step","v2Confidence":"Confidence","verNoneTitle":"No data","verNoneSummary":"No 2026 trades to evaluate.","verNegTitle":"Unprofitable","verNegSummary":"The strategy lost {loss} in 2026. Not suitable for deployment without major changes.","verLimitedTitle":"Positive, limited evidence","verLimitedSummary":"Profitable ({profit}) but with {trades} trades and limited sample quality — treat as preliminary.","verConcentratedTitle":"Positive but concentrated","verConcentratedSummary":"Profitable ({profit}) but the result depends heavily on a few trades, symbols or directions.","verPositiveTitle":"Positive & reasonably robust","verPositiveSummary":"Profitable ({profit}) over {trades} trades with acceptable evidence quality.","confHigh":"High","confMedium":"Medium","confLow":"Low","confNone":"—","chipPos":"POSITIVE","chipLimited":"LIMITED","chipConc":"CONCENTRATED","chipNeg":"NEGATIVE","chipNone":"NO DATA","periodFirst":"First trade","periodLast":"Last trade","periodMonths":"Active months","periodDays":"Active days","periodYear":"Year status","periodPartial":"Partial year","periodFull":"Full year","v2NetProfit":"Net Profit","v2Trades":"Trades","v2WinRate":"Win Rate","v2ProfitFactor":"Profit Factor","v2AvgTrade":"Avg/Trade","v2Expectancy":"Expectancy","v2MaxDD":"Max DD (money)","v2BestDay":"Best Day","v2WorstDay":"Worst Day","v2BestMonth":"Best Month","v2WorstMonth":"Worst Month","evSample":"Sample size","evMonths":"Active months","evSymbols":"Symbols","evDirs":"Directions","evConcentration":"Top-3 concentration","evHigh":"Strong","evMedium":"Moderate","evLow":"Weak","conHigh":"Highly concentrated","conMod":"Moderately concentrated","conLow":"Well distributed","concTop1":"Top 1 share of gross profit","concTop3":"Top 3 share of gross profit","concTop5":"Top 5 share of gross profit","alNone":"No alerts detected.","alSmallSample":"Only {n} trades — too few for reliable conclusions.","alMediumSample":"{n} trades — moderate sample, confidence limited.","alFewMonths":"Only {m} active months — results may depend on a single market regime.","alMidMonths":"{m} active months — partial coverage.","alConcentrated":"Top-3 winners make up {pct}% of gross profit — fragile if they stop working.","alConcentrationMod":"Top-3 concentration is {pct}% — moderate dependence.","alSymbolDep":"{sym} drives {pct}% of net P&L — strong single-symbol dependence.","alSymbolDepMod":"{sym} drives {pct}% of net P&L — monitor exposure.","alDirDep":"{dir} trades drive {pct}% of net P&L — one-sided result.","alDirDepMod":"{dir} trades drive {pct}% of net P&L — notable imbalance.","alDecay":"Second half of the year is weaker — the edge may be decaying.","alMissing":"{n} trades have missing P&L data and were treated as flat.","alExcluded":"{n} non-trade records (deposit/withdrawal/balance) excluded.","alPartialYear":"2026 is partial: {m} active months.","alNoCapital":"No initial capital — % drawdown and returns are not normalized.","alNoLosses":"No losing trades in 2026 — unusual; verify data quality.","alLosing":"Net result is negative — review before any further work.","lvlrisk":"Risk","lvlwarn":"Caution","lvlinfo":"Info","depNoTopSym":"Without {sym}: {pl}","depNoTopDir":"Without {dir} trades: {pl}","dirShare":"share","stabH1":"1st half","stabH2":"2nd half","stabProfMonths":"Profitable months","stabTrend":"Trend","stabTrendStable":"Stable","stabTrendImproving":"Improving","stabTrendDeteriorating":"Deteriorating","thScenario":"Scenario","thNetPL":"Net P&L","thStatus":"Status","stPos":"Positive","stNeg":"Negative","stFlat":"Flat","senBase":"Actual","senNoTop1":"Without best trade","senNoTop3":"Without top 3 trades","senNoTop5":"Without top 5 trades","senNoSym":"Without {sym}","senNoDir":"Without {dir} trades","senH2":"2nd half only","v2NextText":"Based on this assessment the strategy is: {state}. Validate the result out-of-sample (other years, other databanks), review sensitivity to costs, and confirm the result holds after removing extreme trades before considering live deployment."},"es":{"title":"Rendimiento 2026 — Detalle","subtitle":"Análisis detallado de trades cerrados en 2026","selectStrategy":"Seleccione una estrategia…","noStrategySelected":"Seleccione una estrategia en SQX para ver el análisis","noData2026":"No hay trades cerrados en 2026 para esta estrategia","loading":"Cargando datos…","total":"TOTAL 2026","metrics":{"trades":"Trades","wins":"Ganadores","losses":"Perdedores","winRate":"Win Rate","netProfit":"Profit Neto","grossProfit":"Profit Bruto","grossLoss":"Loss Bruto","profitFactor":"Profit Factor","avgTrade":"Promedio/Trade","avgWin":"Promedio Ganador","avgLoss":"Promedio Perdedor","maxWin":"Mejor Trade","maxLoss":"Peor Trade","maxDrawdown":"Max Drawdown","maxDrawdownPct":"Max DD %","sharpe":"Sharpe Ratio","calmar":"Calmar Ratio","sqn":"SQN","expectancy":"Expectancy","avgBars":"Barras Promedio","consecWins":"Racha Ganadora Máx","consecLosses":"Racha Perdedora Máx","totalPips":"Pips Totales","commission":"Comisiones","slippage":"Slippage","exposure":"Exposición","payoffRatio":"Payoff Ratio","avgBarsWin":"Barras Prom. Win","avgBarsLoss":"Barras Prom. Loss"},"monthlyBreakdown":"Desglose Mensual 2026","month":"Mes","trades":"Trades","profit":"Profit","winRate":"Win%","avgProfit":"Avg Profit","bestDay":"Mejor Día","worstDay":"Peor Día","dailyBreakdown":"Desglose Diario","date":"Fecha","dayPL":"P&L Día","dayTrades":"Trades/Día","weeklyBreakdown":"Desglose Semanal","week":"Semana","weekPL":"P&L Semana","weekTrades":"Trades/Sem","symbolBreakdown":"Por Símbolo","symbol":"Símbolo","symbolTrades":"Trades","symbolProfit":"Profit","symbolWinRate":"Win%","typeBreakdown":"Por Tipo de Orden","type":"Tipo","typeTrades":"Trades","typeProfit":"Profit","typeWinRate":"Win%","directionBreakdown":"Por Dirección","direction":"Dirección","long":"Long","short":"Short","cumulativeTitle":"Evolución Mensual Acumulada","cumulativeLabel":"Profit Acumulado","dayOfWeekTitle":"Rendimiento por Día de la Semana","dayOfWeek":"Día","dowProfit":"Profit","dowTrades":"Trades","dowWinRate":"Win%","dowAvg":"Avg","monday":"Lunes","tuesday":"Martes","wednesday":"Miércoles","thursday":"Jueves","friday":"Viernes","saturday":"Sábado","sunday":"Domingo","closeTypeTitle":"Por Motivo de Cierre","closeType":"Motivo","ctTrades":"Trades","ctProfit":"Profit","ctWinRate":"Win%","ctAvgPL":"Avg P&L","durationTitle":"Distribución por Duración (barras)","durationRange":"Rango","durationCount":"Trades","durationPct":"%","durationProfit":"Profit","profitDistTitle":"Distribución de Resultados","profitRange":"Rango P&L","profitCount":"Trades","profitPct":"%","viewMore":"Ver más…","viewLess":"Ver menos…","fullOrdersTitle":"Lista Completa de Trades 2026","ticket":"Ticket","openTime":"Apertura","closeTime":"Cierre","typeCol":"Tipo","size":"Vol","openPrice":"P. Entrada","closePrice":"P. Salida","pl":"P&L","bars":"Barras","closeReason":"Motivo Cierre","hourTitle":"P&amp;L por Hora","rollingTitle":"Win Rate Móvil (últimos 20)","streakTitle":"Rachas Ganadoras / Perdedoras","descriptionHtml":"Filtra todos los trades cerrados en <strong>2026</strong> y los desglosa por mes, día de la semana, dirección, símbolo, motivo de cierre, duración en barras y rango de P&amp;L. Incluye métricas principales, equity acumulada mensual y una lista completa colapsable de trades.","assessmentTitle":"Evaluación de Rendimiento 2026","assessmentDesc":"Puntuación compuesta basada en Profit Factor, Sharpe, Win Rate, Payoff Ratio, Max DD y número de trades","gradeA":"Excelente","gradeB":"Bueno","gradeC":"Aceptable","gradeD":"Débil","gradeF":"Muy Débil","qExcellent":"Excelente","qFair":"Aceptable","qWeak":"Débil","tradeQualityTitle":"Calidad de Trades (Distribución R-Múltiple)","tqHomeRun":"Home Runs (>3R)","tqGoodWin":"Ganancias Buenas (1R-3R)","tqSmallWin":"Ganancias Pequeñas (0-1R)","tqSmallLoss":"Pérdidas Pequeñas (0-1R)","tqBadLoss":"Pérdidas Malas (1R-3R)","tqDisaster":"Desastres (<-3R)","riskTitle":"Resumen Riesgo-Eficiencia","calmarRatio":"Calmar","recoveryFactor":"Factor de Recup.","profMonths":"Meses Rentables","monthlyStd":"Desv. Estándar Mensual","worstMonth":"Peor Mes","symmetry":"Simetría","maxDDpct":"Máx DD %","maxConsecLosses":"Racha Máx de Pérdidas","expectancy":"Esperanza","bestWorstDay":"Mejor Día","returnDD":"Retorno/DD","winDays":"Días Rentables","summaryIntro":"2026 nota {grade}: {trades} trades analizados.","summaryProfitable":"Rentable: {profit} (PF: {pf}).","summaryUnprofitable":"No rentable: {loss}.","summarySharpeGood":"Sharpe sólido — buenos retornos ajustados por riesgo.","summarySharpeOk":"Sharpe aceptable — retornos ajustados por riesgo moderados.","summarySharpePoor":"Sharpe bajo — los retornos no compensan el riesgo asumido.","summaryDDGood":"Drawdown controlado en {dd}% — buena gestión de riesgo.","summaryDDOk":"Drawdown máximo {dd}% — moderado, monitorear de cerca.","summaryDDPoor":"Drawdown máximo {dd}% — alto; considere ajustar el sizeo.","summaryDisaster":"{pct}% de los trades son desastres (>3R pérdida) — revise reglas de riesgo.","summaryAsymmetric":"Rendimiento asimétrico (desequilibrio long/short) — verifique dependencia del mercado.","topWLTile":"Mejores y Peores Trades","topWinners":"Mejores","topLosers":"Peores","paretoLabel":"Concentración","heatmapTitle":"Calendario Semanal P&L (Sem 1-5)","week1":"S1","week2":"S2","week3":"S3","week4":"S4","week5":"S5","tradeCalendarTitle":"Calendario de Trades 2026","calHint":"Haz clic en un día para ver sus trades","calTrades":"trades","calClose":"Cerrar","calNoEvents":"Sin trades este mes","monthlyChartTitle":"Resumen Mensual P&L","monthlyChartLabel":"Profit/Loss Mensual","equityTitle":"Curva de Equity y Drawdown","equityCurveLabel":"P&L Acumulado","ddPeriodsTitle":"Periodos de Drawdown","ddFrom":"Desde (trade)","ddTo":"Hasta (trade)","ddDepth":"Profundidad ($)","ddPct":"Profundidad %","ddDuration":"Duración","tTestInsufficient":"Datos insuficientes","tTestSig":"Ventaja estadísticamente significativa","tTestModerate":"Significancia moderada","tTestNotSig":"No significativo estadísticamente","tTestSigEdge":"Edge detectado","tTestNoEdge":"Sin edge claro","tTestInsuff":"Variación insuficiente","disclaimerHtml":"Este análisis se proporciona estrictamente con fines informativos y educativos dentro de StrategyQuant X. No constituye asesoramiento financiero, de inversión o de trading. Todos los resultados, incluyendo backtests y simulaciones, se basan en datos históricos e rendimiento hipotético, que puede no reflejar condiciones de mercado futuras. El rendimiento pasado no es indicativo de resultados futuros. El trading conlleva riesgo sustancial, y debe realizar su propia investigación independiente y consultar a un asesor financiero licenciado antes de tomar cualquier decisión de inversión o trading. <strong>Esta herramienta utiliza matemáticas estadísticas basadas en secuencias históricas; la ejecución real del mercado puede variar significativamente.</strong> Las puntuaciones y ratios presentados (Sharpe, SQN, Profit Factor, etc.) son resúmenes estadísticos del comportamiento pasado dentro de 2026, no garantías de resultados futuros. La calificación con letra y la clasificación de calidad de trades son herramientas interpretativas basadas en datos históricos — no predicen rendimiento futuro. Esta herramienta filtra exclusivamente trades cerrados en 2026 para su análisis.","assessmentNote":"Nota: esta es una puntuación compuesta heurística. Resume métricas correlacionadas, no demuestra robustez. Para una vista orientada a decisión usa la pestaña Decisión.","tabDecision":"Decisión","tabDetail":"Detalle","v2VerdictTitle":"Veredicto","v2PeriodTitle":"Cobertura del Periodo","v2ResultTitle":"Resultado Observado","v2EvidenceTitle":"Calidad de la Evidencia","v2AlertsTitle":"Alertas y Riesgos","v2ConcentrationTitle":"Concentración","v2SymbolsTitle":"Dependencia por Símbolo","v2DirsTitle":"Dependencia por Dirección","v2StabilityTitle":"Estabilidad","v2SensitivityTitle":"Sensibilidad","v2NextTitle":"Conclusión y Siguiente Paso","v2Confidence":"Confianza","verNoneTitle":"Sin datos","verNoneSummary":"No hay trades de 2026 para evaluar.","verNegTitle":"No rentable","verNegSummary":"La estrategia perdió {loss} en 2026. No apta para operar sin cambios importantes.","verLimitedTitle":"Positivo, evidencia limitada","verLimitedSummary":"Rentable ({profit}) pero con {trades} trades y calidad de muestra limitada — considéralo preliminar.","verConcentratedTitle":"Positivo pero concentrado","verConcentratedSummary":"Rentable ({profit}) pero el resultado depende en gran medida de pocos trades, símbolos o direcciones.","verPositiveTitle":"Positivo y razonablemente robusto","verPositiveSummary":"Rentable ({profit}) en {trades} trades con calidad de evidencia aceptable.","confHigh":"Alta","confMedium":"Media","confLow":"Baja","confNone":"—","chipPos":"POSITIVO","chipLimited":"LIMITADO","chipConc":"CONCENTRADO","chipNeg":"NEGATIVO","chipNone":"SIN DATOS","periodFirst":"Primer trade","periodLast":"Último trade","periodMonths":"Meses activos","periodDays":"Días activos","periodYear":"Estado del año","periodPartial":"Año parcial","periodFull":"Año completo","v2NetProfit":"Profit Neto","v2Trades":"Trades","v2WinRate":"Win Rate","v2ProfitFactor":"Profit Factor","v2AvgTrade":"Promedio/Trade","v2Expectancy":"Esperanza","v2MaxDD":"Máx DD (dinero)","v2BestDay":"Mejor Día","v2WorstDay":"Peor Día","v2BestMonth":"Mejor Mes","v2WorstMonth":"Peor Mes","evSample":"Tamaño de muestra","evMonths":"Meses activos","evSymbols":"Símbolos","evDirs":"Direcciones","evConcentration":"Concentración top-3","evHigh":"Sólida","evMedium":"Moderada","evLow":"Débil","conHigh":"Altamente concentrado","conMod":"Moderadamente concentrado","conLow":"Bien distribuido","concTop1":"Top 1 % del profit bruto","concTop3":"Top 3 % del profit bruto","concTop5":"Top 5 % del profit bruto","alNone":"No se detectaron alertas.","alSmallSample":"Solo {n} trades — muy pocos para conclusiones fiables.","alMediumSample":"{n} trades — muestra moderada, confianza limitada.","alFewMonths":"Solo {m} meses activos — el resultado puede depender de un único régimen de mercado.","alMidMonths":"{m} meses activos — cobertura parcial.","alConcentrated":"Los top-3 ganadores representan el {pct}% del profit bruto — frágil si dejan de funcionar.","alConcentrationMod":"La concentración top-3 es del {pct}% — dependencia moderada.","alSymbolDep":"{sym} aporta el {pct}% del P&L neto — fuerte dependencia de un solo símbolo.","alSymbolDepMod":"{sym} aporta el {pct}% del P&L neto — monitorea la exposición.","alDirDep":"Los trades {dir} aportan el {pct}% del P&L neto — resultado de un solo lado.","alDirDepMod":"Los trades {dir} aportan el {pct}% del P&L neto — desequilibrio notable.","alDecay":"La segunda mitad del año es más débil — el edge podría estar decayendo.","alMissing":"{n} trades tienen P&L faltante y se trataron como cero.","alExcluded":"{n} registros no operativos (depósito/retiro/balance) excluidos.","alPartialYear":"2026 está incompleto: {m} meses activos.","alNoCapital":"Sin capital inicial — el % drawdown y los retornos no están normalizados.","alNoLosses":"No hay trades perdedores en 2026 — inusual; verifica la calidad de datos.","alLosing":"El resultado neto es negativo — revisa antes de continuar.","lvlrisk":"Riesgo","lvlwarn":"Precaución","lvlinfo":"Info","depNoTopSym":"Sin {sym}: {pl}","depNoTopDir":"Sin trades {dir}: {pl}","dirShare":"aporte","stabH1":"1ª mitad","stabH2":"2ª mitad","stabProfMonths":"Meses rentables","stabTrend":"Tendencia","stabTrendStable":"Estable","stabTrendImproving":"Mejorando","stabTrendDeteriorating":"Deteriorándose","thScenario":"Escenario","thNetPL":"P&L Neto","thStatus":"Estado","stPos":"Positivo","stNeg":"Negativo","stFlat":"Plano","senBase":"Actual","senNoTop1":"Sin mejor trade","senNoTop3":"Sin top 3 trades","senNoTop5":"Sin top 5 trades","senNoSym":"Sin {sym}","senNoDir":"Sin trades {dir}","senH2":"Solo 2ª mitad","v2NextText":"Según esta evaluación la estrategia es: {state}. Valida el resultado fuera de muestra (otros años, otros databanks), revisa la sensibilidad a costes y confirma que el resultado se mantiene tras eliminar trades extremos antes de considerar su despliegue en vivo."}};
+
+createApp({
+  setup() {
+    console.log('[2026 Plugin] setup() entered');
+    const orders = ref([]);
+    const loading = ref(false);
+    const strategyReady = ref(false);
+    const strategyInfo = ref(null);
+    const showAll = ref(false);
+    const showDebug = ref(false);
+    const selectedDay = ref(null);
+    const activeTab = ref('decision');
+    const dataDiag = ref({ total2026: 0, excluded: 0, missing: 0 });
+    const debugLog = ref([]);
+    const locale = ref('en');
+    const messages = reactive(INLINE_LOCALES);
+    const localeVersion = ref(0);
+    let resizeObs = null;
+
+    const strategyName = computed(() => {
+      const d = strategyInfo.value;
+      return d?.strategyName ? d.strategyName + (d?.projectName ? ' — ' + d.projectName : '') : t('selectStrategy');
+    });
+
+    function logMsg(cls, text) {
+      const d = new Date();
+      const t = d.toTimeString().slice(0, 8);
+      debugLog.value.push({ time: t, cls, text });
+      if (debugLog.value.length > 60) debugLog.value.shift();
+    }
+    logMsg('ok', 'Vue setup started');
+
+    function t(key, vars) {
+      localeVersion.value;
+      let s = messages[locale.value]?.[key] || messages.en?.[key] || key;
+      if (vars) { for (const k of Object.keys(vars)) { s = s.replace(new RegExp('\\{' + k + '\\}', 'g'), vars[k]); } }
+      return s;
+    }
+    function tHtml(key, vars) { return t(key, vars); }
+
+    const tips = {
+      trades: 'Total trades closed in 2026.\nMore = more reliable stats.',
+      winRate: 'Win rate.\n>50% good, 40-50% OK, <40% low.',
+      netProfit: 'Net P&L from 2026 trades.\nAfter commissions/slippage.',
+      avgTrade: 'Average P&L per trade.\nPositive = edge exists.',
+      maxDD: 'Worst drawdown % in 2026.',
+      sharpe: 'Risk-adjusted return.\n>1 OK, >2 good, >3 excellent.',
+      streaks: 'Longest win/loss streaks in 2026.',
+      avgBars: 'Average bars held per trade.',
+      grossPL: 'Gross profit and loss totals.',
+      avgWL: 'Average winner vs average loser size.',
+      profitFactor: 'Gross profit ÷ gross loss.\nGood: >1.5 · OK: 1.2–1.5 · Weak: <1.2\nHow much you win per $1 lost.',
+      sqn: 'System Quality Number (Van Tharp).\n>2.5 tradeable, >3.5 excellent, >5 exceptional.\nRewards high expectancy + many trades.',
+      calmar: 'Annual return ÷ max drawdown.\n>1 decent, >3 excellent.\nSame idea as Return/DD but annualized.',
+      recoveryFactor: 'Net profit ÷ max drawdown.\n>3 is healthy, >5 is strong.\nHow much reward you got per unit of pain.',
+      profMonths: '% of months that were profitable.\n>70% consistent, 50-70% OK, <50% concerning.',
+      monthlyStd: 'Std deviation of monthly returns.\nLower = more consistent.\nCompare to avg trade size for context.',
+      worstMonth: 'Worst single month P&L.\nShows the worst month you would have endured.',
+      symmetry: 'How balanced long and short sides are.\n1.0 = perfectly symmetric, 0 = one-sided.\nOne-sided strategies depend on a single market regime.',
+      maxDDPct: 'Worst drawdown as % of peak equity.\n<15% good, 15-25% moderate, >25% high.\nThe realistic pain you must survive to trade live.',
+      maxConsecLosses: 'Longest losing streak observed.\nYou must be ready to endure at least this many losses in a row.\nShorter is better for psychology & capital.',
+      expectancy: 'Average P&L expected per trade.\nPositive = edge exists, negative = losing system.\nHigher is better; compare to avg trade size.',
+      bestWorstDay: 'Best and worst single-day P&L.\nWide range = high daily volatility.\nCompare to avg trade size for context.',
+      returnDD: 'Net profit ÷ max drawdown.\n>3 healthy, >5 strong.\nHow much reward you got per unit of pain.',
+      winDays: '% of trading days that closed positive.\n>60% consistent, 50-60% OK, <50% choppy.\nHigh value = steady grind, not lucky days.',
+      tTest: 'T-Test: checks if mean trade return is significantly different from 0.\np<0.05 = edge likely real (not noise).\np>0.05 = returns could be random.',
+      pareto: '% of total gross profit generated by the top 3 winners.\n>50% = high concentration (risk if those trades stop working).\n<30% = well distributed.',
+    };
+
+    const s = computed(() => {
+      const o = orders.value;
+      if (!o.length) return emptyS();
+      const wins = o.filter(t => pl(t.ProfitLoss) > 0);
+      const losses = o.filter(t => pl(t.ProfitLoss) < 0);
+      const trades = o.length;
+      const wr = (wins.length / trades) * 100;
+      const np = o.reduce((a, t) => a + pl(t.ProfitLoss), 0);
+      const gp = wins.reduce((a, t) => a + pl(t.ProfitLoss), 0);
+      const gl = Math.abs(losses.reduce((a, t) => a + pl(t.ProfitLoss), 0));
+      const pf = gl > 0 ? gp / gl : gp > 0 ? 999 : 0;
+      const at = np / trades;
+      const aw = wins.length ? wins.reduce((a, t) => a + pl(t.ProfitLoss), 0) / wins.length : 0;
+      const al = losses.length ? Math.abs(losses.reduce((a, t) => a + pl(t.ProfitLoss), 0)) / losses.length : 0;
+      const pr = al > 0 ? aw / al : 0;
+      const exp = wr > 0 ? (wr / 100 * aw) - ((1 - wr / 100) * al) : 0;
+
+      let mcw = 0, mcl = 0, cw = 0, cl = 0;
+      for (const t of o) {
+        if (pl(t.ProfitLoss) > 0) { cw++; cl = 0; if (cw > mcw) mcw = cw; }
+        else if (pl(t.ProfitLoss) < 0) { cl++; cw = 0; if (cl > mcl) mcl = cl; }
+        else { cw = 0; cl = 0; }
+      }
+
+      const rets = o.filter(t => pl(t.ProfitLoss) !== 0).map(t => pl(t.ProfitLoss));
+      let sh = 0, sq = 0;
+      if (rets.length > 1) {
+        const m = rets.reduce((a, v) => a + v, 0) / rets.length;
+        const v = rets.reduce((a, v) => a + (v - m) ** 2, 0) / (rets.length - 1);
+        const sd = Math.sqrt(v);
+        if (sd > 0) { sh = (m / sd) * Math.sqrt(252); sq = (np / trades) / sd * Math.sqrt(trades); }
+      }
+
+      const dm = new Map();
+      for (const t of o) {
+        if (!t.CloseTime) continue;
+        const k = fd(t.CloseTime);
+        dm.set(k, (dm.get(k) || 0) + pl(t.ProfitLoss));
+      }
+      let bd = 0, wd = 0;
+      for (const v of dm.values()) { if (v > bd) bd = v; if (v < wd) wd = v; }
+
+      let dd = 0, ddp = 0, peak = 0, bal = 0;
+      for (const t of o) {
+        bal += pl(t.ProfitLoss);
+        if (bal > peak) peak = bal;
+        const d = peak - bal;
+        if (d > dd) dd = d;
+        const dp = peak > 0 ? (d / peak) * 100 : 0;
+        if (dp > ddp) ddp = dp;
+      }
+
+      const ab = o.reduce((a, t) => a + (t.BarsInTrade != null && t.BarsInTrade !== nd ? t.BarsInTrade : 0), 0) / trades;
+      const abw = wins.length ? wins.reduce((a, t) => a + (t.BarsInTrade != null && t.BarsInTrade !== nd ? t.BarsInTrade : 0), 0) / wins.length : 0;
+      const abl = losses.length ? losses.reduce((a, t) => a + (t.BarsInTrade != null && t.BarsInTrade !== nd ? t.BarsInTrade : 0), 0) / losses.length : 0;
+
+      const longPL = o.filter(t => t.Type === 1 || t.Type === 3 || t.Type === 5).reduce((a, t) => a + pl(t.ProfitLoss), 0);
+      const shortPL = o.filter(t => t.Type === 2 || t.Type === 4 || t.Type === 6).reduce((a, t) => a + pl(t.ProfitLoss), 0);
+      const totalDir = Math.abs(longPL) + Math.abs(shortPL);
+      const symmetry = totalDir > 0 ? 1 - Math.abs(longPL - shortPL) / totalDir : 1;
+
+      return { trades, wins: wins.length, losses: losses.length, winRate: wr, netProfit: np, grossProfit: gp, grossLoss: gl, profitFactor: pf, avgTrade: at, avgWin: aw, avgLoss: al, payoffRatio: pr, expectancy: exp, maxConsecWins: mcw, maxConsecLosses: mcl, sharpe: sh, sqn: sq, bestDay: bd, worstDay: wd, maxDD: dd, maxDDPct: ddp, avgBars: ab, avgBarsWin: abw, avgBarsLoss: abl, symmetry };
+    });
+
+    const monthlyData = computed(() => {
+      const o = orders.value;
+      if (!o.length) return [];
+      const mnames = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+      const map = new Map();
+      for (const t of o) {
+        if (!t.CloseTime) continue;
+        const d = new Date(t.CloseTime);
+        const k = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
+        if (!map.has(k)) map.set(k, {trades: [], dayPL: new Map()});
+        map.get(k).trades.push(t);
+        const dk = fd(t.CloseTime);
+        map.get(k).dayPL.set(dk, (map.get(k).dayPL.get(dk) || 0) + pl(t.ProfitLoss));
+      }
+      const keys = Array.from(map.keys()).sort();
+      let ac = 0;
+      return keys.map(k => {
+        const g = map.get(k);
+        const ts = g.trades;
+        const mi = parseInt(k.split('-')[1]) - 1;
+        const w = ts.filter(t => pl(t.ProfitLoss) > 0);
+        const pnl = ts.reduce((a, t) => a + pl(t.ProfitLoss), 0);
+        ac += pnl;
+        const dm = g.dayPL;
+        let bd = 0, wd = 0;
+        for (const v of dm.values()) { if (v > bd) bd = v; if (v < wd) wd = v; }
+        let bestT = -Infinity, worstT = Infinity;
+        for (const t of ts) { const v = pl(t.ProfitLoss); if (v > bestT) bestT = v; if (v < worstT) worstT = v; }
+        const dailyRets = Array.from(dm.values());
+        const dmn = dailyRets.length ? dailyRets.reduce((a, v) => a + v, 0) / dailyRets.length : 0;
+        const dstd = dailyRets.length > 1 ? Math.sqrt(dailyRets.reduce((a, v) => a + (v - dmn) ** 2, 0) / dailyRets.length) : 0;
+        const sh = dstd > 0 ? (dmn / dstd) * Math.sqrt(21) : 0;
+        return { key: k, label: mnames[mi], trades: ts.length, wr: ts.length ? (w.length / ts.length) * 100 : 0, pl: pnl, avg: ts.length ? pnl / ts.length : 0, best: bd, worst: wd, acum: ac, bestT, worstT, sharpe: sh };
+      });
+    });
+
+    const symbolData = computed(() => {
+      const o = orders.value;
+      if (!o.length) return [];
+      const map = new Map();
+      for (const t of o) {
+        const sym = t.Symbol || '?';
+        if (!map.has(sym)) map.set(sym, []);
+        map.get(sym).push(t);
+      }
+      const tp = Math.abs(o.reduce((a, t) => a + pl(t.ProfitLoss), 0)) || 1;
+      return Array.from(map.entries()).map(([sym, trades]) => {
+        const w = trades.filter(t => pl(t.ProfitLoss) > 0);
+        const p = trades.reduce((a, t) => a + pl(t.ProfitLoss), 0);
+        return { sym, trades: trades.length, wr: trades.length ? (w.length / trades.length) * 100 : 0, pl: p, avg: trades.length ? p / trades.length : 0, pct: (p / tp) * 100 };
+      }).sort((a, b) => Math.abs(b.pl) - Math.abs(a.pl));
+    });
+
+    const dirData = computed(() => {
+      const o = orders.value;
+      if (!o.length) return [];
+      const calc = (arr) => {
+        const w = arr.filter(t => pl(t.ProfitLoss) > 0);
+        const p = arr.reduce((a, t) => a + pl(t.ProfitLoss), 0);
+        return { arr, dir: arr.length ? (arr[0].Type === 1 || arr[0].Type === 3 || arr[0].Type === 5 ? 1 : 2) : 0, trades: arr.length, wr: arr.length ? (w.length / arr.length) * 100 : 0, pl: p, avg: arr.length ? p / arr.length : 0 };
+      };
+      return [calc(o.filter(t => t.Type === 1 || t.Type === 3 || t.Type === 5)), calc(o.filter(t => t.Type === 2 || t.Type === 4 || t.Type === 6))].filter(d => d.trades > 0);
+    });
+
+    const dowData = computed(() => {
+      const o = orders.value;
+      if (!o.length) return [];
+      const dnames = ['sunday','monday','tuesday','wednesday','thursday','friday','saturday'];
+      const map = new Map();
+      for (const t of o) {
+        if (!t.CloseTime) continue;
+        const day = new Date(t.CloseTime).getDay();
+        if (!map.has(day)) map.set(day, []);
+        map.get(day).push(t);
+      }
+      return Array.from(map.entries()).map(([day, trades]) => {
+        const w = trades.filter(t => pl(t.ProfitLoss) > 0);
+        const p = trades.reduce((a, t) => a + pl(t.ProfitLoss), 0);
+        return { day, label: t(dnames[day]), trades: trades.length, wr: trades.length ? (w.length / trades.length) * 100 : 0, pl: p, avg: trades.length ? p / trades.length : 0 };
+      }).sort((a, b) => a.day - b.day);
+    });
+
+    const ctData = computed(() => {
+      const o = orders.value;
+      if (!o.length) return [];
+      const map = new Map();
+      for (const t of o) {
+        const r = t.CloseType != null && t.CloseType !== nd ? ctLabel(t.CloseType) : '?';
+        if (!map.has(r)) map.set(r, []);
+        map.get(r).push(t);
+      }
+      return Array.from(map.entries()).map(([reason, trades]) => {
+        const w = trades.filter(t => pl(t.ProfitLoss) > 0);
+        const p = trades.reduce((a, t) => a + pl(t.ProfitLoss), 0);
+        return { reason, trades: trades.length, wr: trades.length ? (w.length / trades.length) * 100 : 0, pl: p, avg: trades.length ? p / trades.length : 0 };
+      }).sort((a, b) => b.trades - a.trades);
+    });
+
+    const durData = computed(() => {
+      const o = orders.value;
+      if (!o.length) return [];
+      const bins = [
+        { label: '1-5', min: 1, max: 5 }, { label: '6-10', min: 6, max: 10 },
+        { label: '11-20', min: 11, max: 20 }, { label: '21-50', min: 21, max: 50 },
+        { label: '51-100', min: 51, max: 100 }, { label: '101+', min: 101, max: Infinity }
+      ];
+      const total = o.length;
+      return bins.map(b => {
+        const t2 = o.filter(t => { const bi = t.BarsInTrade != null && t.BarsInTrade !== nd ? t.BarsInTrade : 0; return bi >= b.min && bi <= b.max; });
+        return { label: b.label, count: t2.length, pct: (t2.length / total) * 100, pl: t2.reduce((a, t) => a + pl(t.ProfitLoss), 0) };
+      });
+    });
+
+    const pdData = computed(() => {
+      const o = orders.value;
+      if (!o.length) return [];
+      const total = o.length;
+      const bins = [
+        { label: '>+200', min: 200, max: Infinity }, { label: '+100-200', min: 100, max: 200 },
+        { label: '+50-100', min: 50, max: 100 }, { label: '+10-50', min: 10, max: 50 },
+        { label: '0-+10', min: 0, max: 10 }, { label: '-10-0', min: -10, max: 0 },
+        { label: '-50--10', min: -50, max: -10 }, { label: '-100--50', min: -100, max: -50 },
+        { label: '<-100', min: -Infinity, max: -100 }
+      ];
+      return bins.map(b => { const c = o.filter(t => { const v = pl(t.ProfitLoss); return v >= b.min && (b.max === Infinity ? true : v < b.max); }).length; return { label: b.label, count: c, pct: (c / total) * 100 }; });
+    });
+
+    const hourData = computed(() => {
+      const o = orders.value;
+      if (!o.length) return [];
+      const h = Array.from({length: 24}, (_, i) => ({hour: i, trades: []}));
+      for (const t of o) {
+        if (!t.CloseTime) continue;
+        h[new Date(t.CloseTime).getHours()].trades.push(t);
+      }
+      return h.map((hh, i) => {
+        const w = hh.trades.filter(t => pl(t.ProfitLoss) > 0);
+        const p = hh.trades.reduce((a, t) => a + pl(t.ProfitLoss), 0);
+        return {hour: i, label: String(i).padStart(2,'0')+':00', trades: hh.trades.length, wr: hh.trades.length ? (w.length/hh.trades.length)*100 : 0, pl: p, avg: hh.trades.length ? p/hh.trades.length : 0};
+      }).filter(hh => hh.trades > 0);
+    });
+
+    const hasData2026 = computed(() => orders.value.length > 0);
+
+    const performanceGrade = computed(() => {
+      const x = s.value;
+      if (!x.trades) return { grade: '—', label: 'No Data', color: 'var(--text-muted)', bg: 'transparent', score: 0 };
+      let sc = 0;
+      if (x.profitFactor >= 2) sc += 30;
+      else if (x.profitFactor >= 1.5) sc += 22;
+      else if (x.profitFactor >= 1.2) sc += 14;
+      else if (x.profitFactor > 1) sc += 6;
+      if (x.sharpe >= 2) sc += 25;
+      else if (x.sharpe >= 1.5) sc += 19;
+      else if (x.sharpe >= 1) sc += 13;
+      else if (x.sharpe >= 0.5) sc += 6;
+      if (x.winRate >= 60) sc += 15;
+      else if (x.winRate >= 50) sc += 11;
+      else if (x.winRate >= 40) sc += 7;
+      else if (x.winRate >= 30) sc += 3;
+      if (x.payoffRatio >= 2) sc += 15;
+      else if (x.payoffRatio >= 1.5) sc += 11;
+      else if (x.payoffRatio >= 1) sc += 7;
+      if (x.maxDDPct < 10) sc += 10;
+      else if (x.maxDDPct < 20) sc += 7;
+      else if (x.maxDDPct < 30) sc += 4;
+      else if (x.maxDDPct < 40) sc += 2;
+      if (x.trades >= 100) sc += 5;
+      else if (x.trades >= 50) sc += 3;
+      else if (x.trades >= 20) sc += 1;
+      const getThemeBg = () => {
+        const dark = document.documentElement.getAttribute('data-theme') === 'dark';
+        if (sc >= 85) return dark ? '#064e3b33' : '#ecfdf5';
+        if (sc >= 70) return dark ? '#14532d33' : '#f0fdf4';
+        if (sc >= 55) return dark ? '#713f1233' : '#fffbeb';
+        if (sc >= 40) return dark ? '#7c2d1233' : '#fff7ed';
+        return dark ? '#7f1d1d33' : '#fef2f2';
+      };
+      if (sc >= 85) return { grade: 'A', label: t('gradeA'), color: 'var(--success)', bg: getThemeBg(), score: sc };
+      if (sc >= 70) return { grade: 'B', label: t('gradeB'), color: '#22c55e', bg: getThemeBg(), score: sc };
+      if (sc >= 55) return { grade: 'C', label: t('gradeC'), color: 'var(--warning)', bg: getThemeBg(), score: sc };
+      if (sc >= 40) return { grade: 'D', label: t('gradeD'), color: '#f97316', bg: getThemeBg(), score: sc };
+      return { grade: 'F', label: t('gradeF'), color: 'var(--danger)', bg: getThemeBg(), score: sc };
+    });
+
+    const tradeQuality = computed(() => {
+      const o = orders.value;
+      if (!o.length) return [];
+      const avgL = s.value.avgLoss;
+      if (!avgL || avgL <= 0) return [];
+      const labs = [
+        { key: 'hr', label: t('tqHomeRun'), min: 3, max: Infinity, color: 'var(--success)' },
+        { key: 'gw', label: t('tqGoodWin'), min: 1, max: 3, color: '#22c55e' },
+        { key: 'sw', label: t('tqSmallWin'), min: 0, max: 1, color: '#86efac' },
+        { key: 'sl', label: t('tqSmallLoss'), min: -1, max: 0, color: '#fca5a5' },
+        { key: 'bl', label: t('tqBadLoss'), min: -3, max: -1, color: 'var(--danger)' },
+        { key: 'ds', label: t('tqDisaster'), min: -Infinity, max: -3, color: '#7f1d1d' },
+      ];
+      const buckets = labs.map(l => ({ ...l, trades: [] }));
+      for (const t of o) {
+        const r = pl(t.ProfitLoss) / avgL;
+        for (const b of buckets) {
+          if (r >= b.min && (b.max === Infinity || r < b.max)) { b.trades.push(t); break; }
+        }
+      }
+      return buckets.map(b => ({
+        key: b.key, label: b.label, count: b.trades.length, color: b.color,
+        pct: (b.trades.length / o.length) * 100,
+        pl: b.trades.reduce((a, t) => a + pl(t.ProfitLoss), 0),
+      }));
+    });
+
+    const calmarRatio = computed(() => {
+      const x = s.value;
+      const m = monthlyData.value.length;
+      if (!x.trades || !x.maxDD || !m) return 0;
+      const annualReturn = (x.netProfit / m) * 12;
+      return x.maxDD > 0 ? annualReturn / x.maxDD : 0;
+    });
+
+    const recoveryFactor = computed(() => {
+      const x = s.value;
+      return x.maxDD > 0 ? Math.abs(x.netProfit) / x.maxDD : 0;
+    });
+
+    const consistency = computed(() => {
+      const o = orders.value;
+      if (!o.length) return { pctProfMonths: 0, monthlyStdDev: 0, worstMonth: 0, winDays: 0, returnDD: 0 };
+      const mm = new Map();
+      for (const t of o) {
+        if (!t.CloseTime) continue;
+        const d = new Date(t.CloseTime);
+        const k = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
+        mm.set(k, (mm.get(k) || 0) + pl(t.ProfitLoss));
+      }
+      const vals = Array.from(mm.values());
+      const profM = vals.filter(v => v > 0).length;
+      const totalM = vals.length || 1;
+      const mn = vals.reduce((a, v) => a + v, 0) / vals.length;
+      const std = vals.length > 1 ? Math.sqrt(vals.reduce((a, v) => a + (v - mn) ** 2, 0) / (vals.length - 1)) : 0;
+      const wm = Math.min(...vals, 0);
+
+      const dm = new Map();
+      for (const t of o) {
+        if (!t.CloseTime) continue;
+        const dk = fd(t.CloseTime);
+        dm.set(dk, (dm.get(dk) || 0) + pl(t.ProfitLoss));
+      }
+      const dayVals = Array.from(dm.values());
+      const posDays = dayVals.filter(v => v > 0).length;
+      const winDays = dayVals.length ? (posDays / dayVals.length) * 100 : 0;
+
+      const x = s.value;
+      const returnDD = x.maxDD > 0 ? x.netProfit / x.maxDD : 0;
+
+      return { pctProfMonths: (profM / totalM) * 100, monthlyStdDev: std, worstMonth: wm, winDays, returnDD };
+    });
+
+    const summaryText = computed(() => {
+      const x = s.value;
+      if (!x.trades) return '';
+      const gradeObj = performanceGrade.value;
+      const parts = [];
+      parts.push(t('summaryIntro', { grade: gradeObj.grade, trades: x.trades }));
+      if (x.netProfit >= 0) {
+        parts.push(t('summaryProfitable', { profit: fmt(x.netProfit), pf: x.profitFactor.toFixed(2) }));
+      } else {
+        parts.push(t('summaryUnprofitable', { loss: fmt(x.netProfit) }));
+      }
+      if (x.sharpe >= 1) parts.push(t('summarySharpeGood'));
+      else if (x.sharpe >= 0.5) parts.push(t('summarySharpeOk'));
+      else parts.push(t('summarySharpePoor'));
+      if (x.maxDDPct < 15) parts.push(t('summaryDDGood', { dd: x.maxDDPct.toFixed(1) }));
+      else if (x.maxDDPct < 25) parts.push(t('summaryDDOk', { dd: x.maxDDPct.toFixed(1) }));
+      else parts.push(t('summaryDDPoor', { dd: x.maxDDPct.toFixed(1) }));
+      const tq = tradeQuality.value;
+      if (tq.length) {
+        const d = tq.find(b => b.key === 'ds');
+        if (d && d.count > 0) parts.push(t('summaryDisaster', { pct: d.pct.toFixed(1) }));
+      }
+      if (x.symmetry < 0.5) parts.push(t('summaryAsymmetric'));
+      return parts.join(' ');
+    });
+
+    /* Quality helpers for template */
+    function qualityColor(val, thresholds) {
+      if (val >= thresholds.good) return 'var(--success)';
+      if (val >= thresholds.ok) return 'var(--warning)';
+      return 'var(--danger)';
+    }
+    function qualityPct(val, thresholds) {
+      if (val >= thresholds.good) return 100;
+      if (val >= thresholds.ok) return 60;
+      if (val >= thresholds.poor) return 30;
+      return 10;
+    }
+    const pfThresh = { good: 2, ok: 1.3, poor: 1 };
+    const shThresh = { good: 2, ok: 1, poor: 0.5 };
+    const sqnThresh = { good: 3, ok: 1.6, poor: 1 };
+    const calmarThresh = { good: 3, ok: 1, poor: 0.5 };
+    function qLabel(val, thresh) {
+      localeVersion.value;
+      const exc = t('qExcellent'), f = t('qFair'), w = t('qWeak');
+      if (val >= thresh.good) return exc;
+      if (val >= thresh.ok) return f;
+      return w;
+    }
+    const pfColor = computed(() => qualityColor(s.value.profitFactor, pfThresh));
+    const pfLabel = computed(() => qLabel(s.value.profitFactor, pfThresh));
+    const pfPct = computed(() => qualityPct(s.value.profitFactor, pfThresh));
+    const shColor = computed(() => qualityColor(s.value.sharpe, shThresh));
+    const shLabel = computed(() => qLabel(s.value.sharpe, shThresh));
+    const shPct = computed(() => qualityPct(s.value.sharpe, shThresh));
+    const sqnColor = computed(() => qualityColor(s.value.sqn, sqnThresh));
+    const sqnLabel = computed(() => qLabel(s.value.sqn, sqnThresh));
+    const sqnPct = computed(() => qualityPct(s.value.sqn, sqnThresh));
+    const calmarColor = computed(() => qualityColor(calmarRatio.value, calmarThresh));
+    const calmarLabel = computed(() => qLabel(calmarRatio.value, calmarThresh));
+    const calmarPct = computed(() => qualityPct(calmarRatio.value, calmarThresh));
+
+    function emptyS() {
+      return { trades: 0, wins: 0, losses: 0, winRate: 0, netProfit: 0, grossProfit: 0, grossLoss: 0, profitFactor: 0, avgTrade: 0, avgWin: 0, avgLoss: 0, payoffRatio: 0, expectancy: 0, maxConsecWins: 0, maxConsecLosses: 0, sharpe: 0, sqn: 0, bestDay: 0, worstDay: 0, maxDD: 0, maxDDPct: 0, avgBars: 0, avgBarsWin: 0, avgBarsLoss: 0, symmetry: 1 };
+    }
+
+    function normalCDF(x) {
+      const a1 = 0.254829592, a2 = -0.284496736, a3 = 1.421413741, a4 = -1.453152027, a5 = 1.061405429, p = 0.3275911;
+      const s = x < 0 ? -1 : 1, ax = Math.abs(x) / Math.sqrt(2), t = 1 / (1 + p * ax);
+      const y = 1 - (((((a5 * t + a4) * t) + a3) * t + a2) * t + a1) * t * Math.exp(-ax * ax);
+      return 0.5 * (1 + s * y);
+    }
+
+    const tTest = computed(() => {
+      const o = orders.value;
+      if (o.length < 3) return { tStat: 0, pValue: 1, sig: false, mean: 0, label: t('tTestInsufficient') };
+      const rets = o.map(t => pl(t.ProfitLoss));
+      const n = rets.length, m = rets.reduce((a, v) => a + v, 0) / n;
+      const v = n > 1 ? rets.reduce((a, v) => a + (v - m) ** 2, 0) / (n - 1) : 0;
+      const se = Math.sqrt(v / n);
+      if (!se) return { tStat: 0, pValue: 1, sig: false, mean: m, label: t('tTestInsuff') };
+      const tS = m / se;
+      const pV = 2 * (1 - normalCDF(Math.abs(tS)));
+      let label = t('tTestSig');
+      if (pV > 0.05) label = t('tTestNotSig');
+      else if (pV > 0.01) label = t('tTestModerate');
+      return { tStat: tS, pValue: pV, sig: pV < 0.05, mean: m, label };
+    });
+
+    const equityCurve = computed(() => {
+      const o = orders.value;
+      if (!o.length) return { points: [] };
+      let bal = 0, peak = 0, peakIdx = 0, ddStart = -1;
+      const points = [];
+      const dds = [];
+      for (let i = 0; i < o.length; i++) {
+        bal += pl(o[i].ProfitLoss);
+        if (bal > peak) { peak = bal; peakIdx = i; }
+        const dd = peak - bal;
+        points.push({ idx: i, bal, peak, dd });
+        if (dd > 0) { if (ddStart < 0) ddStart = peakIdx; dds.push({ from: ddStart, to: i, dd, bal }); }
+        else { ddStart = -1; }
+      }
+      return { points, dds, maxDD: dds.length ? Math.max(...dds.map(d => d.dd)) : 0 };
+    });
+
+    const ddPeriods = computed(() => {
+      const eq = equityCurve.value;
+      if (!eq.points.length) return [];
+      const periods = [];
+      let start = -1, startBal = 0;
+      for (let i = 0; i < eq.points.length; i++) {
+        const p = eq.points[i];
+        if (p.bal >= p.peak) {
+          if (start >= 0) {
+            const minBal = Math.min(...eq.points.slice(start, i).map(x => x.bal));
+            periods.push({ from: start, to: i - 1, depth: startBal - minBal, pctDepth: startBal > 0 ? ((startBal - minBal) / startBal) * 100 : 0, duration: i - start });
+            start = -1;
+          }
+        } else if (start < 0) {
+          start = i;
+          startBal = p.peak;
+        }
+      }
+      if (start >= 0) {
+        const minBal = Math.min(...eq.points.slice(start).map(x => x.bal));
+        periods.push({ from: start, to: eq.points.length - 1, depth: startBal - minBal, pctDepth: startBal > 0 ? ((startBal - minBal) / startBal) * 100 : 0, duration: eq.points.length - start });
+      }
+      return periods.sort((a, b) => b.depth - a.depth);
+    });
+
+    const topTrades = computed(() => {
+      const o = orders.value;
+      if (!o.length) return { winners: [], losers: [], topPct: 0, topCount: 0, totalWins: 0 };
+      const winners = [...o].filter(t => pl(t.ProfitLoss) > 0).sort((a, b) => pl(b.ProfitLoss) - pl(a.ProfitLoss)).slice(0, 3);
+      const losers = [...o].filter(t => pl(t.ProfitLoss) < 0).sort((a, b) => pl(a.ProfitLoss) - pl(b.ProfitLoss)).slice(0, 3);
+      const totalProfit = o.filter(t => pl(t.ProfitLoss) > 0).reduce((a, t) => a + pl(t.ProfitLoss), 0);
+      const winnerPct = totalProfit > 0 ? (winners.reduce((a, t) => a + pl(t.ProfitLoss), 0) / totalProfit) * 100 : 0;
+      return { winners, losers, topPct: winnerPct, topCount: winners.length, totalWins: o.filter(t => pl(t.ProfitLoss) > 0).length };
+    });
+
+    function fmtShort(v) {
+      if (v == null || v === nd || v === 0) return '0';
+      const abs = Math.abs(v);
+      let s;
+      if (abs >= 1000000) s = (v / 1000000).toFixed(1) + 'M';
+      else if (abs >= 1000) s = (v / 1000).toFixed(1) + 'K';
+      else if (abs >= 1) s = Number(v).toFixed(1);
+      else s = Number(v).toFixed(2);
+      return (v > 0 ? '+' : '') + s;
+    }
+
+    const heatmapData = computed(() => {
+      const o = orders.value;
+      if (!o.length) return { rows: [], maxAbs: 0 };
+      const mnames = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+      const grid = new Map();
+      for (const t of o) {
+        if (!t.CloseTime) continue;
+        const d = new Date(t.CloseTime);
+        const mk = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
+        const wi = Math.min(Math.floor((d.getDate() - 1) / 7), 4);
+        if (!grid.has(mk)) grid.set(mk, { label: mnames[d.getMonth()], weeks: [0,0,0,0,0] });
+        grid.get(mk).weeks[wi] += pl(t.ProfitLoss);
+      }
+      const rows = Array.from(grid.entries()).sort().map(([k, v]) => ({ key: k, label: v.label, weeks: v.weeks }));
+      const allVals = rows.flatMap(r => r.weeks.filter(w => w !== 0));
+      const maxAbs = allVals.length ? Math.max(...allVals.map(v => Math.abs(v))) : 1;
+      return { rows, maxAbs };
+    });
+
+    /* ===== V2 · Decision tab ===== */
+    const periodInfo = computed(() => {
+      const o = orders.value;
+      if (!o.length) return null;
+      const times = o.map(t => new Date(t.CloseTime).getTime());
+      const first = new Date(Math.min(...times));
+      const last = new Date(Math.max(...times));
+      const months = new Set(o.map(t => { const d = new Date(t.CloseTime); return d.getFullYear() + '-' + (d.getMonth() + 1); }));
+      const days = new Set(o.map(t => fd(t.CloseTime)));
+      return { first, last, activeMonths: months.size, totalDays: days.size, partial: last.getMonth() !== 11 || months.size < 12 };
+    });
+
+    const bestWorstMonth = computed(() => {
+      const m = monthlyData.value;
+      if (!m.length) return { best: null, worst: null };
+      const best = m.reduce((a, b) => (b.pl > a.pl ? b : a));
+      const worst = m.reduce((a, b) => (b.pl < a.pl ? b : a));
+      return { best, worst };
+    });
+
+    const evidence = computed(() => {
+      const o = orders.value;
+      const base = { level: 'low', levelLabel: t('evLow'), score: 0, bars: [] };
+      if (!o.length) return base;
+      const n = o.length;
+      const months = periodInfo.value?.activeMonths || 0;
+      const symbols = new Set(o.map(t => t.Symbol || '?')).size;
+      const dirs = new Set(o.map(t => (t.Type === 1 || t.Type === 3 || t.Type === 5) ? 'L' : 'S')).size;
+      const tt = topTrades.value;
+      const cfg = [
+        { key: 'evSample', max: 40, val: (() => { const unit = t('v2Trades').toLowerCase(); if (n >= 100) return { s: 40, st: 'good', v: n + ' ' + unit }; if (n >= 30) return { s: 24, st: 'ok', v: n + ' ' + unit }; return { s: 8, st: 'risk', v: n + ' ' + unit }; })() },
+        { key: 'evMonths', max: 20, val: (() => { if (months >= 9) return { s: 20, st: 'good', v: months + '/12' }; if (months >= 6) return { s: 12, st: 'ok', v: months + '/12' }; return { s: 4, st: 'risk', v: months + '/12' }; })() },
+        { key: 'evSymbols', max: 15, val: (() => { if (symbols >= 3) return { s: 15, st: 'good', v: String(symbols) }; if (symbols >= 2) return { s: 12, st: 'good', v: String(symbols) }; return { s: 9, st: 'ok', v: String(symbols) }; })() },
+        { key: 'evDirs', max: 10, val: (() => { if (dirs >= 2) return { s: 10, st: 'good', v: String(dirs) }; return { s: 4, st: 'ok', v: String(dirs) }; })() },
+        { key: 'evConcentration', max: 15, val: (() => { if (tt.topPct <= 30) return { s: 15, st: 'good', v: tt.topPct.toFixed(0) + '%' }; if (tt.topPct <= 50) return { s: 9, st: 'ok', v: tt.topPct.toFixed(0) + '%' }; return { s: 3, st: 'risk', v: tt.topPct.toFixed(0) + '%' }; })() }
+      ];
+      let score = 0;
+      const bars = cfg.map(c => {
+        score += c.val.s;
+        return { label: t(c.key), value: c.val.v, state: c.val.st, pct: (c.val.s / c.max) * 100 };
+      });
+      const level = score >= 80 ? 'high' : score >= 50 ? 'medium' : 'low';
+      const levelLabel = level === 'high' ? t('evHigh') : level === 'medium' ? t('evMedium') : t('evLow');
+      return { level, levelLabel, score, bars };
+    });
+
+    const concentration = computed(() => {
+      const o = orders.value;
+      if (!o.length) return null;
+      const winners = [...o].filter(t => pl(t.ProfitLoss) > 0).sort((a, b) => pl(b.ProfitLoss) - pl(a.ProfitLoss));
+      const gp = winners.reduce((s, t) => s + pl(t.ProfitLoss), 0) || 0;
+      const np = o.reduce((s, t) => s + pl(t.ProfitLoss), 0);
+      const sum = (arr, k) => arr.slice(0, k).reduce((s, t) => s + pl(t.ProfitLoss), 0);
+      const top1 = sum(winners, 1), top3 = sum(winners, 3), top5 = sum(winners, 5);
+      const pct = (v) => (gp > 0 ? (v / gp) * 100 : 0);
+      let label, state;
+      if (pct(top3) > 50) { label = t('conHigh'); state = 'risk'; }
+      else if (pct(top3) > 35) { label = t('conMod'); state = 'ok'; }
+      else { label = t('conLow'); state = 'good'; }
+      return { np, gp, top1, top3, top5, top1Pct: pct(top1), top3Pct: pct(top3), top5Pct: pct(top5), noTop1: np - top1, noTop3: np - top3, noTop5: np - top5, label, state };
+    });
+
+    const symbolDeps = computed(() => {
+      const o = orders.value;
+      if (!o.length) return null;
+      const map = new Map();
+      for (const t of o) { const sym = t.Symbol || '?'; map.set(sym, (map.get(sym) || 0) + pl(t.ProfitLoss)); }
+      const np = o.reduce((s, t) => s + pl(t.ProfitLoss), 0);
+      const entries = Array.from(map.entries()).sort((a, b) => Math.abs(b[1]) - Math.abs(a[1]));
+      const top = entries[0];
+      const single = entries.length === 1;
+      const topPct = single ? 0 : (np !== 0 ? Math.min(100, (Math.abs(top[1]) / Math.abs(np)) * 100) : 0);
+      let state = 'good';
+      if (!single) {
+        if (topPct > 60) state = 'risk'; else if (topPct > 40) state = 'ok';
+      }
+      return { entries, topSym: top[0], topPL: top[1], topPct, noTop: np - top[1], state, count: entries.length, single };
+    });
+
+    const dirDeps = computed(() => {
+      const o = orders.value;
+      if (!o.length) return null;
+      const calc = (arr) => {
+        const p = arr.reduce((s, t) => s + pl(t.ProfitLoss), 0);
+        const w = arr.filter(t => pl(t.ProfitLoss) > 0).length;
+        return { count: arr.length, pl: p, winRate: arr.length ? (w / arr.length) * 100 : 0 };
+      };
+      const L = calc(o.filter(t => t.Type === 1 || t.Type === 3 || t.Type === 5));
+      const S = calc(o.filter(t => t.Type === 2 || t.Type === 4 || t.Type === 6));
+      const np = L.pl + S.pl;
+      const hasBoth = L.count > 0 && S.count > 0;
+      const isLongDom = Math.abs(L.pl) >= Math.abs(S.pl);
+      const maxSide = isLongDom ? L : S;
+      const maxSideName = isLongDom ? t('long') : t('short');
+      const topPct = hasBoth ? (np !== 0 ? Math.min(100, (Math.abs(maxSide.pl) / Math.abs(np)) * 100) : 0) : 0;
+      let state = 'good';
+      if (hasBoth) {
+        if (topPct > 70) state = 'risk'; else if (topPct > 55) state = 'ok';
+      }
+      return { L, S, maxSideName, maxSidePl: maxSide.pl, topPct, noTop: np - maxSide.pl, state, hasBoth };
+    });
+
+    const stability = computed(() => {
+      const o = orders.value;
+      if (!o.length) return null;
+      const byMonth = new Map();
+      for (const t of o) {
+        if (!t.CloseTime) continue;
+        const d = new Date(t.CloseTime);
+        const k = d.getFullYear() * 12 + d.getMonth();
+        byMonth.set(k, (byMonth.get(k) || 0) + pl(t.ProfitLoss));
+      }
+      const keys = Array.from(byMonth.keys()).sort();
+      const h1 = keys.filter(k => (k % 12) < 6).reduce((s, k) => s + byMonth.get(k), 0);
+      const h2 = keys.filter(k => (k % 12) >= 6).reduce((s, k) => s + byMonth.get(k), 0);
+      const quarters = [0, 1, 2, 3].map(qi => {
+        const qk = keys.filter(k => Math.floor((k % 12) / 3) === qi);
+        return {
+          label: 'Q' + (qi + 1),
+          pl: qk.reduce((s, k) => s + byMonth.get(k), 0),
+          trades: o.filter(t => { const d = new Date(t.CloseTime); return Math.floor(d.getMonth() / 3) === qi; }).length
+        };
+      });
+      const profMonths = Array.from(byMonth.values()).filter(v => v > 0).length;
+      const trend = h2 >= 0 && h1 >= 0 ? 'stable' : (h2 < 0 ? 'deteriorating' : 'improving');
+      return { h1, h2, quarters, profMonths, totalMonths: byMonth.size, pctProf: byMonth.size ? (profMonths / byMonth.size) * 100 : 0, trend };
+    });
+
+    const sensitivity = computed(() => {
+      const o = orders.value;
+      if (!o.length) return [];
+      const c = concentration.value, sd = symbolDeps.value, dd = dirDeps.value, st = stability.value;
+      const np = o.reduce((s, t) => s + pl(t.ProfitLoss), 0);
+      const rows = [{ key: 'base', label: t('senBase'), pl: np }];
+      if (c) {
+        rows.push({ key: 'noTop1', label: t('senNoTop1'), pl: c.noTop1 });
+        rows.push({ key: 'noTop3', label: t('senNoTop3'), pl: c.noTop3 });
+        rows.push({ key: 'noTop5', label: t('senNoTop5'), pl: c.noTop5 });
+      }
+      if (sd && sd.count > 1) rows.push({ key: 'noSym', label: t('senNoSym', { sym: sd.topSym }), pl: sd.noTop });
+      if (dd && dd.hasBoth) rows.push({ key: 'noDir', label: t('senNoDir', { dir: dd.maxSideName }), pl: dd.noTop });
+      if (st) rows.push({ key: 'h2', label: t('senH2'), pl: st.h2 });
+      return rows;
+    });
+
+    const decisionAlerts = computed(() => {
+      const o = orders.value;
+      const alerts = [];
+      if (!o.length) return alerts;
+      const n = o.length;
+      const c = concentration.value, sd = symbolDeps.value, dd = dirDeps.value, st = stability.value;
+      const am = periodInfo.value?.activeMonths || 0;
+      if (n < 30) alerts.push({ level: 'risk', label: t('alSmallSample', { n }) });
+      else if (n < 100) alerts.push({ level: 'warn', label: t('alMediumSample', { n }) });
+      if (am < 6) alerts.push({ level: 'risk', label: t('alFewMonths', { m: am }) });
+      else if (am < 9) alerts.push({ level: 'warn', label: t('alMidMonths', { m: am }) });
+      if (c && c.state === 'risk') alerts.push({ level: 'risk', label: t('alConcentrated', { pct: c.top3Pct.toFixed(0) }) });
+      else if (c && c.state === 'ok') alerts.push({ level: 'warn', label: t('alConcentrationMod', { pct: c.top3Pct.toFixed(0) }) });
+      if (sd && sd.state === 'risk') alerts.push({ level: 'risk', label: t('alSymbolDep', { sym: sd.topSym, pct: sd.topPct.toFixed(0) }) });
+      else if (sd && sd.state === 'ok') alerts.push({ level: 'warn', label: t('alSymbolDepMod', { sym: sd.topSym, pct: sd.topPct.toFixed(0) }) });
+      if (dd && dd.state === 'risk') alerts.push({ level: 'risk', label: t('alDirDep', { dir: dd.maxSideName, pct: dd.topPct.toFixed(0) }) });
+      else if (dd && dd.state === 'ok') alerts.push({ level: 'warn', label: t('alDirDepMod', { dir: dd.maxSideName, pct: dd.topPct.toFixed(0) }) });
+      if (st && st.trend === 'deteriorating') alerts.push({ level: 'warn', label: t('alDecay') });
+      if (dataDiag.value.missing > 0) alerts.push({ level: 'warn', label: t('alMissing', { n: dataDiag.value.missing }) });
+      if (dataDiag.value.excluded > 0) alerts.push({ level: 'info', label: t('alExcluded', { n: dataDiag.value.excluded }) });
+      if (periodInfo.value?.partial) alerts.push({ level: 'info', label: t('alPartialYear', { m: am }) });
+      alerts.push({ level: 'info', label: t('alNoCapital') });
+      if (o.some(t => pl(t.ProfitLoss) > 0) && !o.some(t => pl(t.ProfitLoss) < 0)) alerts.push({ level: 'info', label: t('alNoLosses') });
+      if (s.value.netProfit < 0) alerts.push({ level: 'risk', label: t('alLosing') });
+      return alerts;
+    });
+
+    const verdict = computed(() => {
+      const x = s.value;
+      const o = orders.value;
+      if (!o.length) return { state: 'none', grade: '—', title: t('verNoneTitle'), summary: t('verNoneSummary'), conf: 'none', confLabel: t('confNone') };
+      const ev = evidence.value, c = concentration.value, dd = dirDeps.value, sd = symbolDeps.value;
+      let state, title, summary, conf;
+      if (x.netProfit <= 0) { state = 'neg'; title = t('verNegTitle'); summary = t('verNegSummary', { loss: fmt(x.netProfit) }); conf = 'high'; }
+      else if (x.trades < 20 || ev.level === 'low') { state = 'limited'; title = t('verLimitedTitle'); summary = t('verLimitedSummary', { profit: fmt(x.netProfit), trades: x.trades }); conf = ev.level === 'low' ? 'low' : 'medium'; }
+      else if ((c && c.state === 'risk') || (sd && sd.count > 1 && sd.state === 'risk') || (dd && dd.hasBoth && dd.state === 'risk')) { state = 'concentrated'; title = t('verConcentratedTitle'); summary = t('verConcentratedSummary', { profit: fmt(x.netProfit), trades: x.trades }); conf = 'medium'; }
+      else { state = 'positive'; title = t('verPositiveTitle'); summary = t('verPositiveSummary', { profit: fmt(x.netProfit), trades: x.trades }); conf = ev.level === 'high' ? 'high' : 'medium'; }
+      const confLabel = conf === 'high' ? t('confHigh') : conf === 'medium' ? t('confMedium') : t('confLow');
+      return { state, grade: '', title, summary, conf, confLabel };
+    });
+
+    const verdictChip = computed(() => ({
+      positive: t('chipPos'), limited: t('chipLimited'), concentrated: t('chipConc'), neg: t('chipNeg'), none: t('chipNone')
+    }[verdict.value.state] || ''));
+
+    const confColor = computed(() => {
+      const k = verdict.value.conf;
+      return k === 'high' ? 'var(--success)' : k === 'medium' ? 'var(--warning)' : k === 'low' ? 'var(--danger)' : 'var(--text-muted)';
+    });
+
+    const trendLabel = computed(() => {
+      const tr = stability.value?.trend;
+      if (tr === 'stable') return t('stabTrendStable');
+      if (tr === 'improving') return t('stabTrendImproving');
+      if (tr === 'deteriorating') return t('stabTrendDeteriorating');
+      return '—';
+    });
+
+    function stateColor(st) {
+      return st === 'good' ? 'var(--success)' : st === 'ok' ? 'var(--warning)' : 'var(--danger)';
+    }
+
+    function isValidStrategy(d) {
+      return d?.projectName?.trim() && d?.databankName?.trim() && d?.strategyName?.trim();
+    }
+
+    function handleMessage(e) {
+      const { type, data, theme, language } = e.data || {};
+      logMsg('', type + (data ? (typeof data === 'object' ? (Array.isArray(data) ? ' array[' + data.length + ']' : ' object') : ' ' + typeof data) : ''));
+      if (window.__vlog) {
+        if (type === 'STRATEGY_DATA') window.__vlog('ok', 'STRATEGY_DATA project=' + (data && data.projectName) + ' strat=' + (data && data.strategyName));
+        else if (type === 'ORDERS_RESPONSE') window.__vlog('ok', 'ORDERS_RESPONSE n=' + (data && data.orders ? data.orders.length : 'null'));
+        else if (type === 'STATS_RESPONSE') window.__vlog('ok', 'STATS_RESPONSE received');
+        else if (type === 'SET_THEME') window.__vlog('', 'SET_THEME=' + theme);
+        else if (type === 'SET_LANGUAGE') window.__vlog('', 'SET_LANGUAGE=' + JSON.stringify(language !== undefined ? language : data));
+      }
+      if (type === 'SET_THEME') {
+        document.documentElement.setAttribute('data-theme', theme === 'dark' ? 'dark' : 'light');
+        return;
+      }
+      if (type === 'SET_LANGUAGE') {
+        const requested = language || data;
+        const rawLang = typeof requested === 'string'
+          ? requested
+          : requested?.language || requested?.flag || requested?.locale || 'en';
+        loadLocale(rawLang);
+        document.documentElement.setAttribute('lang', locale.value);
+        return;
+      }
+      if (type === 'STRATEGY_DATA') {
+        const ok = isValidStrategy(data);
+        logMsg(ok ? 'ok' : 'warn', 'STRATEGY_DATA valid=' + ok + ' name=' + (data?.strategyName || '?'));
+        if (!ok) return;
+        strategyInfo.value = data;
+        strategyReady.value = true;
+        loading.value = true;
+        orders.value = [];
+        logMsg('ok', 'Sending GET_ORDERS + GET_STATS');
+        window.parent.postMessage({ type: 'GET_ORDERS', params: { resultKey: 'Portfolio', direction: '0', sampleType: '127' } }, '*');
+        window.parent.postMessage({ type: 'GET_STATS', params: { resultKey: 'Portfolio', direction: '0', sampleType: '127', plType: '10' } }, '*');
+        return;
+      }
+      if (type === 'ORDERS_RESPONSE') {
+        const all = data?.orders || [];
+        const in2026 = all.filter(o => o.CloseTime && new Date(o.CloseTime).getFullYear() === 2026);
+        const excluded = in2026.filter(o => !TRADE_TYPES.has(o.Type)).length;
+        const filtered = in2026.filter(o => TRADE_TYPES.has(o.Type));
+        const missing = filtered.filter(o => o.ProfitLoss == null || o.ProfitLoss === nd).length;
+        dataDiag.value = { total2026: in2026.length, excluded, missing };
+        logMsg(filtered.length ? 'ok' : 'warn', '2026 trades=' + filtered.length + '/' + in2026.length + ' excluded=' + excluded);
+        filtered.sort((a, b) => new Date(a.CloseTime) - new Date(b.CloseTime));
+        orders.value = filtered;
+        loading.value = false;
+        return;
+      }
+      if (type === 'STATS_RESPONSE') {
+        logMsg('ok', 'STATS_RESPONSE received');
+      }
+    }
+
+    function normalizeLang(l) {
+      if (!l) return null;
+      const base = String(l).toLowerCase().split(/[-_]/)[0];
+      if (base === 'es') return 'es';
+      if (base === 'en') return 'en';
+      return String(l);
+    }
+
+    function loadLocale(lang) {
+      const lang2 = normalizeLang(lang) || 'en';
+      if (!INLINE_LOCALES[lang2]) { logMsg('warn', 'locale ' + lang2 + ' unavailable'); return; }
+      locale.value = lang2;
+      localeVersion.value++;
+      logMsg('ok', 'locale ' + lang2 + ' active');
+    }
+
+    /* ---- Trade Calendar (FullCalendar) ---- */
+    let cal = null;
+    let calDeferred = false;
+
+    function buildCalendarEvents(o) {
+      const map = new Map();
+      for (const t of o) {
+        if (!t.CloseTime) continue;
+        const d = new Date(t.CloseTime);
+        const key = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+        if (!map.has(key)) map.set(key, []);
+        map.get(key).push(t);
+      }
+      const events = [];
+      for (const [key, trades] of map) {
+        const plv = trades.reduce((a, t) => a + pl(t.ProfitLoss), 0);
+        events.push({
+          id: key,
+          start: key,
+          allDay: true,
+          display: 'block',
+          classNames: ['fc-trade-day'],
+          extendedProps: {
+            pl: plv,
+            count: trades.length,
+            wins: trades.filter(t => pl(t.ProfitLoss) > 0).length,
+            losses: trades.filter(t => pl(t.ProfitLoss) < 0).length
+          }
+        });
+      }
+      return events;
+    }
+
+    function calendarEventContent(arg) {
+      const ep = arg.event.extendedProps;
+      const root = document.createElement('div');
+      root.className = 'fc-trade-block ' + (ep.pl > 0 ? 'pos' : ep.pl < 0 ? 'neg' : 'flat');
+      const v = document.createElement('div');
+      v.className = 'fc-trade-pl';
+      v.textContent = fmtShort(ep.pl);
+      const c = document.createElement('div');
+      c.className = 'fc-trade-count';
+      c.textContent = ep.count + ' ' + t('calTrades');
+      root.appendChild(v);
+      root.appendChild(c);
+      return { domNodes: [root] };
+    }
+
+    function showDay(dateStr) {
+      const trades = orders.value.filter(o => {
+        if (!o.CloseTime) return false;
+        const d = new Date(o.CloseTime);
+        return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0') === dateStr;
+      });
+      if (!trades.length) { selectedDay.value = null; return; }
+      const d = new Date(dateStr + 'T12:00:00');
+      selectedDay.value = {
+        date: dateStr,
+        label: d.toLocaleDateString(locale.value === 'es' ? 'es-ES' : 'en-US', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }),
+        trades,
+        pl: trades.reduce((a, t) => a + pl(t.ProfitLoss), 0),
+        wins: trades.filter(t => pl(t.ProfitLoss) > 0).length,
+        losses: trades.filter(t => pl(t.ProfitLoss) < 0).length
+      };
+    }
+
+    let calInitTries = 0;
+    function initCalendar() {
+      if (activeTab.value !== 'detail') { calDeferred = true; return; }
+      const el = document.getElementById('tradeCalendar');
+      if (!el) {
+        if (orders.value.length && calInitTries < 20) { calInitTries++; setTimeout(initCalendar, 50); }
+        return;
+      }
+      calInitTries = 0;
+      calDeferred = false;
+      if (cal || !orders.value.length) return;
+      const first = new Date(orders.value[0].CloseTime);
+      cal = new FullCalendar.Calendar(el, {
+        initialView: 'dayGridMonth',
+        initialDate: first.getFullYear() + '-' + String(first.getMonth() + 1).padStart(2, '0') + '-01',
+        locale: locale.value === 'es' ? 'es' : 'en',
+        firstDay: 1,
+        height: 'auto',
+        dayMaxEventRows: 2,
+        fixedWeekCount: false,
+        selectable: false,
+        navLinks: false,
+        headerToolbar: { left: 'prev,next today', center: 'title', right: '' },
+        noEventsContent: t('calNoEvents'),
+        eventDisplay: 'block',
+        eventContent: calendarEventContent,
+        dateClick: (info) => showDay(info.dateStr),
+        eventClick: (info) => { info.jsEvent.preventDefault(); showDay(info.event.startStr); }
+      });
+      cal.addEventSource(buildCalendarEvents(orders.value));
+      cal.render();
+      logMsg('ok', 'FullCalendar initialized');
+    }
+
+    function updateCalendarEvents() {
+      if (!cal) return;
+      if (!cal.el || !cal.el.isConnected) { cal.destroy(); cal = null; initCalendar(); return; }
+      cal.removeAllEvents();
+      if (!orders.value.length) { selectedDay.value = null; return; }
+      cal.addEventSource(buildCalendarEvents(orders.value));
+      cal.refetchEvents();
+      const first = new Date(orders.value[0].CloseTime);
+      cal.gotoDate(first.getFullYear() + '-' + String(first.getMonth() + 1).padStart(2, '0') + '-01');
+      cal.updateSize();
+    }
+
+    onMounted(async () => {
+      logMsg('ok', 'Vue mounted');
+      const dark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+      document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
+      window.addEventListener('message', handleMessage);
+      loadLocale('en');
+      logMsg('ok', 'ready, waiting for strategy...');
+    });
+
+    watch(locale, (l) => {
+      if (cal) { cal.setOption('locale', l === 'es' ? 'es' : 'en'); cal.refetchEvents(); }
+    });
+
+    watch(activeTab, (v) => {
+      nextTick(() => {
+        if (v !== 'detail') return;
+        if (!orders.value.length) return;
+        if (cal && !cal.el.isConnected) { cal.destroy(); cal = null; }
+        if (!cal) initCalendar();
+        else { updateCalendarEvents(); cal.updateSize(); }
+      });
+    });
+
+    watch(orders, () => {
+      nextTick(() => {
+        if (!orders.value.length) {
+          if (cal) { cal.destroy(); cal = null; }
+          selectedDay.value = null;
+          return;
+        }
+        if (activeTab.value !== 'detail') { calDeferred = true; return; }
+        if (!cal) initCalendar();
+        else updateCalendarEvents();
+      });
+    });
+
+    return { orders, loading, strategyReady, strategyInfo, strategyName, showAll, showDebug, selectedDay, activeTab, dataDiag, debugLog, s, monthlyData, symbolData, dirData, dowData, hourData, ctData, durData, pdData, hasData2026, tips, fmt, fmtShort, fd, pl, nd, ctLabel, otLabel, t, tHtml, performanceGrade, grade: performanceGrade, tradeQuality, calmarRatio, recoveryFactor, consistency, summaryText, pfColor, pfLabel, pfPct, shColor, shLabel, shPct, sqnColor, sqnLabel, sqnPct, calmarColor, calmarLabel, calmarPct, tTest, equityCurve, ddPeriods, topTrades, heatmapData, periodInfo, bestWorstMonth, evidence, concentration, symbolDeps, dirDeps, stability, sensitivity, decisionAlerts, verdict, verdictChip, confColor, trendLabel, stateColor };
+  }
+}).mount('#app');
+console.log('[2026 Plugin] mount complete');
+</script>
+</body>
+</html>

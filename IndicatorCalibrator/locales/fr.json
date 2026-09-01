@@ -1,0 +1,73 @@
+{
+  "title": "Calibreur d'Indicateurs",
+  "subtitle": "Génère des plages d'espace de recherche pour le SQX Builder à partir du symbole et de l'unité de temps de la stratégie active.",
+
+  "noStrategySelected": "Aucune stratégie sélectionnée — choisissez une stratégie dans SQX pour démarrer le calibrage.",
+
+  "symbolLabel": "Symbole",
+  "timeframeLabel": "Unité de temps",
+  "dataRangeLabel": "Plage de données",
+  "strategyLabel": "Stratégie",
+
+  "indicatorsHeader": "Indicateurs",
+  "calibrateButton": "Calibrer la sélection",
+  "calibratingLabel": "Calibrage…",
+  "resetButton": "Réinitialiser les résultats",
+  "emptyResultsHint": "Sélectionnez un ou plusieurs indicateurs à gauche et cliquez sur Calibrer pour générer les plages.",
+
+  "kbHitsLabel": "de la KB",
+  "onlineHitsLabel": "en ligne",
+  "manualHitsLabel": "manuel",
+
+  "sourceKbLabel": "KB",
+  "sourceOnlineLabel": "En ligne",
+  "sourceManualLabel": "Manuel",
+  "sourceTagTooltipHtml": "<strong>KB</strong> : correspond à la base de connaissances hors ligne (plages curées).<br><strong>En ligne</strong> : extrait d'une recherche web via un proxy CORS — à vérifier.<br><strong>Manuel</strong> : valeurs par défaut génériques — à examiner attentivement avant une utilisation en production.",
+
+  "minLabel": "Min",
+  "maxLabel": "Max",
+  "stepLabel": "Pas",
+  "defaultLabel": "Par défaut",
+
+  "jsonPreviewCardTitle": "JSON généré",
+  "copyJsonButton": "Copier",
+  "downloadJsonButton": "Télécharger",
+  "importInstructionsHtml": "<strong>Comment importer dans le SQX Builder :</strong><ol style=\"margin: 5px 0 0 18px; padding: 0;\"><li>Enregistrez le JSON téléchargé à côté de votre fichier de projet.</li><li>Ouvrez la stratégie dans le <strong>SQX Builder</strong>.</li><li>Pour chaque indicateur du tableau <code>indicators</code>, faites un clic droit sur le bloc du canvas et choisissez <strong>Search space</strong> (ou <strong>Indicator settings</strong>).</li><li>Saisissez les valeurs <code>min</code>, <code>max</code>, <code>step</code> et <code>default</code> pour chaque paramètre.</li><li>Répétez pour chaque indicateur, puis cliquez sur <strong>Build</strong> pour lancer la recherche génétique avec les plages calibrées.</li></ol><em style=\"display:block; margin-top:8px;\">SQX ne propose pas d'import JSON natif pour l'espace de recherche des indicateurs. La procédure ci-dessus est la marche à suivre manuelle standard.</em>",
+
+  "rsiTooltipHtml": "<strong>RSI</strong> — Indice de Force Relative. Oscillateur de retour à la moyenne (Wilder, 1978). Défaut : période 14, suracheté 70, survendu 30.",
+  "macdTooltipHtml": "<strong>MACD</strong> — Convergence/Divergence de Moyennes Mobiles. Momentum suiveur de tendance (Appel, 1978). Défaut : EMA rapide 12, EMA lente 26, signal 9.",
+  "bbTooltipHtml": "<strong>Bandes de Bollinger</strong> — Enveloppe de volatilité. Défaut : période 20, 2 écarts-types.",
+  "atrTooltipHtml": "<strong>ATR</strong> — Average True Range. Mesure de volatilité, surtout utilisée pour les stops. Défaut (Wilder) : période 14.",
+  "maTooltipHtml": "<strong>Moyenne Mobile</strong> — SMA / EMA / WMA / SMMA. Filtre de tendance. Périodes courantes : 20, 50, 100, 200 selon l'unité de temps.",
+  "stochTooltipHtml": "<strong>Oscillateur Stochastique</strong> — Momentum (Lane). Défaut : %K 14, %D 3, ralentissement 3, suracheté 80, survendu 20.",
+  "adxTooltipHtml": "<strong>ADX</strong> — Average Directional Index. Mesure la force de la tendance, pas sa direction. Défaut (Wilder) : période 14, seuil 25.",
+  "cciTooltipHtml": "<strong>CCI</strong> — Commodity Channel Index. Hybride retour à la moyenne / breakout (Lambert). Défaut : période 20, supérieur +100, inférieur -100.",
+  "willrTooltipHtml": "<strong>Williams %R</strong> — Stochastique inversé. Défaut : période 14, suracheté -20, survendu -80.",
+  "obvTooltipHtml": "<strong>OBV</strong> — On-Balance Volume. Tendance de volume cumulé. <em>Aucun paramètre réglable dans SQX</em> — inclus pour exhaustivité.",
+  "mfiTooltipHtml": "<strong>MFI</strong> — Money Flow Index. RSI pondéré par le volume. Défaut : période 14, suracheté 80, survendu 20.",
+  "aroonTooltipHtml": "<strong>Aroon</strong> — Indicateur d'apparition/extinction de tendance. Défaut : période 14, seuil 70.",
+
+  "noOnlineResults": "Aucun calibrage en ligne disponible pour cet indicateur sur cette classe d'actifs.",
+  "confidenceHigh": "Confiance élevée",
+  "confidenceMedium": "Confiance moyenne",
+  "confidenceLow": "Confiance faible",
+
+  "copySuccess": "Copié dans le presse-papiers",
+  "copyFailed": "Échec de la copie — copiez manuellement depuis le panneau JSON",
+  "downloadSuccess": "Téléchargé",
+
+  "jsonFilenamePattern": "{symbol}_{timeframe}_calibration.json",
+
+  "paramTypeInt": "entier",
+  "paramTypeFloat": "décimal",
+  "paramTypeEnum": "énumération",
+
+  "strategyInfoMissing": "Informations de stratégie indisponibles — ouvrez une stratégie et réessayez.",
+  "noIndicatorsSelected": "Sélectionnez au moins un indicateur d'abord.",
+
+  "kbDescription": "Plages hors ligne curées à partir de la littérature de trading (Wilder, Bollinger, Appel, etc.).",
+  "onlineDescription": "Recherche web en direct via un proxy CORS. Plus lent et moins fiable — à utiliser en repli uniquement.",
+  "manualDescription": "Valeurs par défaut génériques. À n'utiliser qu'en dernier recours ; à examiner attentivement.",
+
+  "disclaimerHtml": "Cette analyse est fournie strictement à titre informatif et éducatif dans StrategyQuant X. Elle ne constitue pas un conseil financier, d'investissement ou de trading. Tous les résultats, y compris les backtests et les simulations, sont basés sur des données historiques et des performances hypothétiques, qui peuvent ne pas refléter les conditions futures du marché. Les performances passées ne préjugent pas des résultats futurs. Le trading comporte des risques substantiels ; vous devez effectuer vos propres recherches indépendantes et consulter un conseiller financier agréé avant de prendre toute décision d'investissement ou de trading. <strong>Cet outil utilise des calculs statistiques basés sur des séquences historiques ; l'exécution réelle sur les marchés peut varier significativement.</strong>"
+}

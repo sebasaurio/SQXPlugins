@@ -1,0 +1,760 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<title>Edge Decay Analyzer</title>
+<script src="vue.global.prod.js"></script>
+<style>
+:root{--bg-body:#fff;--bg-surface:#f8f8f8;--bg-surface-2:#f0f0f0;--text-main:#333;--text-muted:#777;--border-color:#ddd;--primary:#337ab7;--primary-hover:#286090;--success:#5cb85c;--warning:#f0ad4e;--danger:#d9534f;--info:#5bc0de}
+[data-theme="dark"]{--bg-body:#1e1e1e;--bg-surface:#2d2d2d;--bg-surface-2:#383838;--text-main:#e0e0e0;--text-muted:#aaa;--border-color:#444;--primary:#4090d0;--primary-hover:#5aa5e0;--success:#5cb85c;--warning:#f0ad4e;--danger:#d9534f;--info:#5bc0de}
+*,*::before,*::after{box-sizing:border-box}
+body{margin:0;padding:20px;background:var(--bg-body);color:var(--text-main);font-family:"Open Sans",Helvetica,Arial,sans-serif;font-size:14px;height:100vh;overflow:hidden;display:flex;flex-direction:column}
+#app{display:flex;flex-direction:column;height:100%}
+.header{flex-shrink:0;padding-bottom:10px;border-bottom:1px solid var(--border-color);margin-bottom:14px}
+.header-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+.header h2{margin:0;font-size:16px;font-weight:600}
+.strategy-name{color:var(--text-muted);font-weight:400;font-size:13px;margin-left:8px}
+.tabs{display:flex;gap:6px}
+.tab{padding:6px 14px;border-radius:5px 5px 0 0;cursor:pointer;font-size:13px;font-weight:600;color:var(--text-muted);background:transparent;border:1px solid transparent;border-bottom:none;user-select:none}
+.tab:hover{color:var(--text-main);background:var(--bg-surface-2)}
+.tab.active{color:var(--primary);background:var(--bg-surface);border-color:var(--border-color)}
+.main-content{flex:1;overflow-y:auto;padding-right:8px}
+.empty-state{display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;color:var(--text-muted)}
+.empty-state-icon{font-size:48px;margin-bottom:12px;opacity:.5}
+.score-card{background:var(--bg-surface);border:1px solid var(--border-color);border-radius:8px;padding:20px;margin-bottom:18px;display:flex;align-items:center;gap:24px}
+.score-big{font-size:56px;font-weight:700;line-height:1;min-width:90px;text-align:center}
+.score-good{color:var(--success)}.score-mid{color:var(--warning)}.score-bad{color:var(--danger)}
+.score-label-section{flex:1}.score-label-section h3{margin:0 0 4px;font-size:18px;font-weight:600}
+.score-grade{display:inline-block;padding:3px 10px;border-radius:4px;font-weight:600;font-size:13px;margin-bottom:8px}
+.grade-A{background:rgba(92,184,92,.15);color:var(--success)}.grade-B{background:rgba(91,192,222,.15);color:var(--info)}
+.grade-C{background:rgba(240,173,78,.15);color:var(--warning)}.grade-D{background:rgba(217,83,79,.15);color:var(--danger)}.grade-F{background:rgba(217,83,79,.25);color:var(--danger)}
+.score-description{font-size:12px;color:var(--text-muted);margin:0;line-height:1.5}
+.section{background:var(--bg-surface);border:1px solid var(--border-color);border-radius:6px;padding:14px 16px;margin-bottom:14px}
+.section-title{margin:0 0 12px;font-size:13px;font-weight:600;color:var(--text-main);text-transform:uppercase;letter-spacing:.5px}
+.comparison-table{width:100%;border-collapse:collapse}
+.comparison-table th,.comparison-table td{padding:8px 10px;text-align:right;border-bottom:1px solid var(--border-color);font-size:13px}
+.comparison-table th{font-weight:600;color:var(--text-muted);font-size:11px;text-transform:uppercase}
+.comparison-table th:first-child,.comparison-table td:first-child{text-align:left}
+.comparison-table tr:last-child td{border-bottom:none}
+.comparison-table tbody tr:hover{background:var(--bg-surface-2)}
+.metric-name{cursor:help;border-bottom:1px dotted var(--text-muted);position:relative}
+.metric-name:hover::after{content:attr(data-tip);position:absolute;left:0;top:100%;margin-top:6px;white-space:pre-line;background:var(--bg-surface-2);color:var(--text-main);border:1px solid var(--border-color);padding:12px 16px;border-radius:6px;font-size:12px;line-height:1.6;width:max-content;max-width:500px;min-width:240px;z-index:100;box-shadow:0 4px 12px rgba(0,0,0,.25);pointer-events:none;font-weight:400;text-transform:none;letter-spacing:0}
+.verdict-badge{display:inline-block;padding:2px 8px;border-radius:4px;font-size:11px;font-weight:600}
+.verdict-good{background:rgba(92,184,92,.15);color:var(--success)}.verdict-warn{background:rgba(240,173,78,.15);color:var(--warning)}.verdict-bad{background:rgba(217,83,79,.15);color:var(--danger)}
+.value-good{color:var(--success);font-weight:600}.value-mid{color:var(--warning);font-weight:600}.value-bad{color:var(--danger);font-weight:600}
+.pillars{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.pillar{background:var(--bg-surface-2);border-radius:6px;padding:10px 12px}
+.pillar-header{display:flex;justify-content:space-between;margin-bottom:6px}
+.pillar-name{font-size:12px;font-weight:600;color:var(--text-main)}
+.pillar-score{font-size:14px;font-weight:700}
+.bar-track{width:100%;height:6px;background:var(--bg-body);border-radius:3px;overflow:hidden}
+.bar-fill{height:100%;border-radius:3px;transition:width .3s}
+.year-chart{display:flex;align-items:flex-end;gap:4px;height:110px;padding:10px 0}
+.streak-chart{padding:10px 0;background:var(--bg-surface-2);border-radius:6px}
+.streak-row{display:flex;gap:4px;padding:0 10px;height:90px;overflow:hidden}
+.streak-row-wins{align-items:flex-end}
+.streak-row-losses{align-items:flex-start}
+.streak-bar{flex:1;display:flex;flex-direction:column;align-items:center;min-width:0;gap:2px;max-height:90px}
+.streak-row-wins .streak-bar{justify-content:flex-end}
+.streak-row-losses .streak-bar{justify-content:flex-start}
+.streak-bar-fill{width:80%;min-height:2px;border-radius:3px;transition:height 0.3s}
+.streak-bar-win{border-radius:4px 4px 0 0}
+.streak-bar-loss{border-radius:0 0 4px 4px}
+.streak-bar-value{font-size:11px;font-weight:700}
+.streak-axis{display:flex;gap:4px;padding:6px 10px;background:var(--bg-surface);border-top:1px solid var(--border-color);border-bottom:1px solid var(--border-color)}
+.streak-axis-cell{flex:1;text-align:center;font-size:11px;display:flex;flex-direction:column;align-items:center;gap:2px;min-width:0}
+.streak-year-is{color:var(--text-muted);font-weight:500}
+.streak-year-oos{color:var(--warning);font-weight:700}
+.streak-oos-badge{background:var(--warning);color:#fff;font-size:8px;font-weight:700;padding:1px 5px;border-radius:8px;letter-spacing:0.5px}
+.year-bar{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;min-width:0}
+.year-bar-fill{width:100%;border-radius:3px 3px 0 0;min-height:2px;transition:height .3s}
+.year-bar-value{font-size:10px;font-weight:600;white-space:nowrap}
+.year-bar-label{font-size:10px;color:var(--text-muted);white-space:nowrap}
+.warn-box{background:rgba(240,173,78,.1);border-left:3px solid var(--warning);padding:10px 14px;border-radius:4px;font-size:12px;margin-top:10px}
+.warn-box strong{color:var(--warning)}
+.loading{text-align:center;padding:40px;color:var(--text-muted)}
+.spinner{display:inline-block;width:24px;height:24px;border:3px solid var(--border-color);border-top-color:var(--primary);border-radius:50%;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.config-intro{font-size:12px;color:var(--text-muted);line-height:1.5;margin-bottom:16px}
+.preset-bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:18px;padding:12px;background:var(--bg-surface-2);border-radius:6px}
+.preset-bar label{font-size:12px;font-weight:600}
+.btn{padding:6px 12px;border-radius:5px;border:1px solid var(--border-color);background:var(--bg-surface);color:var(--text-main);cursor:pointer;font-size:12px;font-weight:600}
+.btn:hover{background:var(--bg-surface-2);border-color:var(--primary)}
+.btn-primary{background:var(--primary);color:#fff;border-color:var(--primary)}
+.btn-primary:hover{background:var(--primary-hover)}
+.btn-danger{color:var(--danger)}.btn-danger:hover{border-color:var(--danger)}
+.config-group{margin-bottom:20px}
+.config-group-header{display:flex;justify-content:space-between;align-items:center;padding:8px 12px;background:var(--bg-surface-2);border-radius:5px;margin-bottom:8px}
+.config-group-title{font-size:13px;font-weight:600}
+.config-weight-input{width:60px;padding:3px 6px;text-align:right;background:var(--bg-body);border:1px solid var(--border-color);border-radius:4px;color:var(--text-main);font-size:12px}
+.config-table{width:100%;border-collapse:collapse}
+.config-table th,.config-table td{padding:6px 8px;font-size:12px;border-bottom:1px solid var(--border-color)}
+.config-table th{text-align:left;color:var(--text-muted);font-weight:600;font-size:11px}
+.config-table td:first-child{font-weight:600}
+.config-input{width:70px;padding:3px 6px;text-align:right;background:var(--bg-body);border:1px solid var(--border-color);border-radius:4px;color:var(--text-main);font-size:12px}
+.dir-arrow{font-size:14px}.dir-up{color:var(--success)}.dir-down{color:var(--danger)}
+.config-actions{display:flex;gap:10px;margin-top:16px}
+.weight-sum-warning{color:var(--danger);font-size:11px;margin-left:8px}
+.weight-sum-ok{color:var(--success);font-size:11px;margin-left:8px}
+.disclaimer{margin-top:20px;padding-top:15px;border-top:1px solid var(--border-color);font-size:11px;color:var(--text-muted);line-height:1.5;text-align:justify;flex-shrink:0}
+.main-content::-webkit-scrollbar{width:8px}
+.main-content::-webkit-scrollbar-track{background:transparent}
+.main-content::-webkit-scrollbar-thumb{background:var(--border-color);border-radius:4px}
+.main-content::-webkit-scrollbar-thumb:hover{background:var(--text-muted)}
+</style>
+</head>
+<body>
+<div id="app">
+<!-- Plugin Info Banner -->
+<div class="section" style="margin-bottom:14px;padding:12px 16px;background:linear-gradient(135deg,var(--primary),var(--primary-hover));color:white;border-radius:6px;border:none;box-shadow:0 2px 8px rgba(51,122,183,0.3);">
+  <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
+    <span style="font-size:24px;">📊</span>
+    <div style="flex:1;min-width:200px;">
+      <h3 style="margin:0 0 6px 0;font-size:15px;font-weight:600;">Edge Decay & Max Loss Analyzer</h3>
+      <p style="margin:0;font-size:12px;opacity:0.95;line-height:1.5;">
+        <strong>Analiza calidad del edge</strong> y mide degradación IS→OOS. Score 0-100 con grado A-F. 
+        4 pilares ponderados: Rentabilidad, Consistencia, Gestión Riesgo, Calidad Entrada. 
+        Comparativa IS vs OOS con decay % y veredicto por métrica. XS (calidad entradas) año por año. 
+        Análisis trades concurrentes (detecta "Allow Duplicate Trades"). 3 tabs: Analysis, Streaks (rachas IS/OOS), Config (pesos, presets por activo, tipo Edge vs Strategy).
+      </p>
+    </div>
+    <span style="font-size:11px;opacity:0.8;padding:4px 10px;background:rgba(255,255,255,0.2);border-radius:12px;">GET_STATS (IS+OOS) + GET_ORDERS</span>
+  </div>
+</div>
+<div class="main-content">
+<!-- Tabs -->
+<div class="tabs">
+<div class="tab" :class="{active:activeTab==='analysis'}" @click="activeTab='analysis'">{{ t('tabAnalysis') }}</div>
+<div class="tab" :class="{active:activeTab==='streaks'}" @click="activeTab='streaks'">🔁 {{ t('tabStreaks') }}</div>
+<div class="tab" :class="{active:activeTab==='config'}" @click="activeTab='config'">⚙ {{ t('tabConfig') }}</div>
+</div>
+<template v-if="activeTab==='analysis'">
+<div v-if="!strategy?.projectName" class="empty-state"><div class="empty-state-icon">📊</div><p>{{ t('selectStrategy') }}</p></div>
+<div v-else-if="loading" class="loading"><div class="spinner"></div><p style="margin-top:10px">{{ t('loading') }}</p></div>
+<div v-else-if="!hasOOS" class="empty-state"><div class="empty-state-icon">⚠️</div><p>{{ t('noOOS') }}</p></div>
+<template v-else>
+<div class="score-card">
+<div class="score-big" :class="scoreColorClass">{{ totalScore }}</div>
+<div class="score-label-section">
+<h3>{{ t('edgeQuality') }} <span class="score-grade" :class="'grade-'+grade">{{ grade }}</span></h3>
+<p class="score-description">{{ scoreDescription }}</p>
+</div>
+</div>
+<div class="section">
+<h4 class="section-title">{{ t('pillars') }}</h4>
+<div class="pillars">
+<div class="pillar" v-for="p in pillars" :key="p.name">
+<div class="pillar-header">
+<span class="pillar-name metric-name" :data-tip="p.tooltip">{{ p.label }} <span style="font-weight:400;color:var(--text-muted)">({{ p.weight }}%)</span></span>
+<span class="pillar-score" :style="{color:pillarColor(p.score)}">{{ p.score }}/100</span>
+</div>
+<div class="bar-track"><div class="bar-fill" :style="{width:p.score+'%',background:pillarColor(p.score)}"></div></div>
+</div>
+</div>
+</div>
+<div class="section">
+<h4 class="section-title">{{ t('isvsoosTitle') }}</h4>
+<table class="comparison-table">
+<thead><tr><th>{{ t('metric') }}</th><th>{{ t('inSample') }}</th><th>{{ t('outOfSample') }}</th><th>{{ t('decay') }}</th><th>{{ t('verdict') }}</th></tr></thead>
+<tbody>
+<tr v-for="row in decayTable" :key="row.key">
+<td><span class="metric-name" :data-tip="row.tooltip">{{ row.label }}</span></td>
+<td>{{ row.isFormatted }}</td><td>{{ row.oosFormatted }}</td>
+<td :class="row.decayClass">{{ row.decayFormatted }}</td>
+<td><span class="verdict-badge" :class="row.verdictClass">{{ t(row.verdictKey) }}</span></td>
+</tr>
+</tbody>
+</table>
+</div>
+<div v-if="xsByYear.length>0" class="section">
+<h4 class="section-title">{{ t('xsByYear') }}</h4>
+<div class="year-chart">
+<div class="year-bar" v-for="y in xsByYear" :key="y.year">
+<span class="year-bar-value" :style="{color:xsColor(y.value)}">{{ y.value.toFixed(2) }}</span>
+<div class="year-bar-fill" :style="{height:(y.value*100)+'px',background:xsColor(y.value),opacity:y.isOOS?1:.7}"></div>
+<span class="year-bar-label" :style="{color:y.isOOS?'var(--warning)':'var(--text-muted)'}">{{ y.year }}</span>
+</div>
+</div>
+<p style="font-size:11px;color:var(--text-muted);margin:8px 0 0">{{ t('xsLegend') }}</p>
+<div v-if="!xsOOSReliable" class="warn-box" style="margin-top:10px"><strong>⚠️ {{ t('warning') }}:</strong> {{ t('xsNoOOSWarning') }}</div>
+<div v-if="!xsOOSReliable && diagInfo" class="warn-box" style="margin-top:8px;background:rgba(91,192,222,0.1);border-left-color:var(--info)">
+  <strong style="color:var(--info)">🔧 Diagnóstico:</strong>
+  <div style="margin-top:6px;font-family:monospace;font-size:11px;word-break:break-all">{{ diagInfo }}</div>
+</div>
+</div>
+<div v-if="concurrency" class="section">
+<h4 class="section-title">{{ t('concurrencyTitle') }}</h4>
+<table class="comparison-table"><tbody>
+<tr><td>{{ t('totalDaysTraded') }}</td><td style="text-align:right">{{ concurrency.totalDays }}</td></tr>
+<tr><td>{{ t('daysMultipleTrades') }}</td><td style="text-align:right">{{ concurrency.multiDays }} ({{ concurrency.multiPct.toFixed(1) }}%)</td></tr>
+<tr><td>{{ t('maxTradesPerDay') }}</td><td style="text-align:right">{{ concurrency.maxPerDay }}</td></tr>
+<tr><td>{{ t('avgTradesPerDay') }}</td><td style="text-align:right">{{ concurrency.avgPerDay.toFixed(2) }}</td></tr>
+</tbody></table>
+<div v-if="concurrency.warning" class="warn-box"><strong>⚠️ {{ t('warning') }}:</strong> {{ t('concurrencyWarning') }}</div>
+</div>
+</template>
+</template>
+<template v-if="activeTab==='streaks'">
+<div v-if="!streaks" class="empty-state"><div class="empty-state-icon">📊</div><p>{{ t('noStreakData') }}</p></div>
+<template v-else>
+<!-- Resumen 4 tarjetas -->
+<div class="section">
+<h4 class="section-title">{{ t('streaksSummary') }}</h4>
+<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px">
+<div class="pillar" style="text-align:center">
+<div style="font-size:11px;color:var(--text-muted);margin-bottom:4px">{{ t('maxLossStreak') }} <span style="color:var(--text-muted)">(IS)</span></div>
+<div style="font-size:28px;font-weight:700;color:var(--danger)">{{ streaks.maxLossIS }}</div>
+</div>
+<div class="pillar" style="text-align:center;background:rgba(240,173,78,0.12);border:2px solid var(--warning);position:relative">
+<div style="position:absolute;top:-9px;left:50%;transform:translateX(-50%);background:var(--warning);color:#fff;font-size:9px;font-weight:700;padding:2px 8px;border-radius:10px;letter-spacing:0.5px">OOS</div>
+<div style="font-size:11px;color:var(--text-muted);margin-bottom:4px;margin-top:2px">{{ t('maxLossStreak') }}</div>
+<div style="font-size:28px;font-weight:700" :style="{color:streaks.maxLossOOS<=streaks.maxLossIS?'var(--success)':'var(--danger)'}">
+{{ streaks.maxLossOOS }}
+<span v-if="streaks.maxLossOOS>0&&streaks.maxLossIS>0" style="font-size:22px;font-weight:600;margin-left:4px">
+{{ streaks.maxLossOOS<=streaks.maxLossIS?'✓':'⚠' }}
+</span>
+</div>
+</div>
+<div class="pillar" style="text-align:center">
+<div style="font-size:11px;color:var(--text-muted);margin-bottom:4px">{{ t('maxWinStreak') }} <span style="color:var(--text-muted)">(IS)</span></div>
+<div style="font-size:28px;font-weight:700;color:var(--success)">{{ streaks.maxWinIS }}</div>
+</div>
+<div class="pillar" style="text-align:center;background:rgba(240,173,78,0.12);border:2px solid var(--warning);position:relative">
+<div style="position:absolute;top:-9px;left:50%;transform:translateX(-50%);background:var(--warning);color:#fff;font-size:9px;font-weight:700;padding:2px 8px;border-radius:10px;letter-spacing:0.5px">OOS</div>
+<div style="font-size:11px;color:var(--text-muted);margin-bottom:4px;margin-top:2px">{{ t('maxWinStreak') }}</div>
+<div style="font-size:28px;font-weight:700;color:var(--success)">
+{{ streaks.maxWinOOS }}
+<span v-if="streaks.maxWinOOS>0&&streaks.maxWinIS>0" style="font-size:22px;font-weight:600;margin-left:4px" :style="{color:streaks.maxWinOOS>=streaks.maxWinIS?'var(--success)':'var(--warning)'}">
+{{ streaks.maxWinOOS>=streaks.maxWinIS?'✓':'⚠' }}
+</span>
+</div>
+</div>
+</div>
+</div>
+
+<!-- Detalles peor racha y mejor racha (lado a lado, justo después del resumen) -->
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:14px">
+<div v-if="streaks.worstLoss" class="section" style="border-color:var(--danger);border-width:2px">
+<h4 class="section-title" style="color:var(--danger)">📉 {{ t('worstStreakDetail') }}</h4>
+<table class="comparison-table">
+<tbody>
+<tr><td>{{ t('period') }}</td><td style="text-align:right;font-family:'JetBrains Mono',monospace;font-size:12px">{{ streaks.worstLoss.startDate }} → {{ streaks.worstLoss.endDate }}</td></tr>
+<tr><td>{{ t('duration') }}</td><td style="text-align:right">{{ streaks.worstLoss.days }} {{ t('days') }}</td></tr>
+<tr><td>{{ t('consecutiveTrades') }}</td><td style="text-align:right;font-weight:600">{{ streaks.worstLoss.len }}</td></tr>
+<tr><td>{{ t('accumulatedPL') }}</td>
+<td style="text-align:right;color:var(--danger);font-weight:600">
+{{ streaks.worstLoss.pnl.toLocaleString(undefined,{maximumFractionDigits:0}) }} $<br>
+<span style="font-size:11px;color:var(--text-muted);font-weight:400">({{ streaks.worstLoss.pct.toFixed(2) }}% {{ t('overInitialCapital') }})</span>
+</td></tr>
+<tr><td>{{ t('year') }} / {{ t('sample') }}</td>
+<td style="text-align:right">
+{{ streaks.worstLoss.year }} ·
+<span v-if="streaks.worstLoss.isOOS" style="background:var(--warning);color:#fff;padding:2px 8px;border-radius:10px;font-size:10px;font-weight:700;letter-spacing:0.5px">OOS</span>
+<span v-else style="color:var(--text-muted)">IS</span>
+</td></tr>
+</tbody>
+</table>
+</div>
+
+<div v-if="streaks.bestWin" class="section" style="border-color:var(--success);border-width:2px">
+<h4 class="section-title" style="color:var(--success)">📈 {{ t('bestStreakDetail') }}</h4>
+<table class="comparison-table">
+<tbody>
+<tr><td>{{ t('period') }}</td><td style="text-align:right;font-family:'JetBrains Mono',monospace;font-size:12px">{{ streaks.bestWin.startDate }} → {{ streaks.bestWin.endDate }}</td></tr>
+<tr><td>{{ t('duration') }}</td><td style="text-align:right">{{ streaks.bestWin.days }} {{ t('days') }}</td></tr>
+<tr><td>{{ t('consecutiveTrades') }}</td><td style="text-align:right;font-weight:600">{{ streaks.bestWin.len }}</td></tr>
+<tr><td>{{ t('accumulatedPL') }}</td>
+<td style="text-align:right;color:var(--success);font-weight:600">
++{{ streaks.bestWin.pnl.toLocaleString(undefined,{maximumFractionDigits:0}) }} $<br>
+<span style="font-size:11px;color:var(--text-muted);font-weight:400">(+{{ streaks.bestWin.pct.toFixed(2) }}% {{ t('overInitialCapital') }})</span>
+</td></tr>
+<tr><td>{{ t('year') }} / {{ t('sample') }}</td>
+<td style="text-align:right">
+{{ streaks.bestWin.year }} ·
+<span v-if="streaks.bestWin.isOOS" style="background:var(--warning);color:#fff;padding:2px 8px;border-radius:10px;font-size:10px;font-weight:700;letter-spacing:0.5px">OOS</span>
+<span v-else style="color:var(--text-muted)">IS</span>
+</td></tr>
+</tbody>
+</table>
+</div>
+</div>
+
+<!-- Distribución pérdidas y ganancias -->
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:14px">
+<div class="section">
+<h4 class="section-title" style="color:var(--danger)">{{ t('streakDistLoss') }}</h4>
+<table class="comparison-table">
+<tbody>
+<tr v-for="d in streaks.distLoss" :key="'l'+d.len">
+<td>{{ d.len }} {{ d.len===1?t('lossSingular'):t('lossPlural') }}</td>
+<td style="text-align:right">
+<span style="display:inline-block;height:8px;background:var(--danger);border-radius:2px;margin-right:8px;vertical-align:middle"
+:style="{width:Math.min(120,d.count*8)+'px'}"></span>
+{{ d.count }} {{ t('streakTimes') }}
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+<div class="section">
+<h4 class="section-title" style="color:var(--success)">{{ t('streakDistWin') }}</h4>
+<table class="comparison-table">
+<tbody>
+<tr v-for="d in streaks.distWin" :key="'w'+d.len">
+<td>{{ d.len }} {{ d.len===1?t('winSingular'):t('winPlural') }}</td>
+<td style="text-align:right">
+<span style="display:inline-block;height:8px;background:var(--success);border-radius:2px;margin-right:8px;vertical-align:middle"
+:style="{width:Math.min(120,d.count*8)+'px'}"></span>
+{{ d.count }} {{ t('streakTimes') }}
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+
+<!-- Gráfico de rachas por año -->
+<div class="section">
+<h4 class="section-title">{{ t('streakByYear') }}</h4>
+<div class="streak-chart">
+<!-- Ganancias arriba -->
+<div class="streak-row streak-row-wins">
+<div class="streak-bar" v-for="r in streaks.yearTable" :key="'w'+r.year">
+<span class="streak-bar-value" style="color:var(--success)">{{ r.maxWin }}</span>
+<div class="streak-bar-fill streak-bar-win"
+:style="{height:(streaks.maxAny>0?(r.maxWin/streaks.maxAny)*80:0)+'px',opacity:r.isOOS?1:0.8,background:r.maxWin>=streaks.maxWinIS&&r.maxWin>0?'var(--success)':'rgba(92,184,92,0.6)'}"></div>
+</div>
+</div>
+<!-- Eje cero (años) -->
+<div class="streak-axis">
+<div class="streak-axis-cell" v-for="r in streaks.yearTable" :key="'y'+r.year">
+<span v-if="r.isOOS" class="streak-year-oos">{{ r.year }}</span>
+<span v-else class="streak-year-is">{{ r.year }}</span>
+<span v-if="r.isOOS" class="streak-oos-badge">OOS</span>
+</div>
+</div>
+<!-- Pérdidas abajo (invertidas) -->
+<div class="streak-row streak-row-losses">
+<div class="streak-bar" v-for="r in streaks.yearTable" :key="'l'+r.year">
+<div class="streak-bar-fill streak-bar-loss"
+:style="{height:(streaks.maxAny>0?(r.maxLoss/streaks.maxAny)*80:0)+'px',opacity:r.isOOS?1:0.8,background:r.maxLoss>=streaks.maxLossIS&&r.maxLoss>0?'var(--danger)':'rgba(217,83,79,0.6)'}"></div>
+<span class="streak-bar-value" style="color:var(--danger)">{{ r.maxLoss }}</span>
+</div>
+</div>
+</div>
+<div style="display:flex;gap:18px;justify-content:center;margin-top:10px;font-size:11px;color:var(--text-muted)">
+<span><span style="display:inline-block;width:10px;height:10px;background:var(--success);border-radius:2px;margin-right:5px;vertical-align:middle"></span>{{ t('legendMaxWin') }}</span>
+<span><span style="display:inline-block;width:10px;height:10px;background:var(--danger);border-radius:2px;margin-right:5px;vertical-align:middle"></span>{{ t('legendMaxLoss') }}</span>
+<span><span style="display:inline-block;padding:1px 6px;background:var(--warning);color:#fff;border-radius:8px;font-size:9px;font-weight:700">OOS</span> {{ t('legendOOSDesc') }}</span>
+</div>
+</div>
+</template>
+</template>
+<template v-if="activeTab==='config'">
+<p class="config-intro">{{ t('configIntro') }}</p>
+
+<!-- Selector tipo de estrategia con tooltip -->
+<div class="preset-bar" style="background:rgba(91,192,222,0.08);border:1px solid var(--info)">
+<label style="display:flex;align-items:center;gap:6px">
+{{ t('strategyTypeLabel') }}
+<span class="metric-name" :data-tip="t('strategyTypeTip')" style="cursor:help;color:var(--info);font-size:13px;border:none">ⓘ</span>
+</label>
+<button class="btn" @click="setStrategyType('edge')"
+:style="{background:cfg.strategyType==='edge'?'var(--info)':'var(--bg-surface)',color:cfg.strategyType==='edge'?'#fff':'var(--text-main)',borderColor:cfg.strategyType==='edge'?'var(--info)':'var(--border-color)'}">
+<span class="metric-name" :data-tip="t('edgeTypeTip')" style="border:none;cursor:help">🔬 {{ t('edgeType') }}</span>
+</button>
+<button class="btn" @click="setStrategyType('strategy')"
+:style="{background:cfg.strategyType==='strategy'?'var(--info)':'var(--bg-surface)',color:cfg.strategyType==='strategy'?'#fff':'var(--text-main)',borderColor:cfg.strategyType==='strategy'?'var(--info)':'var(--border-color)'}">
+<span class="metric-name" :data-tip="t('strategyTypeTip2')" style="border:none;cursor:help">🎯 {{ t('strategyTypeBtn') }}</span>
+</button>
+</div>
+
+<div class="preset-bar">
+<label>{{ t('presets') }}:</label>
+<button class="btn" @click="applyPreset('indices')"
+:style="{background:cfg._lastPreset==='indices'?'var(--info)':'var(--bg-surface)',color:cfg._lastPreset==='indices'?'#fff':'var(--text-main)',borderColor:cfg._lastPreset==='indices'?'var(--info)':'var(--border-color)'}">{{ t('presetIndices') }}</button>
+<button class="btn" @click="applyPreset('forex')"
+:style="{background:cfg._lastPreset==='forex'?'var(--info)':'var(--bg-surface)',color:cfg._lastPreset==='forex'?'#fff':'var(--text-main)',borderColor:cfg._lastPreset==='forex'?'var(--info)':'var(--border-color)'}">{{ t('presetForex') }}</button>
+<button class="btn" @click="applyPreset('commodities')"
+:style="{background:cfg._lastPreset==='commodities'?'var(--info)':'var(--bg-surface)',color:cfg._lastPreset==='commodities'?'#fff':'var(--text-main)',borderColor:cfg._lastPreset==='commodities'?'var(--info)':'var(--border-color)'}">{{ t('presetCommodities') }}</button>
+<button class="btn" @click="applyPreset('crypto')"
+:style="{background:cfg._lastPreset==='crypto'?'var(--info)':'var(--bg-surface)',color:cfg._lastPreset==='crypto'?'#fff':'var(--text-main)',borderColor:cfg._lastPreset==='crypto'?'var(--info)':'var(--border-color)'}">{{ t('presetCrypto') }}</button>
+<button class="btn btn-danger" @click="applyPreset('default')">{{ t('presetDefault') }}</button>
+</div>
+<div class="config-group">
+<div class="config-group-header">
+<span class="config-group-title">{{ t('pillarWeights') }}</span>
+<span :class="weightSumOK?'weight-sum-ok':'weight-sum-warning'">{{ t('sum') }}: {{ pillarWeightSum }}%<template v-if="!weightSumOK"> ({{ t('mustBe100') }})</template></span>
+</div>
+<table class="config-table">
+<tr v-for="(v,key) in cfg.weights" :key="key">
+<td>{{ t('p_'+key) }}</td>
+<td style="text-align:right"><input type="number" class="config-weight-input" v-model.number="cfg.weights[key]" min="0" max="100" step="5">%</td>
+</tr>
+</table>
+</div>
+<div class="config-group" v-for="(group,gkey) in cfg.metrics" :key="gkey">
+<div class="config-group-header"><span class="config-group-title">{{ t('p_'+gkey) }}</span></div>
+<table class="config-table">
+<thead><tr><th>{{ t('metric') }}</th><th style="text-align:center">{{ t('dir') }}</th><th style="text-align:right">{{ t('th0') }}</th><th style="text-align:right">{{ t('th50') }}</th><th style="text-align:right">{{ t('th100') }}</th><th style="text-align:right">{{ t('innerWeight') }}</th></tr></thead>
+<tbody>
+<tr v-for="(m,mkey) in group" :key="mkey">
+<td>{{ t('m_'+mkey) }}</td>
+<td style="text-align:center"><span class="dir-arrow" :class="m.higher?'dir-up':'dir-down'">{{ m.higher?'↑':'↓' }}</span></td>
+<td style="text-align:right"><input type="number" class="config-input" v-model.number="m.t0" step="0.05"></td>
+<td style="text-align:right"><input type="number" class="config-input" v-model.number="m.t50" step="0.05"></td>
+<td style="text-align:right"><input type="number" class="config-input" v-model.number="m.t100" step="0.05"></td>
+<td style="text-align:right"><input type="number" class="config-input" v-model.number="m.w" min="0" max="100" step="5">%</td>
+</tr>
+</tbody>
+</table>
+</div>
+<div class="config-group">
+<div class="config-group-header"><span class="config-group-title">{{ t('decayThresholds') }}</span></div>
+<table class="config-table">
+<tr><td>{{ t('holdsBelow') }}</td><td style="text-align:right"><input type="number" class="config-input" v-model.number="cfg.decay.holds" step="1">%</td></tr>
+<tr><td>{{ t('collapsesAbove') }}</td><td style="text-align:right"><input type="number" class="config-input" v-model.number="cfg.decay.collapses" step="1">%</td></tr>
+</table>
+</div>
+<div class="config-actions">
+<button class="btn btn-primary" @click="saveConfig">💾 {{ t('saveConfig') }}</button>
+<button class="btn" @click="activeTab='analysis'">{{ t('backToAnalysis') }}</button>
+</div>
+<p style="font-size:11px;color:var(--text-muted);margin-top:10px">{{ t('configNote') }}</p>
+</template>
+</div>
+<div class="disclaimer" v-html="t('disclaimerHtml')"></div>
+</div>
+<script>
+const{createApp,ref,computed,onMounted,reactive}=Vue;
+function applyStrategyType(c,type){
+  // Modo Edge: estrategia con Exit After Bars puro, sin SL/TP, lotaje fijo.
+  // - Gestión de riesgo más permisiva (sin SL el DD siempre es mayor)
+  // - PF ligeramente más exigente (sin TP/SL la señal debe ser robusta sola)
+  // - Pesos redistribuidos: menos riesgo, más consistencia y calidad de entrada
+  if(type==='edge'){
+    c.weights={profitability:25,consistency:35,risk:15,entry:25};
+    // PF un poco más exigente
+    c.metrics.profitability.ProfitFactor.t0=Math.max(c.metrics.profitability.ProfitFactor.t0,1.1);
+    c.metrics.profitability.ProfitFactor.t50=Math.max(c.metrics.profitability.ProfitFactor.t50,1.4);
+    c.metrics.profitability.ProfitFactor.t100=Math.max(c.metrics.profitability.ProfitFactor.t100,2.0);
+    // Gestión de riesgo MÁS PERMISIVA
+    c.metrics.risk.ReturnDDRatio.t0=0.5;
+    c.metrics.risk.ReturnDDRatio.t50=1.5;
+    c.metrics.risk.ReturnDDRatio.t100=3;
+    c.metrics.risk.PctDrawdown.t0=40;
+    c.metrics.risk.PctDrawdown.t50=25;
+    c.metrics.risk.PctDrawdown.t100=15;
+    c.metrics.risk.SharpeRatio.t0=0.3;
+    c.metrics.risk.SharpeRatio.t50=0.8;
+    c.metrics.risk.SharpeRatio.t100=1.5;
+  }
+  return c;
+}
+function defaultConfig(){return{strategyType:'strategy',weights:{profitability:25,consistency:30,risk:25,entry:20},metrics:{profitability:{ProfitFactor:{higher:true,t0:1,t50:1.3,t100:1.8,w:60},NetProfit:{higher:true,t0:0,t50:0,t100:0,w:20,binary:true},AvgTrade:{higher:true,t0:0,t50:5,t100:20,w:20}},consistency:{Stability:{higher:true,t0:.3,t50:.55,t100:.75,w:50},PFDecay:{higher:false,t0:40,t50:15,t100:0,w:30},WinningPct:{higher:true,t0:35,t50:45,t100:55,w:20}},risk:{ReturnDDRatio:{higher:true,t0:1,t50:3,t100:6,w:50},PctDrawdown:{higher:false,t0:30,t50:15,t100:5,w:30},SharpeRatio:{higher:true,t0:.5,t50:1.2,t100:2,w:20}},entry:{XS:{higher:true,t0:.45,t50:.55,t100:.7,w:100}}},decay:{holds:15,collapses:40}};}
+const PRESETS={default:defaultConfig,indices:()=>{const c=defaultConfig();c.metrics.profitability.ProfitFactor={higher:true,t0:1.1,t50:1.4,t100:2,w:60};c.metrics.risk.ReturnDDRatio={higher:true,t0:1.5,t50:4,t100:8,w:50};return c;},forex:()=>{const c=defaultConfig();c.metrics.profitability.ProfitFactor={higher:true,t0:1.05,t50:1.2,t100:1.5,w:60};c.metrics.consistency.WinningPct={higher:true,t0:40,t50:50,t100:60,w:20};c.metrics.risk.ReturnDDRatio={higher:true,t0:1,t50:2.5,t100:5,w:50};return c;},commodities:()=>{const c=defaultConfig();c.metrics.profitability.ProfitFactor={higher:true,t0:1.1,t50:1.35,t100:1.7,w:60};c.metrics.risk.PctDrawdown={higher:false,t0:40,t50:20,t100:8,w:30};return c;},crypto:()=>{const c=defaultConfig();c.metrics.profitability.ProfitFactor={higher:true,t0:1.2,t50:1.6,t100:2.5,w:60};c.metrics.risk.PctDrawdown={higher:false,t0:50,t50:25,t100:10,w:30};c.metrics.risk.ReturnDDRatio={higher:true,t0:1,t50:3,t100:7,w:50};return c;}};
+const T={es:{tabAnalysis:'Análisis',tabStreaks:'Rachas',tabConfig:'Configuración',selectStrategy:'Selecciona una estrategia del databank para analizar la calidad de su edge.',loading:'Cargando datos de la estrategia...',noOOS:'No se detecta periodo Out-of-Sample para esta estrategia.',edgeQuality:'Score de Calidad del Edge',pillars:'Desglose del Score',isvsoosTitle:'Comparativa In-Sample vs Out-of-Sample',metric:'Métrica',inSample:'In-Sample',outOfSample:'Out-of-Sample',decay:'Decay',verdict:'Veredicto',holds:'✓ aguanta',degrades:'⚠ degrada',collapses:'✗ colapsa',xsByYear:'Calidad de Entrada (XS) por Año',xsLegend:'XS = MFE / (MFE + MAE). Mayor = mejores entradas. 0.5 = neutro. Años OOS destacados.',concurrencyTitle:'Análisis de Trades Concurrentes',totalDaysTraded:'Días totales con trades',daysMultipleTrades:'Días con múltiples trades',maxTradesPerDay:'Máximo de trades en un día',avgTradesPerDay:'Promedio de trades por día',warning:'Aviso',concurrencyWarning:'Alta concurrencia detectada. El edge puede depender de múltiples trades simultáneos. La ejecución en real puede diferir si limitas posiciones concurrentes.',xsNoOOSWarning:'No se pudieron identificar los años OOS en los trades (falta el campo SampleType y no hay fecha de corte). El pilar Calidad de Entrada usa la mediana de TODOS los años, no solo el OOS. Interpreta este pilar con cautela.',scoreExcellent:'Edge excelente. Muy probable que persista fuera de muestra.',scoreGood:'Buen edge con decay manejable. Vale la pena avanzar a tests de robustez.',scoreFair:'Edge razonable pero con degradación notable. Validar cuidadosamente antes de usar.',scorePoor:'Edge débil. Decay significativo entre IS y OOS — probablemente overfit.',scoreBad:'El edge colapsa fuera de muestra. No recomendado para seguir trabajando.',p_profitability:'Rentabilidad',p_consistency:'Consistencia',p_risk:'Gestión de Riesgo',p_entry:'Calidad de Entrada',tip_profitability:'Qué tan rentable es la estrategia en OOS. Entradas: PF, Net Profit, Avg Trade.',tip_consistency:'Qué tan estable es la equity y las métricas. Entradas: Stability, PF decay, Win Rate.',tip_risk:'Performance ajustado a riesgo y control de DD. Entradas: Ret/DD, Max DD, Sharpe.',tip_entry:'Calidad de las entradas medida por ratio MFE/MAE. Entradas: XS.',configIntro:'Ajusta los umbrales y pesos del score según el activo que estés analizando. No todos los activos permiten el mismo Profit Factor o drawdown. Usa los presets como punto de partida y afina manualmente.',
+streaksSummary:'Resumen de Rachas',
+maxLossStreak:'Max pérdidas seguidas',
+maxWinStreak:'Max ganancias seguidas',
+streakDistLoss:'Distribución de Pérdidas Consecutivas',
+streakDistWin:'Distribución de Ganancias Consecutivas',
+streakByYear:'Rachas por Año',
+year:'Año',
+sample:'Muestra',
+maxLossYear:'Max pérd. seg.',
+maxWinYear:'Max gan. seg.',
+trades:'Trades',
+worstStreakDetail:'Peor Racha de Pérdidas',
+bestStreakDetail:'Mejor Racha de Ganancias',
+period:'Periodo',
+duration:'Duración',
+days:'días',
+consecutiveTrades:'Trades consecutivos',
+accumulatedPL:'P&L acumulado',
+overInitialCapital:'sobre capital inicial racha',
+noStreakData:'No hay datos suficientes para analizar rachas.',
+streakTimes:'veces',legendMaxLoss:'Max pérdidas seg.',legendMaxWin:'Max ganancias seg.',legendOOSDesc:'= Años Out-of-Sample destacados',lossSingular:'pérdida',lossPlural:'pérdidas',winSingular:'ganancia',winPlural:'ganancias',
+strategyTypeLabel:'Tipo:',
+edgeType:'Edge',
+strategyTypeBtn:'Strategy',
+strategyTypeTip:'Elige el tipo de estrategia que estás analizando. Edge = señal pura sin gestión (Exit After Bars, sin SL/TP, lotaje fijo). Strategy = estrategia completa con SL/TP/sizing implementados. El score se ajusta automáticamente: en modo Edge, la Gestión de Riesgo es más permisiva (sin SL el DD siempre es mayor) y se da más peso a Consistencia y Calidad de Entrada.',
+edgeTypeTip:'🔬 EDGE PURO\nEstrategia con Exit After Bars únicamente, sin Stop Loss ni Take Profit, lotaje fijo.\n\nMide la calidad de la SEÑAL de entrada sin contaminación de trade management.\n\nAjustes automáticos:\n• Gestión de Riesgo más permisiva (Ret/DD, DD%, Sharpe relajados)\n• PF ligeramente más exigente\n• Más peso a Consistencia (35%) y Calidad de Entrada (25%)\n• Menos peso a Gestión de Riesgo (15%)',
+strategyTypeTip2:'🎯 STRATEGY COMPLETA\nEstrategia con Stop Loss, Take Profit, Trailing y/o sizing implementados.\n\nLista para validar como sistema completo de trading.\n\nUsa la configuración estándar con los pesos por defecto (25/30/25/20).',
+presets:'Presets por activo',presetIndices:'Índices',presetForex:'Forex',presetCommodities:'Materias Primas',presetCrypto:'Cripto',presetDefault:'Restaurar Default',pillarWeights:'Pesos de los Pilares',sum:'Suma',mustBe100:'debe sumar 100%',dir:'Dir',th0:'0 pts',th50:'50 pts',th100:'100 pts',innerWeight:'Peso',m_ProfitFactor:'Profit Factor',m_NetProfit:'Net Profit > 0',m_AvgTrade:'Avg Trade',m_Stability:'Stability',m_PFDecay:'PF Decay (IS→OOS)',m_WinningPct:'Win Rate',m_ReturnDDRatio:'Ret/DD',m_PctDrawdown:'Max DD %',m_SharpeRatio:'Sharpe Ratio',m_XS:'XS mediano',decayThresholds:'Umbrales de Veredicto (Decay)',holdsBelow:'Aguanta si decay menor que',collapsesAbove:'Colapsa si decay mayor que',saveConfig:'Guardar Configuración',backToAnalysis:'Volver al Análisis',configNote:'La configuración se guarda en este navegador. Si reinstalas SQX o cambias de equipo, deberás reconfigurar.',disclaimerHtml:'Este análisis se proporciona estrictamente con fines informativos y educativos dentro de StrategyQuant X. No constituye asesoramiento financiero, de inversión o de trading. Todos los resultados, incluidos backtests y simulaciones, se basan en datos históricos y rendimiento hipotético, que pueden no reflejar las condiciones futuras del mercado. El rendimiento pasado no es indicativo de resultados futuros. El trading implica un riesgo sustancial, y debes realizar tu propia investigación independiente y consultar a un asesor financiero autorizado antes de tomar decisiones de inversión o trading. <strong>Esta herramienta utiliza matemática estadística basada en secuencias históricas; la ejecución real del mercado puede variar significativamente.</strong>'},en:{tabAnalysis:'Analysis',tabStreaks:'Streaks',tabConfig:'Configuration',selectStrategy:'Select a strategy from the databank to analyze the quality of its edge.',loading:'Loading strategy data...',noOOS:'No Out-of-Sample period detected for this strategy.',edgeQuality:'Edge Quality Score',pillars:'Score Breakdown',isvsoosTitle:'In-Sample vs Out-of-Sample Comparison',metric:'Metric',inSample:'In-Sample',outOfSample:'Out-of-Sample',decay:'Decay',verdict:'Verdict',holds:'✓ holds',degrades:'⚠ degrades',collapses:'✗ collapses',xsByYear:'Entry Quality (XS) by Year',xsLegend:'XS = MFE / (MFE + MAE). Higher = better entries. 0.5 = neutral. OOS years highlighted.',concurrencyTitle:'Concurrent Trades Analysis',totalDaysTraded:'Total days with trades',daysMultipleTrades:'Days with multiple trades',maxTradesPerDay:'Max trades in a single day',avgTradesPerDay:'Average trades per day',warning:'Warning',concurrencyWarning:'High concurrency detected. The edge may depend on multiple simultaneous trades. Real execution may differ if you limit concurrent positions.',xsNoOOSWarning:'Could not identify OOS years in the trades (missing SampleType field and no cutoff date). The Entry Quality pillar uses the median of ALL years, not just OOS. Interpret this pillar with caution.',scoreExcellent:'Excellent edge. Very likely to persist out of sample.',scoreGood:'Good edge with manageable decay. Worth moving forward to robustness tests.',scoreFair:'Reasonable edge but with notable degradation. Validate carefully before using.',scorePoor:'Weak edge. Significant decay between IS and OOS — probably overfit.',scoreBad:'The edge collapses out of sample. Not recommended for further work.',p_profitability:'Profitability',p_consistency:'Consistency',p_risk:'Risk Management',p_entry:'Entry Quality',tip_profitability:'How profitable the strategy is in OOS. Inputs: PF, Net Profit, Avg Trade.',tip_consistency:'How stable the equity curve and metrics are. Inputs: Stability, PF decay, Win Rate.',tip_risk:'Risk-adjusted performance and DD control. Inputs: Ret/DD, Max DD, Sharpe.',tip_entry:'Entry quality measured by MFE/MAE ratio. Input: XS.',configIntro:'Adjust the thresholds and weights of the score based on the asset you are analyzing. Not all assets allow the same Profit Factor or drawdown. Use the presets as a starting point and fine-tune manually.',streaksSummary:'Streaks Summary',maxLossStreak:'Max consecutive losses',maxWinStreak:'Max consecutive wins',streakDistLoss:'Consecutive Losses Distribution',streakDistWin:'Consecutive Wins Distribution',streakByYear:'Streaks by Year',year:'Year',sample:'Sample',maxLossYear:'Max cons. losses',maxWinYear:'Max cons. wins',trades:'Trades',worstStreakDetail:'Worst Losing Streak',bestStreakDetail:'Best Winning Streak',period:'Period',duration:'Duration',days:'days',consecutiveTrades:'Consecutive trades',accumulatedPL:'Accumulated P&L',overInitialCapital:'over capital at start of streak',noStreakData:'Not enough data to analyze streaks.',streakTimes:'times',legendMaxLoss:'Max consecutive losses',legendMaxWin:'Max consecutive wins',legendOOSDesc:'= Out-of-Sample years highlighted',lossSingular:'loss',lossPlural:'losses',winSingular:'win',winPlural:'wins',strategyTypeLabel:'Type:',edgeType:'Edge',strategyTypeBtn:'Strategy',strategyTypeTip:'Choose the type of strategy you are analyzing. Edge = pure signal without management (Exit After Bars, no SL/TP, fixed lot). Strategy = full strategy with SL/TP/sizing implemented. The score adjusts automatically: in Edge mode, Risk Management is more permissive (without SL, DD is always larger) and more weight is given to Consistency and Entry Quality.',edgeTypeTip:'🔬 PURE EDGE\nStrategy with Exit After Bars only, without Stop Loss or Take Profit, fixed lot size.\n\nMeasures the quality of the entry SIGNAL without trade management contamination.\n\nAutomatic adjustments:\n• More permissive Risk Management (Ret/DD, DD%, Sharpe relaxed)\n• Slightly more demanding PF\n• More weight to Consistency (35%) and Entry Quality (25%)\n• Less weight to Risk Management (15%)',strategyTypeTip2:'🎯 FULL STRATEGY\nStrategy with Stop Loss, Take Profit, Trailing and/or sizing implemented.\n\nReady to validate as a complete trading system.\n\nUses the standard configuration with default weights (25/30/25/20).',presets:'Asset presets',presetIndices:'Indices',presetForex:'Forex',presetCommodities:'Commodities',presetCrypto:'Crypto',presetDefault:'Restore Default',pillarWeights:'Pillar Weights',sum:'Sum',mustBe100:'must be 100%',dir:'Dir',th0:'0 pts',th50:'50 pts',th100:'100 pts',innerWeight:'Weight',m_ProfitFactor:'Profit Factor (OOS)',m_NetProfit:'Net Profit > 0 (OOS)',m_AvgTrade:'Avg Trade (OOS)',m_Stability:'Stability (OOS)',m_PFDecay:'PF Decay (IS→OOS)',m_WinningPct:'Win Rate (OOS)',m_ReturnDDRatio:'Return/DD (OOS)',m_PctDrawdown:'Max DD % (OOS)',m_SharpeRatio:'Sharpe Ratio (OOS)',m_XS:'Median XS (OOS)',decayThresholds:'Verdict Thresholds (Decay)',holdsBelow:'Holds if decay below:',collapsesAbove:'Collapses if decay above:',saveConfig:'Save Configuration',backToAnalysis:'Back to Analysis',configNote:'Configuration is saved in browser localStorage. Persists between sessions on the same machine.',disclaimerHtml:'<strong>This analysis is provided strictly for informational and educational purposes within StrategyQuant X.</strong> It does not constitute financial, investment, or trading advice. All results, including backtests and simulations, are based on historical data and hypothetical performance, which may not reflect future market conditions. Past performance is not indicative of future results. Trading involves substantial risk, and you should perform your own independent research and consult with a qualified financial advisor before making any investment decisions. <strong>This tool uses statistical mathematics based on historical sequences; actual market execution may vary significantly.</strong>'}};
+createApp({setup(){
+const strategy=ref(null),statsIS=ref(null),statsOOS=ref(null),orders=ref([]),loading=ref(false),language=ref('en'),activeTab=ref('analysis');
+const currentReq=ref(0);
+let loadTimer=null;
+let loadRid=0;
+let awaiting=false;
+const loadStep=ref('done');
+const oosCutoff=ref(null);
+const cfg=reactive(loadConfig());
+function t(k){return T[language.value]?.[k]||T.en[k]||T.es[k]||k;}
+function loadConfig(){try{const s=localStorage.getItem('edgeDecayConfig');if(s)return JSON.parse(s);}catch(e){}return defaultConfig();}
+function saveConfig(){try{localStorage.setItem('edgeDecayConfig',JSON.stringify(cfg));activeTab.value='analysis';}catch(e){}}
+function applyPreset(n){const currentType=cfg.strategyType||'strategy';let p=(PRESETS[n]||PRESETS.default)();p=applyStrategyType(p,currentType);p.strategyType=currentType;Object.assign(cfg.weights,p.weights);Object.keys(p.metrics).forEach(g=>{Object.keys(p.metrics[g]).forEach(m=>{Object.assign(cfg.metrics[g][m],p.metrics[g][m]);});});Object.assign(cfg.decay,p.decay);cfg.strategyType=currentType;cfg._lastPreset=n;}
+function setStrategyType(type){
+  cfg.strategyType=type;
+  // Re-aplicar el preset actual con el nuevo tipo. Si no recordamos el activo, usar default.
+  const currentActivo=cfg._lastPreset||'default';
+  let p=(PRESETS[currentActivo]||PRESETS.default)();
+  p=applyStrategyType(p,type);
+  Object.assign(cfg.weights,p.weights);
+  Object.keys(p.metrics).forEach(g=>{Object.keys(p.metrics[g]).forEach(m=>{Object.assign(cfg.metrics[g][m],p.metrics[g][m]);});});
+}
+const pillarWeightSum=computed(()=>Object.values(cfg.weights).reduce((a,b)=>a+b,0));
+const weightSumOK=computed(()=>pillarWeightSum.value===100);
+const hasOOS=computed(()=>statsOOS.value&&statsOOS.value.NumberOfTrades>0);
+const decayTable=computed(()=>{if(!hasOOS.value||!statsIS.value)return[];const is=statsIS.value,oos=statsOOS.value;const M=[{key:'ProfitFactor',label:'Profit Factor',higher:true,fmt:'n2',tip:'PF: ganancia bruta ÷ pérdida bruta'},{key:'NetProfit',label:'Net Profit',higher:true,fmt:'m0',tip:'Dinero total ganado'},{key:'ReturnDDRatio',label:'Ret/DD',higher:true,fmt:'n2',tip:'Net profit ÷ max drawdown'},{key:'PctDrawdown',label:'Max DD %',higher:false,fmt:'pct',tip:'Peor pérdida pico a valle'},{key:'WinningPct',label:'Win Rate',higher:true,fmt:'pct1',tip:'% de trades ganadores'},{key:'NumberOfTrades',label:'N Trades',higher:true,fmt:'int',tip:'Más trades = más confianza'},{key:'SharpeRatio',label:'Sharpe Ratio',higher:true,fmt:'n2',tip:'Retorno ajustado a riesgo'},{key:'Stability',label:'Stability',higher:true,fmt:'n2',tip:'Linealidad de la equity'}];return M.map(m=>{const vIS=is[m.key],vOOS=oos[m.key];let d=null;if(vIS!=null&&vOOS!=null&&Math.abs(vIS)>.001)d=m.higher?(1-vOOS/vIS)*100:(vOOS/vIS-1)*100;let vK='holds',vC='verdict-good',dC='value-good';if(d==null||m.key==='NumberOfTrades'){vK='—';vC='';dC='';}else if(d<cfg.decay.holds){vK='holds';vC='verdict-good';dC='value-good';}else if(d<cfg.decay.collapses){vK='degrades';vC='verdict-warn';dC='value-mid';}else{vK='collapses';vC='verdict-bad';dC='value-bad';}return{key:m.key,label:m.label,tooltip:m.tip,isFormatted:fmtVal(vIS,m.fmt),oosFormatted:fmtVal(vOOS,m.fmt),decayFormatted:d==null?'—':(d>=0?'+':'')+d.toFixed(1)+'%',decayClass:dC,verdictKey:vK,verdictClass:vC};});});
+function getSampleValue(o){
+  // Buscar el valor de sample type en cualquier clave que contenga 'sample'
+  // (SQX puede usar SampleType, sampleType, SampleQuality, sample_type, etc.)
+  if(o==null)return null;
+  if(o.SampleType!=null)return o.SampleType;
+  if(o.SampleQuality!=null)return o.SampleQuality;
+  if(o.sampleType!=null)return o.sampleType;
+  for(const k of Object.keys(o)){
+    if(k.toLowerCase().includes('sample')&&o[k]!=null)return o[k];
+  }
+  return null;
+}
+function getOrderTime(o, prefer){
+  // Busca campo de fecha en cualquier capitalizacion. prefer='close' o 'open'
+  if(o==null)return null;
+  const candidates = prefer==='close'
+    ? ['CloseTime','closeTime','close_time','CloseDate','close_date','OpenTime','openTime','open_time']
+    : ['OpenTime','openTime','open_time','OpenDate','open_date','CloseTime','closeTime','close_time'];
+  for(const k of candidates){ if(o[k]!=null) return o[k]; }
+  // Fallback: cualquier clave que contenga 'time' o 'date'
+  for(const k of Object.keys(o)){
+    const lk=k.toLowerCase();
+    if((lk.includes('time')||lk.includes('date'))&&o[k]!=null) return o[k];
+  }
+  return null;
+}
+function parseSQXDate(s){
+  // SQX usa formato "YYYY.MM.DD HH:MM:SS" con puntos. JavaScript NO lo parsea
+  // de forma consistente entre navegadores y puede aplicar conversiones UTC raras
+  // que mueven los trades de fin de año al año siguiente. Normalizamos a ISO 8601
+  // ("YYYY-MM-DDTHH:MM:SS") para que se interprete como hora LOCAL.
+  if(s==null)return null;
+  const iso=String(s).replace(/\./g,'-').replace(' ','T');
+  const d=new Date(iso);
+  return isFinite(d.getTime())?d:null;
+}
+function isOOSorder(o){
+  const st=getSampleValue(o);
+  if(st!=null){
+    const s=String(st).toUpperCase().trim();
+    // Texto: OOS/OOT/OUT = fuera; IS/IST/IN = dentro
+    if(s.startsWith('OO')||s.startsWith('OUT')) return true;
+    if(s.startsWith('IS')||s.startsWith('IN')) return false;
+    // Numérico SQX: 11/12=In-Sample, 21/22=Out-of-Sample (primer dígito: 1=IS, 2=OOS).
+    // También soporta el esquema simple 10=IS, 20=OOS.
+    const n=Number(s);
+    if(isFinite(n)){
+      const first=Math.floor(Math.abs(n)/10); // 11->1, 21->2, 10->1, 20->2
+      if(first===2) return true;   // 20,21,22 = OOS
+      if(first===1) return false;  // 10,11,12 = IS
+      if(n===2) return true;       // por si usan 1/2 directamente
+      if(n===1) return false;
+    }
+  }
+  if(oosCutoff.value){const tt=new Date(o.CloseTime||o.OpenTime).getTime();return tt>=oosCutoff.value;}
+  return false;
+}
+const xsByYear=computed(()=>{if(!orders.value?.length)return[];const by={};for(const o of orders.value){if(o.MFE==null||o.MAE==null)continue;const mfe=Math.abs(o.MFE),mae=Math.abs(o.MAE);if(mfe+mae===0)continue;const ts=o.CloseTime||o.OpenTime;if(!ts)continue;const xs=mfe/(mfe+mae);const y=new Date(ts).getFullYear();if(!by[y])by[y]={values:[],isOOS:false};by[y].values.push(xs);if(isOOSorder(o))by[y].isOOS=true;}const result=Object.entries(by).map(([y,d])=>({year:+y,value:median(d.values),isOOS:d.isOOS,count:d.values.length})).sort((a,b)=>a.year-b.year);
+// Descartar el último año si tiene <5 trades (ruido por desplazamiento de zona horaria
+// de trades del 31/12 que JS pasa al año siguiente)
+if(result.length>=2&&result[result.length-1].count<5)result.pop();
+return result;});
+const xsOOSReliable=computed(()=>xsByYear.value.some(y=>y.isOOS));
+const diagInfo=computed(()=>{
+  if(!orders.value?.length)return '';
+  const o=orders.value[0];
+  const keys=Object.keys(o);
+  const sampleVal=getSampleValue(o);
+  const sampleKeys=keys.filter(k=>k.toLowerCase().includes('sample'));
+  return 'Claves del trade: ['+keys.join(', ')+'] | Claves tipo sample: ['+(sampleKeys.join(', ')||'NINGUNA')+'] | Valor detectado: '+(sampleVal!=null?JSON.stringify(sampleVal):'null')+' | Total orders: '+orders.value.length;
+});
+const concurrency=computed(()=>{if(!orders.value?.length)return null;const bd={};for(const o of orders.value){if(!o.OpenTime)continue;const day=new Date(o.OpenTime).toISOString().split('T')[0];bd[day]=(bd[day]||0)+1;}const c=Object.values(bd);if(c.length===0)return null;const td=c.length,md=c.filter(x=>x>1).length,mx=Math.max(...c),av=c.reduce((a,b)=>a+b,0)/td,mp=(md/td)*100;return{totalDays:td,multiDays:md,multiPct:mp,maxPerDay:mx,avgPerDay:av,warning:mp>25||mx>5};});
+// Análisis de rachas consecutivas de pérdidas y ganancias
+const streaks=computed(()=>{
+  if(!orders.value?.length)return null;
+  // Ordenar por fecha de apertura
+  const sorted=[...orders.value].filter(o=>o.OpenTime).sort((a,b)=>{
+    const ta=new Date(a.OpenTime).getTime(),tb=new Date(b.OpenTime).getTime();
+    return ta-tb;
+  });
+  if(sorted.length===0)return null;
+  // Capital inicial estimado a partir del Balance del primer trade
+  const firstBal=parseFloat(sorted[0].Balance)||0;
+  const firstPL=parseFloat(sorted[0].ProfitLoss||sorted[0]['Profit/Loss'])||0;
+  const startCapital=firstBal-firstPL;
+  // Detectar rachas
+  const losingStreaks=[]; // {len,startIdx,endIdx,pnl,year,isOOS}
+  const winningStreaks=[];
+  let cur=null;
+  for(let i=0;i<sorted.length;i++){
+    const o=sorted[i];
+    const pl=parseFloat(o.ProfitLoss||o['Profit/Loss'])||0;
+    const isLoss=pl<0;
+    const isWin=pl>0;
+    if(!cur||cur.isLoss!==isLoss){
+      if(cur&&cur.len>0)(cur.isLoss?losingStreaks:winningStreaks).push(cur);
+      cur={isLoss,len:0,startIdx:i,endIdx:i,pnl:0,year:new Date(o.OpenTime).getFullYear(),isOOS:isOOSorder(o)};
+    }
+    if(isLoss||isWin){cur.len++;cur.endIdx=i;cur.pnl+=pl;}
+  }
+  if(cur&&cur.len>0)(cur.isLoss?losingStreaks:winningStreaks).push(cur);
+  // Helpers
+  const distribution=(streakList)=>{
+    const dist={};
+    for(const s of streakList){dist[s.len]=(dist[s.len]||0)+1;}
+    return Object.entries(dist).map(([len,count])=>({len:+len,count})).sort((a,b)=>a.len-b.len);
+  };
+  const maxByFilter=(list,filter)=>{
+    const f=list.filter(filter);
+    if(f.length===0)return 0;
+    return Math.max(...f.map(s=>s.len));
+  };
+  const worstLossStreak=losingStreaks.reduce((a,b)=>(!a||b.len>a.len)?b:a,null);
+  const bestWinStreak=winningStreaks.reduce((a,b)=>(!a||b.len>a.len)?b:a,null);
+  // Tabla por año
+  const yearMap={};
+  for(const s of [...losingStreaks,...winningStreaks]){
+    if(!yearMap[s.year])yearMap[s.year]={year:s.year,isOOS:s.isOOS,maxLoss:0,maxWin:0,trades:0};
+    if(s.isLoss&&s.len>yearMap[s.year].maxLoss)yearMap[s.year].maxLoss=s.len;
+    if(!s.isLoss&&s.len>yearMap[s.year].maxWin)yearMap[s.year].maxWin=s.len;
+    yearMap[s.year].trades+=s.len;
+    if(s.isOOS)yearMap[s.year].isOOS=true;
+  }
+  const yearTable=Object.values(yearMap).sort((a,b)=>a.year-b.year);
+  // Filtro del 31/12: descartar último año si tiene <5 trades
+  if(yearTable.length>=2&&yearTable[yearTable.length-1].trades<5)yearTable.pop();
+  // Detalles racha peor
+  const formatDate=(v)=>{
+    if(v==null)return '';
+    // Si ya es string en formato SQX, formatear bonito
+    if(typeof v==='string'){
+      // Limpiar formato "YYYY.MM.DD HH:MM:SS" o ISO
+      const m=v.match(/(\d{4})[.\-/](\d{2})[.\-/](\d{2})/);
+      if(m)return m[1]+'-'+m[2]+'-'+m[3];
+      return v;
+    }
+    // Si es número (timestamp), convertir
+    const d=new Date(v);
+    if(!isFinite(d.getTime()))return String(v);
+    return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+  };
+  const detail=(s)=>{
+    if(!s)return null;
+    const oStart=sorted[s.startIdx],oEnd=sorted[s.endIdx];
+    const startRaw=oStart.OpenTime;
+    const endRaw=oEnd.CloseTime||oEnd.OpenTime;
+    const startDate=formatDate(startRaw);
+    const endDate=formatDate(endRaw);
+    // Duración en días
+    const dms=new Date(endRaw).getTime()-new Date(startRaw).getTime();
+    const days=Math.max(1,Math.round(dms/(1000*60*60*24)));
+    // % sobre capital al inicio de la racha
+    const balStart=parseFloat(oStart.Balance)||startCapital;
+    const balBefore=balStart-(parseFloat(oStart.ProfitLoss||oStart['Profit/Loss'])||0);
+    const pct=balBefore>0?(s.pnl/balBefore)*100:0;
+    return {len:s.len,startDate,endDate,days,pnl:s.pnl,pct,year:s.year,isOOS:s.isOOS};
+  };
+  // Máximo global entre todas las rachas (para escalar las barras del gráfico)
+  const maxAny=Math.max(1,...yearTable.map(r=>Math.max(r.maxLoss,r.maxWin)));
+  return {
+    losingStreaks,winningStreaks,
+    distLoss:distribution(losingStreaks),
+    distWin:distribution(winningStreaks),
+    maxLossIS:maxByFilter(losingStreaks,s=>!s.isOOS),
+    maxLossOOS:maxByFilter(losingStreaks,s=>s.isOOS),
+    maxWinIS:maxByFilter(winningStreaks,s=>!s.isOOS),
+    maxWinOOS:maxByFilter(winningStreaks,s=>s.isOOS),
+    yearTable,maxAny,
+    worstLoss:detail(worstLossStreak),
+    bestWin:detail(bestWinStreak)
+  };
+});
+function scoreMetric(v,m){if(m.binary)return v>0?100:0;if(v==null||!isFinite(v))return 0;const p=[[m.t0,0],[m.t50,50],[m.t100,100]];if(m.higher){if(v<=m.t0)return 0;if(v>=m.t100)return 100;}else{if(v>=m.t0)return 0;if(v<=m.t100)return 100;}for(let i=0;i<p.length-1;i++){const[x1,y1]=p[i],[x2,y2]=p[i+1];const ir=m.higher?(v>=x1&&v<=x2):(v<=x1&&v>=x2);if(ir)return y1+(v-x1)/(x2-x1)*(y2-y1);}return 0;}
+function computePillar(gk){if(!hasOOS.value)return 0;const is=statsIS.value,oos=statsOOS.value,g=cfg.metrics[gk];let tot=0,ws=0;for(const[mk,m]of Object.entries(g)){let v;if(mk==='PFDecay'){v=is.ProfitFactor>0?(1-oos.ProfitFactor/is.ProfitFactor)*100:100;}else if(mk==='XS'){if(xsByYear.value.length>0){const ox=xsByYear.value.filter(y=>y.isOOS).map(y=>y.value);const ax=xsByYear.value.map(y=>y.value);v=ox.length>0?median(ox):median(ax);}else{continue;}}else{v=oos[mk];}tot+=scoreMetric(v,m)*m.w;ws+=m.w;}return ws>0?clamp01(tot/ws):0;}
+const pillars=computed(()=>{if(!hasOOS.value)return[];return[{name:'profitability',label:t('p_profitability'),weight:cfg.weights.profitability,score:Math.round(computePillar('profitability')),tooltip:t('tip_profitability')},{name:'consistency',label:t('p_consistency'),weight:cfg.weights.consistency,score:Math.round(computePillar('consistency')),tooltip:t('tip_consistency')},{name:'risk',label:t('p_risk'),weight:cfg.weights.risk,score:Math.round(computePillar('risk')),tooltip:t('tip_risk')},{name:'entry',label:t('p_entry'),weight:cfg.weights.entry,score:Math.round(computePillar('entry')),tooltip:t('tip_entry')}];});
+const totalScore=computed(()=>{if(!pillars.value.length)return 0;const ws=pillarWeightSum.value||100;const s=pillars.value.reduce((a,p)=>a+p.score*p.weight,0);return Math.round(s/ws);});
+const grade=computed(()=>{const s=totalScore.value;return s>=85?'A':s>=70?'B':s>=55?'C':s>=40?'D':'F';});
+const scoreColorClass=computed(()=>{const s=totalScore.value;return s>=70?'score-good':s>=40?'score-mid':'score-bad';});
+const scoreDescription=computed(()=>{const s=totalScore.value;return s>=85?t('scoreExcellent'):s>=70?t('scoreGood'):s>=55?t('scoreFair'):s>=40?t('scorePoor'):t('scoreBad');});
+function clamp01(v){return Math.max(0,Math.min(100,v));}
+function median(a){if(!a?.length)return 0;const s=[...a].sort((x,y)=>x-y),n=s.length;return n%2===0?(s[n/2-1]+s[n/2])/2:s[Math.floor(n/2)];}
+function fmtVal(v,f){if(v==null||!isFinite(v))return'—';switch(f){case'n2':return v.toFixed(2);case'int':return Math.round(v).toString();case'pct':return v.toFixed(2)+'%';case'pct1':return v.toFixed(1)+'%';case'm0':return v.toLocaleString(undefined,{maximumFractionDigits:0});default:return v.toString();}}
+function pillarColor(s){return s>=70?'var(--success)':s>=40?'var(--warning)':'var(--danger)';}
+function xsColor(x){return x>=.6?'var(--success)':x>=.5?'var(--info)':x>=.45?'var(--warning)':'var(--danger)';}
+function isValid(d){return d?.projectName?.trim()&&d?.databankName?.trim()&&d?.strategyName?.trim();}
+// Carga SECUENCIAL determinista. Se pide una cosa, se espera su respuesta, se asigna
+// sin ambigüedad (porque solo hay una pendiente), y se pasa a la siguiente.
+// Esto elimina el bug de IS/OOS intercambiados por orden de llegada aleatorio.
+function requestAll(){
+  if(!isValid(strategy.value))return;
+  loadRid++;
+  const rid=loadRid;
+  loading.value=true;
+  statsIS.value=null;statsOOS.value=null;orders.value=[];oosCutoff.value=null;
+  loadStep.value='idle';
+  awaiting=false; // no esperamos ninguna respuesta todavía
+  setTimeout(()=>{
+    if(rid!==loadRid)return;
+    loadStep.value='is';
+    awaiting=true; // a partir de ahora SÍ esperamos la respuesta del paso 'is'
+    window.parent.postMessage({type:'GET_STATS',params:{resultKey:'Portfolio',direction:'0',sampleType:'10',plType:'10'}},'*');
+  },120);
+  if(loadTimer)clearTimeout(loadTimer);
+  loadTimer=setTimeout(()=>{if(rid===loadRid){loading.value=false;loadStep.value='done';awaiting=false;}},9000);
+}
+function nextStep(rid){
+  if(rid!==loadRid)return;
+  if(loadStep.value==='is'){
+    loadStep.value='oos';awaiting=true;
+    window.parent.postMessage({type:'GET_STATS',params:{resultKey:'Portfolio',direction:'0',sampleType:'20',plType:'10'}},'*');
+  }else if(loadStep.value==='oos'){
+    loadStep.value='orders';awaiting=true;
+    window.parent.postMessage({type:'GET_ORDERS',params:{resultKey:'Portfolio',direction:'0',sampleType:'127'}},'*');
+  }else if(loadStep.value==='orders'){
+    loadStep.value='done';awaiting=false;
+    loading.value=false;
+    if(loadTimer){clearTimeout(loadTimer);loadTimer=null;}
+  }
+}
+function handleMessage(e){const{type,data,theme}=e.data;if(type==='SET_THEME'){document.documentElement.setAttribute('data-theme',theme);return;}if(type==='SET_LANGUAGE'){if(data&&T[data])language.value=data;else if(typeof data==='string')language.value=data.startsWith('es')?'es':'en';return;}if(type==='STRATEGY_DATA'){strategy.value=data;const oc=data?.oosCutoff||data?.oosStart||data?.dateOOS;oosCutoff.value=oc?new Date(oc).getTime():null;if(isValid(data))requestAll();return;}
+// Solo procesar respuestas si estamos en una carga activa (loadStep != 'done').
+// Cuando se hace un nuevo clic, requestAll reinicia loadStep='is' y limpia todo,
+// y las respuestas tardías de la carga anterior se descartan porque ya no encajan
+// con el paso esperado.
+const rid=loadRid;
+if(type==='STATS_RESPONSE'){
+  const st=data?.stats;if(!st)return;
+  if(!awaiting)return; // no esperabamos respuesta: descartar (tardia o duplicada)
+  if(loadStep.value==='is'){statsIS.value=st;awaiting=false;}
+  else if(loadStep.value==='oos'){statsOOS.value=st;awaiting=false;}
+  else{return;}
+  nextStep(rid);return;
+}
+if(type==='ORDERS_RESPONSE'){
+  if(!awaiting||loadStep.value!=='orders'){return;}
+  awaiting=false;
+  orders.value=data?.orders||[];
+  try{
+    const oosTimes=orders.value.filter(o=>isOOSorder(o)).map(o=>new Date(o.OpenTime||o.CloseTime).getTime()).filter(t=>isFinite(t));
+    if(oosTimes.length>0)oosCutoff.value=Math.min(...oosTimes);
+  }catch(err){}
+  nextStep(rid);return;
+}
+}
+onMounted(()=>{const pd=window.matchMedia('(prefers-color-scheme: dark)').matches;document.documentElement.setAttribute('data-theme',pd?'dark':'light');window.addEventListener('message',handleMessage);});
+return{strategy,loading,hasOOS,decayTable,xsByYear,concurrency,streaks,pillars,totalScore,grade,scoreColorClass,scoreDescription,pillarColor,xsColor,t,activeTab,cfg,pillarWeightSum,weightSumOK,applyPreset,saveConfig,xsOOSReliable,diagInfo,setStrategyType};
+}}).mount('#app');
+</script>
+</body>
+</html>

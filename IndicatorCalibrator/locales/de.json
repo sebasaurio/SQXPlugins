@@ -1,0 +1,73 @@
+{
+  "title": "Indikator-Kalibrator",
+  "subtitle": "Erzeugt Suchbereichs-Ranges für den SQX Builder aus dem Symbol und Zeitrahmen der aktiven Strategie.",
+
+  "noStrategySelected": "Keine Strategie ausgewählt — wähle eine Strategie in SQX, um die Kalibrierung zu starten.",
+
+  "symbolLabel": "Symbol",
+  "timeframeLabel": "Zeitrahmen",
+  "dataRangeLabel": "Datenbereich",
+  "strategyLabel": "Strategie",
+
+  "indicatorsHeader": "Indikatoren",
+  "calibrateButton": "Ausgewählte kalibrieren",
+  "calibratingLabel": "Kalibriere…",
+  "resetButton": "Ergebnisse zurücksetzen",
+  "emptyResultsHint": "Wähle links einen oder mehrere Indikatoren und klicke auf Kalibrieren, um Bereiche zu erzeugen.",
+
+  "kbHitsLabel": "aus KB",
+  "onlineHitsLabel": "online",
+  "manualHitsLabel": "manuell",
+
+  "sourceKbLabel": "KB",
+  "sourceOnlineLabel": "Online",
+  "sourceManualLabel": "Manuell",
+  "sourceTagTooltipHtml": "<strong>KB</strong>: passt zur Offline-Wissensdatenbank (kurierte Bereiche).<br><strong>Online</strong>: aus einer Websuche per CORS-Proxy extrahiert — bitte überprüfen.<br><strong>Manuell</strong>: generische Standardwerte — vor dem produktiven Einsatz sorgfältig prüfen.",
+
+  "minLabel": "Min",
+  "maxLabel": "Max",
+  "stepLabel": "Schritt",
+  "defaultLabel": "Standard",
+
+  "jsonPreviewCardTitle": "Erzeugte JSON",
+  "copyJsonButton": "Kopieren",
+  "downloadJsonButton": "Herunterladen",
+  "importInstructionsHtml": "<strong>So importierst du in den SQX Builder:</strong><ol style=\"margin: 5px 0 0 18px; padding: 0;\"><li>Speichere die heruntergeladene JSON neben deiner Projektdatei.</li><li>Öffne die Strategie im <strong>SQX Builder</strong>.</li><li>Für jeden Indikator im <code>indicators</code>-Array: Rechtsklick auf den Block im Canvas und <strong>Search space</strong> (bzw. <strong>Indicator settings</strong>) wählen.</li><li>Trage <code>min</code>, <code>max</code>, <code>step</code> und <code>default</code> für jeden Parameter ein.</li><li>Wiederhole das für jeden Indikator und klicke <strong>Build</strong>, um die genetische Suche mit den kalibrierten Bereichen zu starten.</li></ol><em style=\"display:block; margin-top:8px;\">SQX bietet keinen nativen JSON-Importpfad für den Indikator-Suchbereich an. Die obige Vorgehensweise ist das übliche manuelle Verfahren.</em>",
+
+  "rsiTooltipHtml": "<strong>RSI</strong> — Relative-Stärke-Index. Mean-Reversion-Oszillator (Wilder, 1978). Standard: Periode 14, überkauft 70, überverkauft 30.",
+  "macdTooltipHtml": "<strong>MACD</strong> — Moving-Average-Convergence/Divergence. Trendfolgendes Momentum (Appel, 1978). Standard: schnelle EMA 12, langsame EMA 26, Signal 9.",
+  "bbTooltipHtml": "<strong>Bollinger Bänder</strong> — Volatilitäts-Hüllkurve. Standard: Periode 20, 2 Standardabweichungen.",
+  "atrTooltipHtml": "<strong>ATR</strong> — Average True Range. Volatilitätsmaß, vor allem für Stops. Wilder-Standard: Periode 14.",
+  "maTooltipHtml": "<strong>Gleitender Durchschnitt</strong> — SMA / EMA / WMA / SMMA. Trendfilter. Übliche Perioden: 20, 50, 100, 200 je nach Zeitrahmen.",
+  "stochTooltipHtml": "<strong>Stochastik-Oszillator</strong> — Momentum (Lane). Standard: %K 14, %D 3, Verlangsamung 3, überkauft 80, überverkauft 20.",
+  "adxTooltipHtml": "<strong>ADX</strong> — Average Directional Index. Misst die Trendstärke, nicht die Richtung. Wilder-Standard: Periode 14, Trend-Schwelle 25.",
+  "cciTooltipHtml": "<strong>CCI</strong> — Commodity Channel Index. Mean-Reversion/ breakout-Hybrid (Lambert). Standard: Periode 20, oberes +100, unteres -100.",
+  "willrTooltipHtml": "<strong>Williams %R</strong> — Invertierte Stochastik. Standard: Periode 14, überkauft -20, überverkauft -80.",
+  "obvTooltipHtml": "<strong>OBV</strong> — On-Balance-Volume. Kumulatives Volumen-Trend. <em>Keine einstellbaren Parameter in SQX</em> — der Vollständigkeit halber enthalten.",
+  "mfiTooltipHtml": "<strong>MFI</strong> — Money Flow Index. Volumen-gewichteter RSI. Standard: Periode 14, überkauft 80, überverkauft 20.",
+  "aroonTooltipHtml": "<strong>Aroon</strong> — Indikator für Trendbeginn/-ende. Standard: Periode 14, Schwelle 70.",
+
+  "noOnlineResults": "Keine Online-Kalibrierung für diesen Indikator in dieser Anlageklasse verfügbar.",
+  "confidenceHigh": "Hohe Konfidenz",
+  "confidenceMedium": "Mittlere Konfidenz",
+  "confidenceLow": "Niedrige Konfidenz",
+
+  "copySuccess": "In die Zwischenablage kopiert",
+  "copyFailed": "Kopieren fehlgeschlagen — bitte manuell aus dem JSON-Panel kopieren",
+  "downloadSuccess": "Heruntergeladen",
+
+  "jsonFilenamePattern": "{symbol}_{timeframe}_calibration.json",
+
+  "paramTypeInt": "Ganzzahl",
+  "paramTypeFloat": "Dezimal",
+  "paramTypeEnum": "Enum",
+
+  "strategyInfoMissing": "Strategieinformationen nicht verfügbar — öffne eine Strategie und versuche es erneut.",
+  "noIndicatorsSelected": "Wähle zunächst mindestens einen Indikator aus.",
+
+  "kbDescription": "Offline-Bereiche, kuratiert aus Trader-Literatur (Wilder, Bollinger, Appel usw.).",
+  "onlineDescription": "Live-Websuche per CORS-Proxy. Langsamer und unzuverlässiger — nur als Fallback verwenden.",
+  "manualDescription": "Generische Standardwerte. Nur als letzten Ausweg verwenden; sorgfältig prüfen.",
+
+  "disclaimerHtml": "Diese Analyse dient ausschließlich Informations- und Schulungszwecken innerhalb von StrategyQuant X. Sie stellt keine Finanz-, Anlage- oder Handelsberatung dar. Alle Ergebnisse, einschließlich Backtests und Simulationen, basieren auf historischen Daten und hypothetischer Performance und spiegeln möglicherweise nicht die zukünftigen Marktbedingungen wider. Vergangene Performance ist kein Hinweis auf zukünftige Ergebnisse. Handel beinhaltet ein erhebliches Risiko und Sie sollten Ihre eigenen unabhängigen Recherchen durchführen sowie vor jeder Investitions- oder Handelsentscheidung einen zugelassenen Finanzberater konsultieren. <strong>Dieses Tool nutzt statistische Mathematik auf Basis historischer Sequenzen; die tatsächliche Marktausführung kann deutlich abweichen.</strong>"
+}

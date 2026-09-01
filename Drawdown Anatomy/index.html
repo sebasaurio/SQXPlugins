@@ -1,0 +1,709 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<title>Drawdown Anatomy</title>
+<script src="vue.global.prod.js"></script>
+<style>
+:root{--bg-body:#fff;--bg-surface:#f8f8f8;--bg-surface-2:#f0f0f0;--text-main:#333;--text-muted:#777;--border-color:#ddd;--primary:#337ab7;--primary-hover:#286090;--success:#5cb85c;--warning:#f0ad4e;--danger:#d9534f;--info:#5bc0de}
+[data-theme="dark"]{--bg-body:#1e1e1e;--bg-surface:#2d2d2d;--bg-surface-2:#383838;--text-main:#e0e0e0;--text-muted:#aaa;--border-color:#444;--primary:#4090d0;--primary-hover:#5aa5d0;--success:#5cb85c;--warning:#f0ad4e;--danger:#d9534f;--info:#5bc0de}
+*,*::before,*::after{box-sizing:border-box}
+body{margin:0;padding:20px;background:var(--bg-body);color:var(--text-main);font-family:"Open Sans",Helvetica,Arial,sans-serif;font-size:14px;height:100vh;overflow:hidden;display:flex;flex-direction:column}
+#app{display:flex;flex-direction:column;height:100%}
+.header{flex-shrink:0;padding-bottom:10px;border-bottom:1px solid var(--border-color);margin-bottom:14px}
+.header h2{margin:0;font-size:16px;font-weight:600}
+.strategy-name{color:var(--text-muted);font-weight:400;font-size:13px;margin-left:8px}
+.main-content{flex:1;overflow-y:auto;padding-right:8px}
+.empty-state{display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;color:var(--text-muted)}
+.empty-state-icon{font-size:48px;margin-bottom:12px;opacity:.5}
+.controls{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:14px;padding:10px 12px;background:var(--bg-surface-2);border-radius:6px}
+.controls label{font-size:12px;font-weight:600}
+.controls select,.controls input{background:var(--bg-body);color:var(--text-main);border:1px solid var(--border-color);border-radius:4px;padding:4px 8px;font-size:12px;font-family:inherit}
+.btn{padding:6px 12px;border-radius:5px;border:1px solid var(--border-color);background:var(--bg-surface);color:var(--text-main);cursor:pointer;font-size:12px;font-weight:600}
+.btn:hover{background:var(--bg-surface-2);border-color:var(--primary)}
+.btn-primary{background:var(--primary);color:#fff;border-color:var(--primary)}
+.btn-primary:hover{background:var(--primary-hover)}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.kpi-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:14px}
+.kpi{background:var(--bg-surface);border:1px solid var(--border-color);border-radius:6px;padding:12px 14px;text-align:center}
+.kpi-label{font-size:11px;color:var(--text-muted);margin-bottom:4px;text-transform:uppercase;letter-spacing:.5px;font-weight:600}
+.kpi-value{font-size:22px;font-weight:700;line-height:1}
+.kpi-sub{font-size:11px;color:var(--text-muted);margin-top:4px}
+.section{background:var(--bg-surface);border:1px solid var(--border-color);border-radius:6px;padding:14px 16px;margin-bottom:14px}
+.section-title{margin:0 0 12px;font-size:13px;font-weight:600;color:var(--text-main);text-transform:uppercase;letter-spacing:.5px}
+.section-title.danger{color:var(--danger)}
+.section-title.warn{color:var(--warning)}
+.section-title.success{color:var(--success)}
+.profile-banner{background:var(--bg-surface-2);border-left:4px solid var(--primary);padding:14px 18px;border-radius:4px;margin-bottom:14px}
+.profile-banner h4{margin:0 0 4px;font-size:14px}
+.profile-banner p{margin:0;font-size:12px;color:var(--text-muted);line-height:1.5}
+.episodes-table{width:100%;border-collapse:collapse;font-size:12px}
+.episodes-table th,.episodes-table td{padding:6px 8px;text-align:right;border-bottom:1px solid var(--border-color)}
+.episodes-table th{font-weight:600;color:var(--text-muted);font-size:10px;text-transform:uppercase;background:var(--bg-surface-2)}
+.episodes-table th:first-child,.episodes-table td:first-child{text-align:left}
+.episodes-table tr:hover td{background:var(--bg-surface-2)}
+.episodes-table td{font-family:"JetBrains Mono",monospace;font-size:11px}
+.episodes-table .cause-badge{display:inline-block;padding:1px 6px;border-radius:3px;font-size:10px;font-weight:600}
+.cause-streak{background:rgba(217,83,79,.15);color:var(--danger)}
+.cause-gradual{background:rgba(240,173,78,.15);color:var(--warning)}
+.cause-bigloss{background:rgba(91,192,222,.15);color:var(--info)}
+.episode-severity-low{color:var(--text-muted)}
+.episode-severity-mid{color:var(--warning);font-weight:600}
+.episode-severity-high{color:var(--danger);font-weight:600}
+.hist{display:flex;align-items:flex-end;gap:6px;height:120px;padding:8px 4px}
+.hist-col{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;min-width:0;max-width:80px}
+.hist-bar{width:100%;border-radius:4px 4px 0 0;min-height:2px;transition:height .3s;background:var(--primary)}
+.hist-value{font-size:10px;font-weight:600;color:var(--text-main);white-space:nowrap}
+.hist-label{font-size:10px;color:var(--text-muted);white-space:nowrap;text-align:center}
+.detail-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.kv-table{width:100%;border-collapse:collapse}
+.kv-table td{padding:6px 0;font-size:13px;border-bottom:1px solid var(--border-color)}
+.kv-table tr:last-child td{border-bottom:none}
+.kv-table td:first-child{color:var(--text-muted)}
+.kv-table td:last-child{text-align:right;font-family:"JetBrains Mono",monospace;font-size:12px}
+.metric-name{cursor:help;border-bottom:1px dotted var(--text-muted);position:relative}
+.metric-name:hover::after{content:attr(data-tip);position:absolute;left:0;top:100%;margin-top:6px;white-space:pre-line;background:var(--bg-surface-2);color:var(--text-main);border:1px solid var(--border-color);padding:12px 16px;border-radius:6px;font-size:12px;line-height:1.6;width:max-content;max-width:500px;min-width:240px;z-index:100;box-shadow:0 4px 12px rgba(0,0,0,.25);pointer-events:none;font-weight:400;text-transform:none;letter-spacing:0}
+.timeline-wrap{padding:6px 4px}
+.timeline-bar{height:60px;background:var(--bg-surface-2);border-radius:6px;position:relative;overflow:hidden}
+.timeline-drawdown{position:absolute;left:0;right:0;background:rgba(217,83,79,0.4);border-radius:2px}
+.timeline-drawdown.deep{background:rgba(217,83,79,0.7)}
+.timeline-episode-label{position:absolute;font-size:10px;color:#fff;font-weight:600;padding:1px 4px;text-shadow:0 1px 2px rgba(0,0,0,.4)}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:11px;color:var(--text-muted);margin-top:8px}
+.legend-item{display:flex;align-items:center;gap:5px}
+.legend-swatch{display:inline-block;width:12px;height:12px;border-radius:2px}
+.warn-box{background:rgba(240,173,78,.1);border-left:3px solid var(--warning);padding:10px 14px;border-radius:4px;font-size:12px;margin-top:10px}
+.warn-box strong{color:var(--warning)}
+.info-box{background:rgba(91,192,222,.1);border-left:3px solid var(--info);padding:10px 14px;border-radius:4px;font-size:12px;margin-top:10px}
+.info-box strong{color:var(--info)}
+.verdict-badge{display:inline-block;padding:2px 8px;border-radius:4px;font-size:11px;font-weight:600}
+.verdict-good{background:rgba(92,184,92,.15);color:var(--success)}
+.verdict-warn{background:rgba(240,173,78,.15);color:var(--warning)}
+.verdict-bad{background:rgba(217,83,79,.15);color:var(--danger)}
+.value-good{color:var(--success);font-weight:600}
+.value-mid{color:var(--warning);font-weight:600}
+.value-bad{color:var(--danger);font-weight:600}
+.loading{text-align:center;padding:40px;color:var(--text-muted)}
+.spinner{display:inline-block;width:24px;height:24px;border:3px solid var(--border-color);border-top-color:var(--primary);border-radius:50%;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.disclaimer{margin-top:20px;padding-top:15px;border-top:1px solid var(--border-color);font-size:11px;color:var(--text-muted);line-height:1.5;text-align:justify;flex-shrink:0}
+.main-content::-webkit-scrollbar{width:8px}
+.main-content::-webkit-scrollbar-track{background:transparent}
+.main-content::-webkit-scrollbar-thumb{background:var(--border-color);border-radius:4px}
+.main-content::-webkit-scrollbar-thumb:hover{background:var(--text-muted)}
+</style>
+</head>
+<body>
+<div id="app">
+<!-- Plugin Info Banner -->
+<div class="section" style="margin-bottom:14px;padding:12px 16px;background:linear-gradient(135deg,var(--primary),var(--primary-hover));color:white;border-radius:6px;border:none;box-shadow:0 2px 8px rgba(51,122,183,0.3);">
+  <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
+    <span style="font-size:24px;">📉</span>
+    <div style="flex:1;min-width:200px;">
+      <h3 style="margin:0 0 6px 0;font-size:15px;font-weight:600;">Drawdown Anatomy</h3>
+      <p style="margin:0;font-size:12px;opacity:0.95;line-height:1.5;">
+        <strong>Disecciona exhaustivamente cada episodio de drawdown</strong> y clasifica el perfil de riesgo conductual. 
+        Banner de perfil (Frecuentes/cortos, Raros/largos, Frecuentes/profundos, Equilibrado), 4 KPIs, 
+        timeline visual, catálogo completo de episodios con clasificación de causa (STREAK/GRADUAL/BIGLOSS), 
+        histogramas de profundidad y duración, simulador de stop psicológico, proyección bootstrap (p95/p99).
+      </p>
+    </div>
+    <span style="font-size:11px;opacity:0.8;padding:4px 10px;background:rgba(255,255,255,0.2);border-radius:12px;">GET_ORDERS + GET_STATS</span>
+  </div>
+</div>
+
+<div class="header">
+<h2>📉 Drawdown Anatomy <span class="strategy-name" v-if="strategy?.strategyName">— {{ strategy.strategyName }}</span></h2>
+</div>
+<div class="main-content">
+<div v-if="!strategy?.projectName" class="empty-state"><div class="empty-state-icon">🎯</div><p>{{ t('selectStrategy') }}</p></div>
+<div v-else-if="loading" class="loading"><div class="spinner"></div><p style="margin-top:10px">{{ t('loading') }}</p></div>
+<div v-else-if="!analysis" class="empty-state"><div class="empty-state-icon">📊</div><p>{{ t('noData') }}</p></div>
+<template v-else>
+
+<!-- Profile banner -->
+<div class="profile-banner">
+<h4>{{ t('profileTitle') }}: <span :style="{color:profileColor}">{{ profileLabel }}</span></h4>
+<p>{{ profileDescription }}</p>
+</div>
+
+<!-- KPIs -->
+<div class="kpi-grid">
+<div class="kpi"><div class="kpi-label">{{ t('kpiMaxDD') }}</div><div class="kpi-value value-bad">{{ analysis.maxDD.toFixed(1) }}%</div><div class="kpi-sub" v-if="analysis.worstEpisode">{{ t('kpiOn') }} {{ analysis.worstEpisode.peakDate }}</div></div>
+<div class="kpi"><div class="kpi-label">{{ t('kpiEpisodes') }}</div><div class="kpi-value">{{ analysis.nEpisodes }}</div><div class="kpi-sub">{{ t('kpiOverX').replace('{x}', freqThreshold) }}</div></div>
+<div class="kpi"><div class="kpi-label">{{ t('kpiAvgDuration') }}</div><div class="kpi-value">{{ analysis.avgDuration.toFixed(0) }}d</div></div>
+<div class="kpi"><div class="kpi-label">{{ t('kpiRecovery') }}</div><div class="kpi-value">{{ analysis.recoveryRate.toFixed(0) }}%</div><div class="kpi-sub">{{ t('kpiFullyRecovered') }}</div></div>
+</div>
+
+<!-- DD Timeline -->
+<div class="section">
+<h4 class="section-title">{{ t('timelineTitle') }}</h4>
+<div class="timeline-wrap">
+<div class="timeline-bar">
+<div v-for="(ep,idx) in analysis.episodes" :key="'tl'+idx" class="timeline-drawdown" :class="{deep:ep.depthPct>15}" :style="{top:ep.timelineTop+'%',height:ep.timelineHeight+'%',left:ep.timelineLeft+'%',width:ep.timelineWidth+'%'}" :title="ep.peakDate+' → '+ep.recoveryDate+': '+ep.depthPct.toFixed(1)+'% DD'"></div>
+</div>
+<div class="legend">
+<div class="legend-item"><span class="legend-swatch" style="background:rgba(217,83,79,0.4)"></span>{{ t('tlModerate') }}</div>
+<div class="legend-item"><span class="legend-swatch" style="background:rgba(217,83,79,0.7)"></span>{{ t('tlDeep') }}</div>
+</div>
+</div>
+</div>
+
+<!-- Episode table -->
+<div class="section">
+<h4 class="section-title">{{ t('episodesTitle') }} <span class="metric-name" :data-tip="t('episodesTip')" style="font-size:13px;color:var(--info);border:none;margin-left:4px">ⓘ</span></h4>
+<div style="max-height:300px;overflow-y:auto">
+<table class="episodes-table">
+<thead><tr>
+<th>{{ t('colPeak') }}</th>
+<th>{{ t('colValley') }}</th>
+<th>{{ t('colRecovery') }}</th>
+<th>{{ t('colDepth') }}</th>
+<th>{{ t('colDuration') }}</th>
+<th>{{ t('colTrades') }}</th>
+<th>{{ t('colCause') }}</th>
+</tr></thead>
+<tbody>
+<tr v-for="(ep,idx) in analysis.episodes" :key="'ep'+idx">
+<td>{{ ep.peakDate }}</td>
+<td>{{ ep.valleyDate }}</td>
+<td>{{ ep.recoveryDate }}</td>
+<td :class="ep.depthPct>=20?'episode-severity-high':ep.depthPct>=10?'episode-severity-mid':'episode-severity-low'">{{ ep.depthPct.toFixed(1) }}%</td>
+<td>{{ ep.durationDays }}d</td>
+<td>{{ ep.tradeCount }}</td>
+<td><span class="cause-badge" :class="'cause-'+ep.cause">{{ t('cause_'+ep.cause) }}</span></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p v-if="analysis.nEpisodes===0" style="color:var(--text-muted);font-size:12px;text-align:center;padding:20px">{{ t('noEpisodes') }}</p>
+</div>
+
+<!-- Distributions side by side -->
+<div class="detail-grid">
+<div class="section">
+<h4 class="section-title">{{ t('distDepthTitle') }}</h4>
+<div class="hist">
+<div class="hist-col" v-for="d in analysis.distDepth" :key="'dd'+d.bin">
+<span class="hist-value">{{ d.count }}</span>
+<div class="hist-bar" :style="{height:histHeight(d.count, analysis.maxHistCount)+'px'}"></div>
+<span class="hist-label">{{ d.bin }}%</span>
+</div>
+</div>
+</div>
+<div class="section">
+<h4 class="section-title">{{ t('distDurTitle') }}</h4>
+<div class="hist">
+<div class="hist-col" v-for="d in analysis.distDuration" :key="'du'+d.bin">
+<span class="hist-value">{{ d.count }}</span>
+<div class="hist-bar" :style="{height:histHeight(d.count, analysis.maxHistCount)+'px'}"></div>
+<span class="hist-label">{{ d.bin }}d</span>
+</div>
+</div>
+</div>
+</div>
+
+<!-- Psychological stop + Bootstrap projection -->
+<div class="detail-grid">
+<div class="section">
+<h4 class="section-title">🛑 {{ t('psychTitle') }} <span class="metric-name" :data-tip="t('psychTip')" style="font-size:13px;color:var(--info);border:none;margin-left:4px">ⓘ</span></h4>
+<div class="controls">
+<label>{{ t('psychThreshold') }}:</label>
+<input type="number" v-model.number="psychThreshold" min="5" max="50" step="1" style="width:60px">%
+<button class="btn btn-primary" @click="runPsych">{{ t('psychRun') }}</button>
+</div>
+<div v-if="psychResult">
+<table class="kv-table">
+<tr><td>{{ t('psychStops') }}</td><td>{{ psychResult.stops }}</td></tr>
+<tr><td>{{ t('psychFalseStops') }}</td><td :class="psychResult.falseStops>psychResult.stops*0.5?'value-bad':'value-mid'">{{ psychResult.falseStops }}</td></tr>
+<tr><td>{{ t('psychRealStops') }}</td><td class="value-good">{{ psychResult.realStops }}</td></tr>
+<tr><td>{{ t('psychProfitLost') }}</td><td class="value-bad">{{ formatMoney(psychResult.profitLost) }}</td></tr>
+<tr><td>{{ t('psychProfitSaved') }}</td><td class="value-good">{{ formatMoney(psychResult.profitSaved) }}</td></tr>
+<tr><td style="font-weight:600">{{ t('psychNet') }}</td><td :class="psychResult.net>=0?'value-good':'value-bad'" style="font-weight:600">{{ formatMoney(psychResult.net) }}</td></tr>
+</table>
+<div :class="psychResult.net>=0?'info-box':'warn-box'" style="margin-top:10px">
+<strong>{{ psychResult.net>=0?'✓':'⚠' }}</strong> {{ psychResult.net>=0?t('psychNetPositive'):t('psychNetNegative') }}
+</div>
+</div>
+</div>
+
+<div class="section">
+<h4 class="section-title">📊 {{ t('bootstrapTitle') }} <span class="metric-name" :data-tip="t('bootstrapTip')" style="font-size:13px;color:var(--info);border:none;margin-left:4px">ⓘ</span></h4>
+<div class="controls">
+<label>{{ t('bootstrapHorizon') }}:</label>
+<select v-model.number="bootstrapHorizon">
+<option :value="6">{{ t('months6') }}</option>
+<option :value="12">{{ t('months12') }}</option>
+</select>
+<label>{{ t('bootstrapSims') }}:</label>
+<select v-model.number="bootstrapSims">
+<option :value="1000">1,000</option>
+<option :value="5000">5,000</option>
+<option :value="10000">10,000</option>
+</select>
+<button class="btn btn-primary" @click="runBootstrap" :disabled="bootstrapRunning">{{ bootstrapRunning?t('bootstrapRunning'):t('bootstrapRun') }}</button>
+</div>
+<div v-if="bootstrapResult">
+<table class="kv-table">
+<tr><td><span class="metric-name" :data-tip="t('bs95Tip')">{{ t('bs95') }}</span></td><td class="value-bad" style="font-weight:600">{{ bootstrapResult.p95.toFixed(1) }}%</td></tr>
+<tr><td><span class="metric-name" :data-tip="t('bs99Tip')">{{ t('bs99') }}</span></td><td class="value-bad" style="font-weight:600">{{ bootstrapResult.p99.toFixed(1) }}%</td></tr>
+<tr><td><span class="metric-name" :data-tip="t('bsExpectedTip')">{{ t('bsExpected') }}</span></td><td>{{ bootstrapResult.expected.toFixed(1) }}%</td></tr>
+<tr><td><span class="metric-name" :data-tip="t('bsMaxTip')">{{ t('bsMax') }}</span></td><td>{{ bootstrapResult.max.toFixed(1) }}%</td></tr>
+</table>
+<div class="warn-box" style="margin-top:10px">
+<strong>⚠️</strong> {{ t('bootstrapWarning') }}
+</div>
+</div>
+</div>
+</div>
+
+</template>
+<div class="disclaimer" v-html="t('disclaimerHtml')"></div>
+</div>
+</div>
+<script>
+const{createApp,ref,computed,onMounted}=Vue;
+createApp({setup(){
+const strategy=ref(null),loading=ref(false),language=ref('en');
+const stats=ref(null),orders=ref([]);
+const freqThreshold=ref(15);
+const psychThreshold=ref(15);
+const psychResult=ref(null);
+const bootstrapHorizon=ref(6);
+const bootstrapSims=ref(5000);
+const bootstrapRunning=ref(false);
+const bootstrapResult=ref(null);
+
+const T={
+en:{
+selectStrategy:'Select a strategy from the databank to analyze its drawdown episodes.',
+loading:'Loading strategy data...',
+noData:'Not enough trades to analyze drawdowns.',
+profileTitle:'Drawdown profile',
+profileNone:'No significant DDs',
+profileNoneDesc:'The strategy never experienced a drawdown of 5% or more in the backtest.',
+profileFrequentShort:'Frequent short DDs',
+profileFrequentShortDesc:'The strategy experienced {n} drawdowns averaging {dur} days. Psychologically demanding: many painful periods but each resolves quickly. Requires high tolerance for repeated drawdowns.',
+profileRareLong:'Rare long DDs',
+profileRareLongDesc:'The strategy experienced {n} drawdowns averaging {dur} days. Psychologically easier day-to-day but each drawdown is a serious endurance test. Risk of abandoning the strategy prematurely.',
+profileFrequentDeep:'Frequent deep DDs',
+profileFrequentDeepDesc:'The strategy experienced {n} drawdowns averaging {dur} days. Concerning: many significant drawdowns. Verify the strategy is actually net profitable after these.',
+profileBalanced:'Balanced profile',
+profileBalancedDesc:'Drawdown profile is within normal ranges. Drawdowns occur regularly but with moderate frequency and depth.',
+kpiMaxDD:'Max DD',
+kpiOn:'on',
+kpiEpisodes:'Episodes',
+kpiOverX:'> {x}% DD',
+kpiAvgDuration:'Avg duration',
+kpiRecovery:'Recovery rate',
+kpiFullyRecovered:'fully recovered to peak',
+timelineTitle:'Drawdown timeline',
+tlModerate:'Moderate DD (5-15%)',
+tlDeep:'Deep DD (>15%)',
+episodesTitle:'Drawdown episodes catalog',
+episodesTip:'Each episode: from peak equity to valley, then back to (or beyond) the previous peak. Cause classification: STREAK = episode contains a long losing streak; GRADUAL = many small losses; BIGLOSS = dominated by 1-2 large losses.',
+colPeak:'Peak date',
+colValley:'Valley date',
+colRecovery:'Recovery date',
+colDepth:'Depth',
+colDuration:'Duration',
+colTrades:'Trades',
+colCause:'Cause',
+cause_streak:'Streak losses',
+cause_gradual:'Gradual',
+cause_bigloss:'Big losses',
+noEpisodes:'No drawdown episodes ≥ 5% in the backtest.',
+distDepthTitle:'Distribution of drawdown depths',
+distDurTitle:'Distribution of drawdown durations',
+psychTitle:'Psychological stop simulator',
+psychTip:'Simulates pausing the strategy every time DD > threshold (%). Tracks how many stops were false alarms (DD recovered) vs real alarms (deeper DD followed).',
+psychThreshold:'DD threshold',
+psychRun:'Simulate',
+psychStops:'Total stops',
+psychFalseStops:'False stops',
+psychRealStops:'Real stops',
+psychProfitLost:'Profit lost (false alarms)',
+psychProfitSaved:'Profit saved (real alarms)',
+psychNet:'Net effect',
+psychNetPositive:'Stopping would have been net positive — DD protection outweighs opportunity cost.',
+psychNetNegative:'Stopping would have lost money — the DD periods recovered and you missed those trades.',
+bootstrapTitle:'Bootstrap projection',
+bootstrapTip:'Resamples the observed DD episodes with replacement to simulate many possible futures. Reports the 95th/99th percentile of max DD over the horizon. This is a conservative statistical estimate, not a guarantee.',
+bootstrapHorizon:'Horizon',
+bootstrapSims:'Simulations',
+bootstrapRun:'Run',
+bootstrapRunning:'Running...',
+months6:'6 months',
+months12:'12 months',
+bs95:'Max DD 95th pct',
+bs99:'Max DD 99th pct',
+bsExpected:'Expected max DD',
+bsMax:'Max ever observed',
+bs95Tip:'In 95% of bootstrap simulations, the max DD over this horizon was below this value.',
+bs99Tip:'In 99% of bootstrap simulations, the max DD was below this value. Conservative estimate.',
+bsExpectedTip:'Average max DD across all simulations.',
+bsMaxTip:'Max DD ever observed in the historical backtest.',
+bootstrapWarning:'Bootstrap assumes the future behaves like the past. Regime changes, liquidity shocks, or strategy degradation can produce worse DDs than this projection suggests. Treat as one input among several for position sizing.',
+disclaimerHtml:'<strong>This analysis is provided strictly for informational and educational purposes within StrategyQuant X.</strong> It does not constitute financial, investment, or trading advice. All results, including backtests and simulations, are based on historical data and hypothetical performance, which may not reflect future market conditions. Past performance is not indicative of future results. Trading involves substantial risk, and you should perform your own independent research and consult with a qualified financial advisor before making any investment decisions. <strong>This tool uses statistical mathematics based on historical sequences; actual market execution may vary significantly.</strong>'
+},
+es:{
+selectStrategy:'Selecciona una estrategia del databank para analizar sus episodios de drawdown.',
+loading:'Cargando datos de la estrategia...',
+noData:'No hay suficientes trades para analizar drawdowns.',
+profileTitle:'Perfil de drawdown',
+profileNone:'Sin DDs significativos',
+profileNoneDesc:'La estrategia nunca experimentó un drawdown de 5% o más en el backtest.',
+profileFrequentShort:'DDs frecuentes y cortos',
+profileFrequentShortDesc:'La estrategia experimentó {n} drawdowns con una media de {dur} días. Psicológicamente exigente: muchos periodos dolorosos pero cada uno se resuelve rápido. Requiere alta tolerancia a drawdowns repetidos.',
+profileRareLong:'DDs raros y largos',
+profileRareLongDesc:'La estrategia experimentó {n} drawdowns con una media de {dur} días. Psicológicamente más fácil día a día pero cada drawdown es una prueba seria de resistencia. Riesgo de abandonar la estrategia prematuramente.',
+profileFrequentDeep:'DDs frecuentes y profundos',
+profileFrequentDeepDesc:'La estrategia experimentó {n} drawdowns con una media de {dur} días. Preocupante: muchos drawdowns significativos. Verifica que la estrategia sea realmente rentable neta después de estos.',
+profileBalanced:'Perfil equilibrado',
+profileBalancedDesc:'El perfil de drawdown está dentro de rangos normales. Los drawdowns ocurren regularmente pero con frecuencia y profundidad moderadas.',
+kpiMaxDD:'DD máximo',
+kpiOn:'el',
+kpiEpisodes:'Episodios',
+kpiOverX:'> {x}% DD',
+kpiAvgDuration:'Duración prom.',
+kpiRecovery:'Tasa de recuperación',
+kpiFullyRecovered:'recuperados al pico',
+timelineTitle:'Timeline de drawdowns',
+tlModerate:'DD moderado (5-15%)',
+tlDeep:'DD profundo (>15%)',
+episodesTitle:'Catálogo de episodios de DD',
+episodesTip:'Cada episodio: desde el pico hasta el valle, y luego de vuelta al pico anterior (o más allá). Clasificación de causa: STREAK = episodio contiene racha larga de pérdidas; GRADUAL = muchas pérdidas pequeñas; BIGLOSS = dominado por 1-2 pérdidas grandes.',
+colPeak:'Fecha pico',
+colValley:'Fecha valle',
+colRecovery:'Fecha recuperación',
+colDepth:'Profundidad',
+colDuration:'Duración',
+colTrades:'Trades',
+colCause:'Causa',
+cause_streak:'Racha pérdidas',
+cause_gradual:'Gradual',
+cause_bigloss:'Pérdidas grandes',
+noEpisodes:'No hay episodios de DD ≥ 5% en el backtest.',
+distDepthTitle:'Distribución de profundidades de DD',
+distDurTitle:'Distribución de duraciones de DD',
+psychTitle:'Simulador de stop psicológico',
+psychTip:'Simula pausar la estrategia cada vez que el DD > umbral (%). Cuenta cuántas paradas fueron falsa alarma (DD se recuperó) vs alarma real (DD más profundo siguió).',
+psychThreshold:'Umbral DD',
+psychRun:'Simular',
+psychStops:'Paradas totales',
+psychFalseStops:'Paradas en falso',
+psychRealStops:'Paradas reales',
+psychProfitLost:'Beneficio perdido (falsas alarmas)',
+psychProfitSaved:'Beneficio salvado (alarmas reales)',
+psychNet:'Efecto neto',
+psychNetPositive:'Parar habría sido neto positivo — la protección del DD supera el coste de oportunidad.',
+psychNetNegative:'Parar habría perdido dinero — los periodos de DD se recuperaron y te perdiste esos trades.',
+bootstrapTitle:'Proyección bootstrap',
+bootstrapTip:'Remuestrea los episodios de DD observados con reemplazo para simular muchos futuros posibles. Reporta el percentil 95/99 del DD máximo sobre el horizonte. Es una estimación estadística conservadora, no una garantía.',
+bootstrapHorizon:'Horizonte',
+bootstrapSims:'Simulaciones',
+bootstrapRun:'Ejecutar',
+bootstrapRunning:'Ejecutando...',
+months6:'6 meses',
+months12:'12 meses',
+bs95:'DD máx. percentil 95',
+bs99:'DD máx. percentil 99',
+bsExpected:'DD máx. esperado',
+bsMax:'DD máx. observado',
+bs95Tip:'En el 95% de las simulaciones bootstrap, el DD máximo sobre este horizonte fue inferior a este valor.',
+bs99Tip:'En el 99% de las simulaciones bootstrap, el DD máximo fue inferior a este valor. Estimación conservadora.',
+bsExpectedTip:'DD máximo promedio a través de todas las simulaciones.',
+bsMaxTip:'DD máximo observado en el backtest histórico.',
+bootstrapWarning:'El bootstrap asume que el futuro se comporta como el pasado. Cambios de régimen, shocks de liquidez o degradación de la estrategia pueden producir DDs peores que esta proyección. Trátalo como un input entre varios para el sizing de posición.',
+disclaimerHtml:'<strong>Este análisis se proporciona estrictamente con fines informativos y educativos dentro de StrategyQuant X.</strong> No constituye asesoramiento financiero, de inversión o de trading. Todos los resultados, incluidos backtests y simulaciones, se basan en datos históricos y rendimiento hipotético, que pueden no reflejar las condiciones futuras del mercado. El rendimiento pasado no es indicativo de resultados futuros. El trading implica un riesgo sustancial, y debes realizar tu propia investigación independiente y consultar a un asesor financiero autorizado antes de tomar decisiones de inversión o trading. <strong>Esta herramienta utiliza matemática estadística basada en secuencias históricas; la ejecución real del mercado puede variar significativamente.</strong>'
+}
+};
+function t(k){return T[language.value]?.[k]||T.en[k]||k;}
+function isValid(d){return d?.projectName?.trim()&&d?.databankName?.trim()&&d?.strategyName?.trim();}
+function parsePL(o){return parseFloat(o.ProfitLoss||o['Profit/Loss'])||0;}
+function formatDate(s){if(s==null)return'';if(typeof s==='string'){const m=s.match(/(\d{4})[.\-/](\d{2})[.\-/](\d{2})/);if(m)return m[1]+'-'+m[2]+'-'+m[3];return s;}const d=new Date(s);if(!isFinite(d.getTime()))return String(s);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
+function formatMoney(v){if(v==null||!isFinite(v))return'—';const sign=v<0?'-':'';const abs=Math.abs(v);if(abs>=1000)return sign+abs.toLocaleString(undefined,{maximumFractionDigits:0});return sign+abs.toFixed(2);}
+function histHeight(count,max){if(!max||max<=0)return 2;return Math.max(2,(count/max)*110);}
+
+const analysis=computed(()=>{
+if(!orders.value?.length)return null;
+const sorted=[...orders.value].filter(o=>o.OpenTime).sort((a,b)=>new Date(a.OpenTime)-new Date(b.OpenTime));
+if(sorted.length<5)return null;
+// Reconstruct equity curve
+const firstBal=parseFloat(sorted[0].Balance)||0;
+const firstPL=parsePL(sorted[0]);
+let startCapital=firstBal-firstPL;
+if(startCapital<=0)startCapital=Math.abs(firstBal)||10000;
+let equity=startCapital;
+let peak=startCapital;
+let maxDD=0;
+const equityCurve=[{time:sorted[0].OpenTime,equity,peak,dd:0}];
+const trades=[];
+for(let i=0;i<sorted.length;i++){
+const o=sorted[i];
+const pl=parsePL(o);
+const equityBefore=equity;
+equity+=pl;
+if(equity>peak)peak=equity;
+const dd=peak>0?((peak-equity)/peak)*100:0;
+if(dd>maxDD)maxDD=dd;
+equityCurve.push({time:o.OpenTime,equity,peak,dd,trade:o,pl});
+trades.push({pl,dd,equity,time:o.OpenTime});
+}
+// Detect DD episodes
+const episodes=[];
+let curEp=null;
+for(let i=0;i<equityCurve.length;i++){
+const p=equityCurve[i];
+const isDD=p.dd>0.5; // threshold 0.5% to avoid noise
+if(isDD){
+if(!curEp){curEp={startIdx:i,peakIdx:i,valleyIdx:i,peakEquity:p.peak,valleyEquity:p.equity,startTime:p.time,peakTime:p.time,valleyTime:p.time,depthPct:0,tradeCount:0,tradePnls:[],losingStreakMax:0,currentStreak:0};}
+if(p.equity<curEp.valleyEquity){curEp.valleyEquity=p.equity;curEp.valleyIdx=i;curEp.valleyTime=p.time;}
+curEp.peakTime=p.time;curEp.endTime=p.time;
+if(p.trade){curEp.tradeCount++;curEp.tradePnls.push(p.pl);}
+if(p.pl<0)curEp.currentStreak++;else curEp.currentStreak=0;
+if(curEp.currentStreak>curEp.losingStreakMax)curEp.losingStreakMax=curEp.currentStreak;
+}else{
+if(curEp){
+const depthPct=curEp.peakEquity>0?((curEp.peakEquity-curEp.valleyEquity)/curEp.peakEquity)*100:0;
+// Find recovery time: when equity >= curEp.peakEquity again (or end of data)
+let recoveryIdx=equityCurve.length-1;
+let recovered=false;
+for(let j=curEp.valleyIdx+1;j<equityCurve.length;j++){
+if(equityCurve[j].equity>=curEp.peakEquity){recoveryIdx=j;recovered=true;break;}
+}
+const ep={
+startDate:formatDate(curEp.startTime),
+valleyDate:formatDate(curEp.valleyTime),
+peakDate:formatDate(curEp.peakTime),
+recoveryDate:formatDate(equityCurve[recoveryIdx].time),
+depthPct,
+durationDays:Math.max(1,Math.round((new Date(equityCurve[recoveryIdx].time)-new Date(curEp.startTime))/(1000*60*60*24))),
+tradeCount:curEp.tradeCount,
+losingStreakMax:curEp.losingStreakMax,
+recovered
+};
+// Cause classification
+const totalPL=curEp.tradePnls.reduce((a,b)=>a+b,0);
+const sortedPLs=[...curEp.tradePnls].sort((a,b)=>a-b);
+const bottomLosses=sortedPLs.slice(0,Math.max(1,Math.floor(curEp.tradePnls.length*0.2)));
+const bottomShare=Math.abs(bottomLosses.reduce((a,b)=>a+b,0))/Math.abs(totalPL||1);
+if(curEp.losingStreakMax>=5)ep.cause='streak';
+else if(bottomShare>0.6)ep.cause='bigloss';
+else ep.cause='gradual';
+episodes.push(ep);
+curEp=null;
+}
+}
+}
+if(curEp){
+const depthPct=curEp.peakEquity>0?((curEp.peakEquity-curEp.valleyEquity)/curEp.peakEquity)*100:0;
+episodes.push({
+startDate:formatDate(curEp.startTime),
+valleyDate:formatDate(curEp.valleyTime),
+peakDate:formatDate(curEp.peakTime),
+recoveryDate:'—',
+depthPct,
+durationDays:Math.max(1,Math.round((new Date(equityCurve[equityCurve.length-1].time)-new Date(curEp.startTime))/(1000*60*60*24))),
+tradeCount:curEp.tradeCount,
+losingStreakMax:curEp.losingStreakMax,
+recovered:false,
+cause:curEp.losingStreakMax>=5?'streak':'gradual'
+});
+}
+// Filter episodes > 5% (the meaningful ones)
+const meaningfulEpisodes=episodes.filter(e=>e.depthPct>=5);
+const aboveThreshold=episodes.filter(e=>e.depthPct>=freqThreshold.value);
+// Stats
+const durations=meaningfulEpisodes.map(e=>e.durationDays);
+const avgDuration=durations.length?durations.reduce((a,b)=>a+b,0)/durations.length:0;
+const recoveryRate=meaningfulEpisodes.length?meaningfulEpisodes.filter(e=>e.recovered).length/meaningfulEpisodes.length*100:0;
+const recoveredCount=meaningfulEpisodes.filter(e=>e.recovered).length;
+// Distributions (binning)
+const distDepth=(()=>{
+const bins=[5,10,15,20,30,40,50,75,100];
+const dist=bins.map(b=>({bin:b,count:0}));
+for(const e of meaningfulEpisodes){
+const d=e.depthPct;
+for(let i=0;i<bins.length;i++){
+if(d<=bins[i]||i===bins.length-1){dist[i].count++;break;}
+}
+}
+return dist.filter(d=>d.count>0);
+})();
+const distDuration=(()=>{
+const bins=[5,10,20,30,60,90,180,365];
+const dist=bins.map(b=>({bin:b,count:0}));
+for(const e of meaningfulEpisodes){
+const d=e.durationDays;
+for(let i=0;i<bins.length;i++){
+if(d<=bins[i]||i===bins.length-1){dist[i].count++;break;}
+}
+}
+return dist.filter(d=>d.count>0);
+})();
+const maxHistCount=Math.max(1,...[...distDepth,...distDuration].map(d=>d.count));
+// Worst episode
+const worstEpisode=meaningfulEpisodes.reduce((a,b)=>(!a||b.depthPct>a.depthPct)?b:a,null);
+// Add timeline positioning
+const startTime=new Date(sorted[0].OpenTime).getTime();
+const endTime=new Date(sorted[sorted.length-1].OpenTime).getTime();
+const timeRange=Math.max(1,endTime-startTime);
+for(const ep of meaningfulEpisodes){
+const epStart=new Date(ep.peakDate).getTime();
+const epEnd=new Date(ep.recoveryDate==='—'?sorted[sorted.length-1].OpenTime:ep.recoveryDate).getTime();
+ep.timelineLeft=((epStart-startTime)/timeRange)*100;
+ep.timelineWidth=Math.max(1,((epEnd-epStart)/timeRange)*100);
+ep.timelineTop=Math.max(0,100-ep.depthPct*4); // depth at 25% maps to top=0
+ep.timelineHeight=Math.min(95,ep.depthPct*4);
+}
+return{maxDD,episodes:meaningfulEpisodes,nEpisodes:aboveThreshold.length,aboveThresholdCount:aboveThreshold.length,avgDuration,recoveryRate,recoveredCount,distDepth,distDuration,maxHistCount,worstEpisode,startCapital,equityCurveLength:equityCurve.length};
+});
+
+// Profile classification
+const profileLabel=computed(()=>{
+if(!analysis.value)return'';
+const eps=analysis.value.episodes;
+if(!eps.length)return t('profileNone');
+const avgDur=analysis.value.avgDuration;
+const n=analysis.value.nEpisodes;
+const avgDepth=eps.reduce((a,b)=>a+b.depthPct,0)/eps.length;
+if(avgDur<15&&n>=10)return t('profileFrequentShort');
+if(avgDur>60&&n<=5)return t('profileRareLong');
+if(avgDur<30&&avgDepth>20)return t('profileFrequentDeep');
+return t('profileBalanced');
+});
+const profileColor=computed(()=>{
+const lbl=profileLabel.value;
+if(lbl===t('profileFrequentShort'))return'var(--warning)';
+if(lbl===t('profileRareLong'))return'var(--info)';
+if(lbl===t('profileFrequentDeep'))return'var(--danger)';
+if(lbl===t('profileNone'))return'var(--text-muted)';
+return'var(--success)';
+});
+const profileDescription=computed(()=>{
+if(!analysis.value)return'';
+const eps=analysis.value.episodes;
+if(!eps.length)return t('profileNoneDesc');
+const avgDur=analysis.value.avgDuration;
+const lbl=profileLabel.value;
+if(lbl===t('profileFrequentShort'))return t('profileFrequentShortDesc').replace('{n}',analysis.value.nEpisodes).replace('{dur}',avgDur.toFixed(0));
+if(lbl===t('profileRareLong'))return t('profileRareLongDesc').replace('{n}',analysis.value.nEpisodes).replace('{dur}',avgDur.toFixed(0));
+if(lbl===t('profileFrequentDeep'))return t('profileFrequentDeepDesc').replace('{n}',analysis.value.nEpisodes).replace('{dur}',avgDur.toFixed(0));
+return t('profileBalancedDesc');
+});
+
+// Psychological stop
+function runPsych(){
+if(!analysis.value)return;
+const sorted=[...orders.value].filter(o=>o.OpenTime).sort((a,b)=>new Date(a.OpenTime)-new Date(b.OpenTime));
+if(!sorted.length)return;
+const threshold=psychThreshold.value;
+let equity=analysis.value.startCapital,peak=equity;
+const equityCurve=[];
+for(const o of sorted){
+equity+=parsePL(o);
+if(equity>peak)peak=equity;
+const dd=peak>0?((peak-equity)/peak)*100:0;
+equityCurve.push({equity,peak,dd,pl:parsePL(o)});
+}
+const cooldown=10;
+let stops=0,falseStops=0,realStops=0,profitLost=0,profitSaved=0;
+const stoppedAt=new Set();
+for(let i=0;i<equityCurve.length;i++){
+const e=equityCurve[i];
+if(e.dd>=threshold&&!stoppedAt.has(i)){
+stops++;
+const window=equityCurve.slice(i,Math.min(equityCurve.length,i+50));
+const futureMaxDD=Math.max(...window.map(x=>x.dd));
+if(futureMaxDD<=threshold){
+falseStops++;
+let skippedPL=0;
+const recoverIdx=window.findIndex(x=>x.equity>=e.peak);
+if(recoverIdx>=0){for(let j=i+1;j<=i+1+recoverIdx&&j<sorted.length;j++)skippedPL+=parsePL(sorted[j-1]);}
+profitLost+=skippedPL;
+}else{
+realStops++;
+const additionalDD=futureMaxDD-threshold;
+profitSaved+=(additionalDD/100)*e.peak;
+}
+stoppedAt.add(i+cooldown);
+}
+}
+psychResult.value={stops,falseStops,realStops,profitSaved,profitLost,net:profitSaved-profitLost};
+}
+
+// Bootstrap projection
+function runBootstrap(){
+if(!analysis.value||analysis.value.episodes.length<2){return;}
+bootstrapRunning.value=true;bootstrapResult.value=null;
+const episodes=[...analysis.value.episodes];
+const months=bootstrapHorizon.value;
+// Convert horizon months to expected # of episodes
+const totalDays=(equityCurveTime(orders)-equityCurveTimeStart(orders))/(1000*60*60*24);
+const avgEpisodesPerDay=episodes.length/Math.max(1,totalDays);
+const horizonDays=months*30;
+const expectedEpisodes=Math.max(1,Math.round(avgEpisodesPerDay*horizonDays));
+setTimeout(()=>{
+try{
+const N=bootstrapSims.value;
+const maxDDs=new Float64Array(N);
+for(let i=0;i<N;i++){
+let maxDD=0;
+for(let j=0;j<expectedEpisodes;j++){
+const ep=episodes[Math.floor(Math.random()*episodes.length)];
+if(ep.depthPct>maxDD)maxDD=ep.depthPct;
+}
+maxDDs[i]=maxDD;
+}
+const sorted=[...maxDDs].sort((a,b)=>a-b);
+const p95=sorted[Math.floor(N*0.95)];
+const p99=sorted[Math.floor(N*0.99)];
+const expected=sorted.reduce((a,b)=>a+b,0)/N;
+const max=Math.max(...sorted);
+bootstrapResult.value={p95,p99,expected,max};
+}finally{bootstrapRunning.value=false;}
+},10);
+}
+function equityCurveTime(orders){
+const sorted=[...orders].filter(o=>o.OpenTime).sort((a,b)=>new Date(a.OpenTime)-new Date(b.OpenTime));
+return sorted.length?new Date(sorted[sorted.length-1].OpenTime).getTime():0;
+}
+function equityCurveTimeStart(orders){
+const sorted=[...orders].filter(o=>o.OpenTime).sort((a,b)=>new Date(a.OpenTime)-new Date(b.OpenTime));
+return sorted.length?new Date(sorted[0].OpenTime).getTime():0;
+}
+
+let loadRid=0;
+function requestAll(){
+if(!isValid(strategy.value))return;
+loadRid++;const rid=loadRid;
+loading.value=true;stats.value=null;orders.value=[];
+psychResult.value=null;bootstrapResult.value=null;
+setTimeout(()=>{
+if(rid!==loadRid)return;
+window.parent.postMessage({type:'GET_STATS',params:{resultKey:'Portfolio',direction:'0',sampleType:'127',plType:'10'}},'*');
+window.parent.postMessage({type:'GET_ORDERS',params:{resultKey:'Portfolio',direction:'0',sampleType:'127'}},'*');
+},120);
+setTimeout(()=>{if(rid===loadRid){loading.value=false;}},9000);
+}
+
+function handleMessage(e){
+const{type,data,theme}=e.data;
+if(type==='SET_THEME'){document.documentElement.setAttribute('data-theme',theme);return;}
+if(type==='SET_LANGUAGE'){if(data&&T[data])language.value=data;else if(typeof data==='string')language.value=data.startsWith('es')?'es':'en';return;}
+if(type==='STRATEGY_DATA'){strategy.value=data;if(isValid(data))requestAll();return;}
+if(type==='STATS_RESPONSE'){const st=data?.stats;if(st)stats.value=st;return;}
+if(type==='ORDERS_RESPONSE'){orders.value=data?.orders||[];loading.value=false;return;}
+}
+
+onMounted(()=>{
+const pd=window.matchMedia('(prefers-color-scheme: dark)').matches;
+document.documentElement.setAttribute('data-theme',pd?'dark':'light');
+window.addEventListener('message',handleMessage);
+});
+
+return{strategy,loading,analysis,t,freqThreshold,psychThreshold,psychResult,runPsych,bootstrapHorizon,bootstrapSims,bootstrapRunning,bootstrapResult,runBootstrap,formatMoney,histHeight,profileLabel,profileColor,profileDescription};
+}}).mount('#app');
+</script>
+</body>
+</html>

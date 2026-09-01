@@ -1,0 +1,73 @@
+{
+  "title": "指标校准器",
+  "subtitle": "根据当前策略的品种与时间周期，为 SQX Builder 生成搜索空间范围。",
+
+  "noStrategySelected": "未选择策略 — 请在 SQX 中选择策略后开始校准。",
+
+  "symbolLabel": "品种",
+  "timeframeLabel": "时间周期",
+  "dataRangeLabel": "数据范围",
+  "strategyLabel": "策略",
+
+  "indicatorsHeader": "指标",
+  "calibrateButton": "校准所选指标",
+  "calibratingLabel": "校准中…",
+  "resetButton": "重置结果",
+  "emptyResultsHint": "在左侧选择一个或多个指标，然后点击「校准」以生成范围。",
+
+  "kbHitsLabel": "来自知识库",
+  "onlineHitsLabel": "在线",
+  "manualHitsLabel": "手动",
+
+  "sourceKbLabel": "知识库",
+  "sourceOnlineLabel": "在线",
+  "sourceManualLabel": "手动",
+  "sourceTagTooltipHtml": "<strong>知识库</strong>：匹配离线知识库（精选范围）。<br><strong>在线</strong>：通过 CORS 代理从网页搜索提取 — 请自行验证。<br><strong>手动</strong>：通用默认值 — 在生产环境使用前请仔细检查。",
+
+  "minLabel": "最小",
+  "maxLabel": "最大",
+  "stepLabel": "步长",
+  "defaultLabel": "默认值",
+
+  "jsonPreviewCardTitle": "生成的 JSON",
+  "copyJsonButton": "复制",
+  "downloadJsonButton": "下载",
+  "importInstructionsHtml": "<strong>如何导入到 SQX Builder：</strong><ol style=\"margin: 5px 0 0 18px; padding: 0;\"><li>将下载的 JSON 保存在项目文件旁边。</li><li>在 <strong>SQX Builder</strong> 中打开策略。</li><li>对 <code>indicators</code> 数组中的每个指标，在画布上右键点击该指标块，选择 <strong>Search space</strong>（或 <strong>Indicator settings</strong>）。</li><li>为每个参数输入 <code>min</code>、<code>max</code>、<code>step</code> 和 <code>default</code>。</li><li>为每个指标重复此操作，然后点击 <strong>Build</strong>，以使用校准范围启动遗传搜索。</li></ol><em style=\"display:block; margin-top:8px;\">SQX 没有为指标搜索空间提供原生的 JSON 导入路径。以上流程是标准的手动操作步骤。</em>",
+
+  "rsiTooltipHtml": "<strong>RSI</strong> — 相对强弱指数。均值回归振荡器（Wilder，1978）。默认：周期 14，超买 70，超卖 30。",
+  "macdTooltipHtml": "<strong>MACD</strong> — 移动平均收敛/发散。趋势跟踪动量（Appel，1978）。默认：快线 EMA 12、慢线 EMA 26、信号线 9。",
+  "bbTooltipHtml": "<strong>布林带</strong> — 波动率通道。默认：周期 20，2 个标准差。",
+  "atrTooltipHtml": "<strong>ATR</strong> — 平均真实波幅。波动率指标，主要用于止损。Wilder 默认：周期 14。",
+  "maTooltipHtml": "<strong>移动平均线</strong> — SMA / EMA / WMA / SMMA。趋势过滤器。常见周期：20、50、100、200（视时间周期而定）。",
+  "stochTooltipHtml": "<strong>随机振荡器</strong> — 动量指标（Lane）。默认：%K 14、%D 3、减缓 3、超买 80、超卖 20。",
+  "adxTooltipHtml": "<strong>ADX</strong> — 平均趋向指数。衡量趋势强度而非方向。Wilder 默认：周期 14，趋势阈值 25。",
+  "cciTooltipHtml": "<strong>CCI</strong> — 顺势指标。均值回归/突破混合型（Lambert）。默认：周期 20，上轨 +100，下轨 -100。",
+  "willrTooltipHtml": "<strong>威廉 %R</strong> — 反向随机指标。默认：周期 14，超买 -20，超卖 -80。",
+  "obvTooltipHtml": "<strong>OBV</strong> — 能量潮指标。累积成交量趋势。<em>在 SQX 中无可调参数</em> — 为完整起见而包含。",
+  "mfiTooltipHtml": "<strong>MFI</strong> — 资金流量指标。成交量加权的 RSI。默认：周期 14，超买 80，超卖 20。",
+  "aroonTooltipHtml": "<strong>Aroon</strong> — 阿隆指标。趋势出现/衰竭指标。默认：周期 14，阈值 70。",
+
+  "noOnlineResults": "此资产类别下此指标无在线校准结果。",
+  "confidenceHigh": "高置信度",
+  "confidenceMedium": "中等置信度",
+  "confidenceLow": "低置信度",
+
+  "copySuccess": "已复制到剪贴板",
+  "copyFailed": "复制失败 — 请手动从 JSON 面板复制",
+  "downloadSuccess": "已下载",
+
+  "jsonFilenamePattern": "{symbol}_{timeframe}_calibration.json",
+
+  "paramTypeInt": "整数",
+  "paramTypeFloat": "小数",
+  "paramTypeEnum": "枚举",
+
+  "strategyInfoMissing": "策略信息不可用 — 请打开策略后重试。",
+  "noIndicatorsSelected": "请先选择至少一个指标。",
+
+  "kbDescription": "精选的离线范围（源自交易文献：Wilder、布林格、Appel 等）。",
+  "onlineDescription": "通过 CORS 代理实时搜索网页。较慢且不太可靠 — 仅作后备。",
+  "manualDescription": "通用默认值。仅在最后情况下使用；请仔细检查。",
+
+  "disclaimerHtml": "本分析仅在 StrategyQuant X 中用于信息与教育目的。它不构成任何金融、投资或交易建议。所有结果（包括回测与模拟）都基于历史数据与假设表现，可能无法反映未来的市场状况。过去的表现不代表未来结果。交易存在重大风险，在做出任何投资或交易决策之前，你应进行独立研究，并咨询持牌金融顾问。 <strong>本工具使用基于历史序列的统计数学；实际市场执行可能会有显著差异。</strong>"
+}

@@ -1,0 +1,73 @@
+{
+  "title": "Kalibrator wskaźników",
+  "subtitle": "Generuje zakresy przestrzeni wyszukiwania dla SQX Builder na podstawie symbolu i interwału aktywnej strategii.",
+
+  "noStrategySelected": "Nie wybrano strategii — wybierz strategię w SQX, aby rozpocząć kalibrację.",
+
+  "symbolLabel": "Symbol",
+  "timeframeLabel": "Interwał",
+  "dataRangeLabel": "Zakres danych",
+  "strategyLabel": "Strategia",
+
+  "indicatorsHeader": "Wskaźniki",
+  "calibrateButton": "Kalibruj zaznaczone",
+  "calibratingLabel": "Kalibrowanie…",
+  "resetButton": "Resetuj wyniki",
+  "emptyResultsHint": "Wybierz jeden lub więcej wskaźników po lewej i kliknij Kalibruj, aby wygenerować zakresy.",
+
+  "kbHitsLabel": "z KB",
+  "onlineHitsLabel": "online",
+  "manualHitsLabel": "ręczne",
+
+  "sourceKbLabel": "KB",
+  "sourceOnlineLabel": "Online",
+  "sourceManualLabel": "Ręczne",
+  "sourceTagTooltipHtml": "<strong>KB</strong>: dopasowanie do bazy wiedzy offline (kuryowane zakresy).<br><strong>Online</strong>: wyekstrahowane z wyszukiwania w sieci przez proxy CORS — zweryfikuj.<br><strong>Ręczne</strong>: ogólne wartości domyślne — dokładnie sprawdź przed użyciem produkcyjnym.",
+
+  "minLabel": "Min",
+  "maxLabel": "Maks",
+  "stepLabel": "Krok",
+  "defaultLabel": "Domyślne",
+
+  "jsonPreviewCardTitle": "Wygenerowany JSON",
+  "copyJsonButton": "Kopiuj",
+  "downloadJsonButton": "Pobierz",
+  "importInstructionsHtml": "<strong>Jak zaimportować do SQX Builder:</strong><ol style=\"margin: 5px 0 0 18px; padding: 0;\"><li>Zapisz pobrany JSON obok pliku projektu.</li><li>Otwórz strategię w <strong>SQX Builder</strong>.</li><li>Dla każdego wskaźnika w tablicy <code>indicators</code> kliknij prawym przyciskiem blok na płótnie i wybierz <strong>Search space</strong> (lub <strong>Indicator settings</strong>).</li><li>Wprowadź wartości <code>min</code>, <code>max</code>, <code>step</code> i <code>default</code> dla każdego parametru.</li><li>Powtórz dla każdego wskaźnika, a następnie kliknij <strong>Build</strong>, aby rozpocząć wyszukiwanie genetyczne ze skalibrowanymi zakresami.</li></ol><em style=\"display:block; margin-top:8px;\">SQX nie udostępnia natywnej ścieżki importu JSON dla przestrzeni wyszukiwania wskaźników. Powyższa procedura to standardowa metoda ręczna.</em>",
+
+  "rsiTooltipHtml": "<strong>RSI</strong> — Indeks Względnej Siły. Oscylator powrotu do średniej (Wilder, 1978). Domyślnie: okres 14, wykupienie 70, wyprzedanie 30.",
+  "macdTooltipHtml": "<strong>MACD</strong> — Zbieżność/Rozbieżność Średnich Kroczących. Momentum podążające za trendem (Appel, 1978). Domyślnie: szybka EMA 12, wolna EMA 26, sygnał 9.",
+  "bbTooltipHtml": "<strong>Wstęgi Bollingera</strong> — Koperta zmienności. Domyślnie: okres 20, 2 odchylenia standardowe.",
+  "atrTooltipHtml": "<strong>ATR</strong> — Średni Prawdziwy Zasięg. Miara zmienności, używana głównie do stopów. Domyślnie (Wilder): okres 14.",
+  "maTooltipHtml": "<strong>Średnia Krocząca</strong> — SMA / EMA / WMA / SMMA. Filtr trendu. Popularne okresy: 20, 50, 100, 200 w zależności od interwału.",
+  "stochTooltipHtml": "<strong>Oscylator Stochastyczny</strong> — Momentum (Lane). Domyślnie: %K 14, %D 3, spowolnienie 3, wykupienie 80, wyprzedanie 20.",
+  "adxTooltipHtml": "<strong>ADX</strong> — Średni Indeks Kierunkowy. Mierzy siłę trendu, nie kierunek. Domyślnie (Wilder): okres 14, próg trendu 25.",
+  "cciTooltipHtml": "<strong>CCI</strong> — Indeks Kanału Towarowego. Hybryda powrotu/wyłamania (Lambert). Domyślnie: okres 20, górny +100, dolny -100.",
+  "willrTooltipHtml": "<strong>Williams %R</strong> — Odwrócony Stochastic. Domyślnie: okres 14, wykupienie -20, wyprzedanie -80.",
+  "obvTooltipHtml": "<strong>OBV</strong> — On-Balance Volume. Skumulowany trend wolumenu. <em>Brak regulowanych parametrów w SQX</em> — uwzględnione dla kompletności.",
+  "mfiTooltipHtml": "<strong>MFI</strong> — Indeks Przepływu Pieniędzy. RSI ważony wolumenem. Domyślnie: okres 14, wykupienie 80, wyprzedanie 20.",
+  "aroonTooltipHtml": "<strong>Aroon</strong> — Wskaźnik powstawania/wyczerpywania trendu. Domyślnie: okres 14, próg 70.",
+
+  "noOnlineResults": "Brak dostępnej kalibracji online dla tego wskaźnika w tej klasie aktywów.",
+  "confidenceHigh": "Wysoka pewność",
+  "confidenceMedium": "Średnia pewność",
+  "confidenceLow": "Niska pewność",
+
+  "copySuccess": "Skopiowano do schowka",
+  "copyFailed": "Kopiowanie nie powiodło się — skopiuj ręcznie z panelu JSON",
+  "downloadSuccess": "Pobrano",
+
+  "jsonFilenamePattern": "{symbol}_{timeframe}_calibration.json",
+
+  "paramTypeInt": "liczba całkowita",
+  "paramTypeFloat": "dziesiętna",
+  "paramTypeEnum": "wyliczeniowy",
+
+  "strategyInfoMissing": "Informacje o strategii niedostępne — otwórz strategię i spróbuj ponownie.",
+  "noIndicatorsSelected": "Najpierw wybierz co najmniej jeden wskaźnik.",
+
+  "kbDescription": "Zakresy offline kuryowane z literatury tradingowej (Wilder, Bollinger, Appel itp.).",
+  "onlineDescription": "Wyszukiwanie w sieci na żywo przez proxy CORS. Wolniejsze i mniej niezawodne — używaj tylko jako zapasowe.",
+  "manualDescription": "Ogólne wartości domyślne. Używaj tylko w ostateczności; dokładnie sprawdź.",
+
+  "disclaimerHtml": "Niniejsza analiza jest udostępniana wyłącznie w celach informacyjnych i edukacyjnych w ramach StrategyQuant X. Nie stanowi porady finansowej, inwestycyjnej ani handlowej. Wszystkie wyniki, w tym backtesty i symulacje, oparte są na danych historycznych oraz hipotetycznych wynikach, które mogą nie odzwierciedlać przyszłych warunków rynkowych. Wyniki osiągnięte w przeszłości nie są gwarancją przyszłych rezultatów. Handel wiąże się ze znacznym ryzykiem, dlatego powinieneś przeprowadzić własne niezależne badania i skonsultować się z licencjonowanym doradcą finansowym przed podjęciem jakichkolwiek decyzji inwestycyjnych lub handlowych. <strong>Narzędzie wykorzystuje obliczenia statystyczne oparte na historycznych sekwencjach; rzeczywiste wykonanie na rynku może istotnie się różnić.</strong>"
+}

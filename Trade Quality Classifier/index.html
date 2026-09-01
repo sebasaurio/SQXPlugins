@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<title>Trade Quality Classifier</title>
+<script src="vue.global.prod.js"></script>
+<style>
+:root{--bg-body:#fff;--bg-surface:#f8f8f8;--bg-surface-2:#f0f0f0;--text-main:#333;--text-muted:#777;--border-color:#ddd;--primary:#337ab7;--primary-hover:#286090;--success:#5cb85c;--warning:#f0ad4e;--danger:#d9534f;--info:#5bc0de}
+[data-theme="dark"]{--bg-body:#1e1e1e;--bg-surface:#2d2d2d;--bg-surface-2:#383838;--text-main:#e0e0e0;--text-muted:#aaa;--border-color:#444;--primary:#4090d0;--primary-hover:#5aa5d0;--success:#5cb85c;--warning:#f0ad4e;--danger:#d9534f;--info:#5bc0de}
+*,*::before,*::after{box-sizing:border-box}
+body{margin:0;padding:20px;background:var(--bg-body);color:var(--text-main);font-family:"Open Sans",Helvetica,Arial,sans-serif;font-size:14px;height:100vh;overflow:hidden;display:flex;flex-direction:column}
+#app{display:flex;flex-direction:column;height:100%}
+.header{flex-shrink:0;padding-bottom:10px;border-bottom:1px solid var(--border-color);margin-bottom:14px}
+.header h2{margin:0;font-size:16px;font-weight:600}
+.strategy-name{color:var(--text-muted);font-weight:400;font-size:13px;margin-left:8px}
+.main-content{flex:1;overflow-y:auto;padding-right:8px}
+.empty-state{display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;color:var(--text-muted)}
+.empty-state-icon{font-size:48px;margin-bottom:12px;opacity:.5}
+.controls{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:14px;padding:10px 12px;background:var(--bg-surface-2);border-radius:6px}
+.controls label{font-size:12px;font-weight:600}
+.controls select,.controls input{background:var(--bg-body);color:var(--text-main);border:1px solid var(--border-color);border-radius:4px;padding:4px 8px;font-size:12px;font-family:inherit}
+.kpi-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:14px}
+.kpi{background:var(--bg-surface);border:1px solid var(--border-color);border-radius:6px;padding:12px 14px;text-align:center}
+.kpi-label{font-size:11px;color:var(--text-muted);margin-bottom:4px;text-transform:uppercase;letter-spacing:.5px;font-weight:600}
+.kpi-value{font-size:22px;font-weight:700;line-height:1}
+.kpi-sub{font-size:11px;color:var(--text-muted);margin-top:4px}
+.section{background:var(--bg-surface);border:1px solid var(--border-color);border-radius:6px;padding:14px 16px;margin-bottom:14px}
+.section-title{margin:0 0 12px;font-size:13px;font-weight:600;color:var(--text-main);text-transform:uppercase;letter-spacing:.5px}
+.section-title.danger{color:var(--danger)}
+.section-title.success{color:var(--success)}
+.section-title.warn{color:var(--warning)}
+.metric-name{cursor:help;border-bottom:1px dotted var(--text-muted);position:relative}
+.metric-name:hover::after{content:attr(data-tip);position:absolute;left:0;top:100%;margin-top:6px;white-space:pre-line;background:var(--bg-surface-2);color:var(--text-main);border:1px solid var(--border-color);padding:12px 16px;border-radius:6px;font-size:12px;line-height:1.6;width:max-content;max-width:500px;min-width:240px;z-index:100;box-shadow:0 4px 12px rgba(0,0,0,.25);pointer-events:none;font-weight:400;text-transform:none;letter-spacing:0}
+.value-good{color:var(--success);font-weight:600}
+.value-mid{color:var(--warning);font-weight:600}
+.value-bad{color:var(--danger);font-weight:600}
+.verdict-badge{display:inline-block;padding:2px 8px;border-radius:4px;font-size:11px;font-weight:600}
+.verdict-good{background:rgba(92,184,92,.15);color:var(--success)}
+.verdict-warn{background:rgba(240,173,78,.15);color:var(--warning)}
+.verdict-bad{background:rgba(217,83,79,.15);color:var(--danger)}
+.detail-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.kv-table{width:100%;border-collapse:collapse}
+.kv-table td{padding:6px 0;font-size:13px;border-bottom:1px solid var(--border-color)}
+.kv-table tr:last-child td{border-bottom:none}
+.kv-table td:first-child{color:var(--text-muted)}
+.kv-table td:last-child{text-align:right;font-family:"JetBrains Mono",monospace;font-size:12px}
+.trades-table{width:100%;border-collapse:collapse;font-size:11px}
+.trades-table th,.trades-table td{padding:4px 8px;text-align:right;border-bottom:1px solid var(--border-color)}
+.trades-table th{font-weight:600;color:var(--text-muted);font-size:10px;text-transform:uppercase;background:var(--bg-surface-2)}
+.trades-table th:first-child,.trades-table td:first-child{text-align:left}
+.trades-table tr.outlier td{background:rgba(91,192,222,.08);font-weight:600}
+.trades-table tr:hover td{background:var(--bg-surface-2)}
+.hist{display:flex;align-items:flex-end;gap:2px;height:120px;padding:8px 4px}
+.hist-col{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;min-width:0;max-width:30px}
+.hist-bar{width:100%;border-radius:3px 3px 0 0;min-height:1px;transition:height .2s}
+.hist-bar.win{background:var(--success)}
+.hist-bar.loss{background:var(--danger)}
+.hist-value{font-size:9px;font-weight:600;color:var(--text-main);white-space:nowrap}
+.hist-label{font-size:9px;color:var(--text-muted);white-space:nowrap;text-align:center}
+.warn-box{background:rgba(240,173,78,.1);border-left:3px solid var(--warning);padding:10px 14px;border-radius:4px;font-size:12px;margin-top:10px}
+.warn-box strong{color:var(--warning)}
+.info-box{background:rgba(91,192,222,.1);border-left:3px solid var(--info);padding:10px 14px;border-radius:4px;font-size:12px;margin-top:10px}
+.info-box strong{color:var(--info)}
+.alert-box{background:rgba(217,83,79,.1);border-left:3px solid var(--danger);padding:10px 14px;border-radius:4px;font-size:12px;margin-top:10px}
+.alert-box strong{color:var(--danger)}
+.disabled-box{background:var(--bg-surface-2);border-left:3px solid var(--text-muted);padding:10px 14px;border-radius:4px;font-size:12px;margin-top:10px;color:var(--text-muted)}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:11px;color:var(--text-muted);margin-top:8px}
+.legend-item{display:flex;align-items:center;gap:5px}
+.legend-swatch{display:inline-block;width:12px;height:12px;border-radius:2px}
+.loading{text-align:center;padding:40px;color:var(--text-muted)}
+.spinner{display:inline-block;width:24px;height:24px;border:3px solid var(--border-color);border-top-color:var(--primary);border-radius:50%;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.disclaimer{margin-top:20px;padding-top:15px;border-top:1px solid var(--border-color);font-size:11px;color:var(--text-muted);line-height:1.5;text-align:justify;flex-shrink:0}
+.main-content::-webkit-scrollbar{width:8px}
+.main-content::-webkit-scrollbar-track{background:transparent}
+.main-content::-webkit-scrollbar-thumb{background:var(--border-color);border-radius:4px}
+.main-content::-webkit-scrollbar-thumb:hover{background:var(--text-muted)}
+</style>
+</head>
+<body>
+<div id="app">
+<!-- Plugin Info Banner -->
+<div class="section" style="margin-bottom:14px;padding:12px 16px;background:linear-gradient(135deg,var(--primary),var(--primary-hover));color:white;border-radius:6px;border:none;box-shadow:0 2px 8px rgba(51,122,183,0.3);">
+  <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
+    <span style="font-size:24px;">🎯</span>
+    <div style="flex:1;min-width:200px;">
+      <h3 style="margin:0 0 6px 0;font-size:15px;font-weight:600;">Trade Quality Classifier</h3>
+      <p style="margin:0;font-size:12px;opacity:0.95;line-height:1.5;">
+        <strong>Clasifica cada trade por calidad</strong> y detecta si la rentabilidad depende de pocos trades excepcionales. 
+        4 KPIs: concentración top 5, # outlier wins (P95+), trades/semana. 3 alertas automáticas: alta concentración, cluster de outliers, distribución no normal. 
+        Comparativa métricas originales vs sin outliers (top 10%), análisis estadístico (skewness, kurtosis, median vs mean), top 15 trades, stats Long vs Short.
+      </p>
+    </div>
+    <span style="font-size:11px;opacity:0.8;padding:4px 10px;background:rgba(255,255,255,0.2);border-radius:12px;">Requiere GET_ORDERS</span>
+  </div>
+</div>
+
+<div class="header">
+<h2>🎯 Trade Quality Classifier <span class="strategy-name" v-if="strategy?.strategyName">— {{ strategy.strategyName }}</span></h2>
+</div>
+<div class="main-content">
+<div v-if="!strategy?.projectName" class="empty-state"><div class="empty-state-icon">🎯</div><p>{{ t('selectStrategy') }}</p></div>
+<div v-else-if="loading" class="loading"><div class="spinner"></div><p style="margin-top:10px">{{ t('loading') }}</p></div>
+<div v-else-if="!analysis" class="empty-state"><div class="empty-state-icon">📊</div><p>{{ t('noData') }}</p></div>
+<template v-else>
+
+<!-- KPIs -->
+<div class="kpi-grid">
+<div class="kpi"><div class="kpi-label">{{ t('kpiTotal') }}</div><div class="kpi-value">{{ analysis.totalTrades }}</div><div class="kpi-sub">{{ t('kpiTrades') }}</div></div>
+<div class="kpi"><div class="kpi-label">{{ t('kpiConcentration') }}</div><div class="kpi-value" :class="analysis.top5Pct>50?'value-bad':analysis.top5Pct>30?'value-mid':'value-good'">{{ analysis.top5Pct.toFixed(0) }}%</div><div class="kpi-sub">{{ t('kpiFromTop5') }}</div></div>
+<div class="kpi"><div class="kpi-label">{{ t('kpiOutliers') }}</div><div class="kpi-value">{{ analysis.outlierCount }}</div><div class="kpi-sub">{{ t('kpiP95Plus') }}</div></div>
+<div class="kpi"><div class="kpi-label">{{ t('kpiTradesPerWeek') }}</div><div class="kpi-value">{{ analysis.tradesPerWeek.toFixed(1) }}</div><div class="kpi-sub">{{ t('kpiAvg') }}</div></div>
+</div>
+
+<!-- Concentration warning -->
+<div v-if="analysis.concentrationWarning" class="alert-box">
+<strong>🚨 {{ t('concentrationWarn') }}:</strong> {{ analysis.concentrationText }}
+</div>
+<div v-if="analysis.outlierWarning" class="warn-box">
+<strong>⚠️ {{ t('outlierWarn') }}:</strong> {{ analysis.outlierText }}
+</div>
+<div v-if="analysis.distributionWarning" class="warn-box">
+<strong>⚠️ {{ t('distributionWarn') }}:</strong> {{ analysis.distributionText }}
+</div>
+
+<!-- Original vs without outliers -->
+<div class="detail-grid">
+<div class="section">
+<h4 class="section-title">{{ t('originalMetrics') }}</h4>
+<table class="kv-table">
+<tr><td>{{ t('m_netprofit') }}</td><td :class="analysis.orig.netProfit>=0?'value-good':'value-bad'" style="font-weight:600">{{ formatMoney(analysis.orig.netProfit) }}</td></tr>
+<tr><td>{{ t('m_pf') }}</td><td :class="analysis.orig.pf>=1.5?'value-good':analysis.orig.pf>=1?'value-mid':'value-bad'" style="font-weight:600">{{ analysis.orig.pf.toFixed(2) }}</td></tr>
+<tr><td>{{ t('m_winrate') }}</td><td>{{ (analysis.orig.winRate*100).toFixed(1) }}%</td></tr>
+<tr><td>{{ t('m_avgwin') }}</td><td class="value-good">{{ formatMoney(analysis.orig.avgWin) }}</td></tr>
+<tr><td>{{ t('m_avgloss') }}</td><td class="value-bad">{{ formatMoney(analysis.orig.avgLoss) }}</td></tr>
+<tr><td>{{ t('m_count') }}</td><td>{{ analysis.totalTrades }}</td></tr>
+</table>
+</div>
+<div class="section">
+<h4 class="section-title">{{ t('withoutOutliers') }} <span class="metric-name" :data-tip="t('withoutOutliersTip')" style="font-size:13px;color:var(--info);border:none;margin-left:4px">ⓘ</span></h4>
+<table class="kv-table">
+<tr><td>{{ t('m_netprofit') }}</td><td :class="analysis.noOutliers.netProfit>=0?'value-good':'value-bad'" style="font-weight:600">{{ formatMoney(analysis.noOutliers.netProfit) }}</td></tr>
+<tr><td>{{ t('m_pf') }}</td><td :class="analysis.noOutliers.pf>=1.5?'value-good':analysis.noOutliers.pf>=1?'value-mid':'value-bad'" style="font-weight:600">{{ analysis.noOutliers.pf.toFixed(2) }}</td></tr>
+<tr><td>{{ t('m_winrate') }}</td><td>{{ (analysis.noOutliers.winRate*100).toFixed(1) }}%</td></tr>
+<tr><td>{{ t('m_avgwin') }}</td><td class="value-good">{{ formatMoney(analysis.noOutliers.avgWin) }}</td></tr>
+<tr><td>{{ t('m_avgloss') }}</td><td class="value-bad">{{ formatMoney(analysis.noOutliers.avgLoss) }}</td></tr>
+<tr><td>{{ t('m_count') }}</td><td>{{ analysis.noOutliers.count }}</td></tr>
+</table>
+<div :class="analysis.noOutliers.netProfit>0?'info-box':'alert-box'" style="margin-top:10px">
+<strong>{{ analysis.noOutliers.netProfit>0?'✓':'🚨' }}</strong>
+{{ t('withoutOutliersVerdict').replace('{pct}', ((analysis.noOutliers.netProfit/analysis.orig.netProfit)*100).toFixed(0)) }}
+</div>
+</div>
+</div>
+
+<!-- Distribution analysis -->
+<div class="section">
+<h4 class="section-title">{{ t('distTitle') }} <span class="metric-name" :data-tip="t('distTip')" style="font-size:13px;color:var(--info);border:none;margin-left:4px">ⓘ</span></h4>
+<div class="detail-grid">
+<div>
+<table class="kv-table">
+<tr><td><span class="metric-name" :data-tip="t('skewTip')">{{ t('skewness') }}</span></td><td :class="Math.abs(analysis.skewness)>1.5?'value-bad':Math.abs(analysis.skewness)>0.5?'value-mid':'value-good'" style="font-weight:600">{{ analysis.skewness.toFixed(2) }}</td></tr>
+<tr><td><span class="metric-name" :data-tip="t('kurtTip')">{{ t('kurtosis') }}</span></td><td :class="analysis.kurtosis>3?'value-bad':'value-good'" style="font-weight:600">{{ analysis.kurtosis.toFixed(2) }}</td></tr>
+<tr><td>{{ t('medianTrade') }}</td><td>{{ formatMoney(analysis.medianTrade) }}</td></tr>
+<tr><td>{{ t('meanTrade') }}</td><td>{{ formatMoney(analysis.meanTrade) }}</td></tr>
+</table>
+</div>
+<div>
+<h4 class="section-title" style="font-size:11px;margin-bottom:6px">{{ t('pnlHistogram') }}</h4>
+<div class="hist">
+<div class="hist-col" v-for="(b,idx) in analysis.hist" :key="'h'+idx">
+<span class="hist-value">{{ b.count }}</span>
+<div class="hist-bar" :class="b.cls" :style="{height:histHeight(b.count, analysis.maxHistCount)+'px'}"></div>
+<span class="hist-label">{{ b.label }}</span>
+</div>
+</div>
+</div>
+</div>
+</div>
+
+<!-- Top trades table -->
+<div class="section">
+<h4 class="section-title">{{ t('topTradesTitle') }} <span class="metric-name" :data-tip="t('topTradesTip')" style="font-size:13px;color:var(--info);border:none;margin-left:4px">ⓘ</span></h4>
+<div style="max-height:280px;overflow-y:auto">
+<table class="trades-table">
+<thead><tr>
+<th>#</th>
+<th>{{ t('date') }}</th>
+<th>{{ t('dir') }}</th>
+<th>{{ t('pnl') }}</th>
+<th>{{ t('pctOfTotal') }}</th>
+</tr></thead>
+<tbody>
+<tr v-for="(t,idx) in analysis.topTrades" :key="'t'+idx" :class="t.isOutlier?'outlier':''">
+<td>{{ idx+1 }}</td>
+<td>{{ t.date }}</td>
+<td>{{ t.dir }}</td>
+<td :class="t.pnl>=0?'value-good':'value-bad'">{{ formatMoney(t.pnl) }}</td>
+<td>{{ t.pct.toFixed(1) }}%</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+
+<!-- Direction split -->
+<div class="detail-grid">
+<div class="section">
+<h4 class="section-title">{{ t('longStats') }}</h4>
+<table class="kv-table">
+<tr><td>{{ t('m_count') }}</td><td>{{ analysis.longStats.count }}</td></tr>
+<tr><td>{{ t('m_pf') }}</td><td :class="analysis.longStats.pf>=1.5?'value-good':analysis.longStats.pf>=1?'value-mid':'value-bad'">{{ analysis.longStats.pf.toFixed(2) }}</td></tr>
+<tr><td>{{ t('m_netprofit') }}</td><td :class="analysis.longStats.netProfit>=0?'value-good':'value-bad'">{{ formatMoney(analysis.longStats.netProfit) }}</td></tr>
+<tr><td>{{ t('avgDuration') }}</td><td>{{ formatDuration(analysis.longStats.avgDuration) }}</td></tr>
+<tr><td>{{ t('m_winrate') }}</td><td>{{ (analysis.longStats.winRate*100).toFixed(1) }}%</td></tr>
+</table>
+</div>
+<div class="section">
+<h4 class="section-title">{{ t('shortStats') }}</h4>
+<table class="kv-table">
+<tr><td>{{ t('m_count') }}</td><td>{{ analysis.shortStats.count }}</td></tr>
+<tr><td>{{ t('m_pf') }}</td><td :class="analysis.shortStats.pf>=1.5?'value-good':analysis.shortStats.pf>=1?'value-mid':'value-bad'">{{ analysis.shortStats.pf.toFixed(2) }}</td></tr>
+<tr><td>{{ t('m_netprofit') }}</td><td :class="analysis.shortStats.netProfit>=0?'value-good':'value-bad'">{{ formatMoney(analysis.shortStats.netProfit) }}</td></tr>
+<tr><td>{{ t('avgDuration') }}</td><td>{{ formatDuration(analysis.shortStats.avgDuration) }}</td></tr>
+<tr><td>{{ t('m_winrate') }}</td><td>{{ (analysis.shortStats.winRate*100).toFixed(1) }}%</td></tr>
+</table>
+</div>
+</div>
+
+<!-- Disabled dimensions -->
+<div class="section">
+<h4 class="section-title">{{ t('disabledTitle') }}</h4>
+<div class="disabled-box">
+<strong>ℹ️ {{ t('disabledNote') }}</strong>
+<ul style="margin:6px 0 0 18px;line-height:1.7">
+<li>{{ t('disabled1') }}</li>
+<li>{{ t('disabled2') }}</li>
+<li>{{ t('disabled3') }}</li>
+</ul>
+</div>
+</div>
+
+</template>
+<div class="disclaimer" v-html="t('disclaimerHtml')"></div>
+</div>
+</div>
+<script>
+const{createApp,ref,computed,onMounted}=Vue;
+createApp({setup(){
+const strategy=ref(null),loading=ref(false),language=ref('en');
+const stats=ref(null),orders=ref([]);
+
+const T={
+en:{
+selectStrategy:'Select a strategy from the databank to classify trade quality.',
+loading:'Loading strategy data...',
+noData:'Not enough trades to classify quality.',
+kpiTotal:'Total',
+kpiTrades:'trades',
+kpiConcentration:'Top 5 concentration',
+kpiFromTop5:'% of PnL from top 5',
+kpiOutliers:'Outlier wins',
+kpiP95Plus:'PnL ≥ 95th pct',
+kpiTradesPerWeek:'Trades/week',
+kpiAvg:'average',
+concentrationWarn:'High concentration in few trades',
+concentrationText:'Top 5 trades account for a disproportionate share of total PnL. This suggests the strategy depends on rare big wins — repeatable?',
+outlierWarn:'Outlier win cluster',
+outlierText:'Multiple trades in the 95th+ percentile cluster together. These likely represent favorable market regimes that may not repeat.',
+distributionWarn:'Distribution is non-normal',
+distributionText:'Heavy-tailed distribution (high kurtosis) means a few outliers dominate. The median trade is the more reliable metric than the mean.',
+originalMetrics:'Original metrics',
+withoutOutliers:'Without outliers (top 10%)',
+withoutOutliersTip:'Metrics recalculated excluding the top 10% winning trades. If PnL collapses without these trades, the strategy depends on rare big wins.',
+withoutOutliersVerdict:'Without the top 10% winners, the strategy retains {pct}% of its original PnL. If this number is < 50%, the strategy is heavily dependent on outlier wins.',
+m_netprofit:'Net Profit',
+m_pf:'Profit Factor',
+m_winrate:'Win Rate',
+m_avgwin:'Avg Win',
+m_avgloss:'Avg Loss',
+m_count:'Count',
+distTitle:'Distribution analysis',
+distTip:'Statistical shape of the per-trade PnL distribution. Skewness: how asymmetric (>0 = right-tailed, fat winners). Kurtosis: how heavy-tailed (>3 = fat tails, more outliers than normal).',
+skewness:'Skewness',
+skewTip:'Positive = right-tailed (fat winners dominate). Negative = left-tailed (fat losers). 0 = symmetric. |skew|>1.5 is highly asymmetric.',
+kurtosis:'Kurtosis (excess)',
+kurtTip:'>0 means fat tails (more outliers than normal distribution). High kurtosis = a few trades dominate the total PnL.',
+medianTrade:'Median trade',
+meanTrade:'Mean trade',
+pnlHistogram:'PnL histogram',
+topTradesTitle:'Top 15 trades',
+topTradesTip:'The 15 most profitable trades of the strategy. Highlighted rows are outliers (PnL ≥ 95th percentile).',
+date:'Date',
+dir:'Dir',
+pnl:'PnL',
+pctOfTotal:'% of total',
+longStats:'Long trades',
+shortStats:'Short trades',
+avgDuration:'Avg duration',
+disabledTitle:'Dimensions not implemented',
+disabledNote:'These dimensions require OHLC data of the symbol, which is not exposed by the PostMessage API. To unlock them, import symbol OHLC data externally.',
+disabled1:'Direction vs dominant trend (EMA 50/200) — needs price history',
+disabled2:'Entry quality vs MAE of the day — needs intraday price action',
+disabled3:'Volatility at entry (ATR percentile) — needs price history',
+disclaimerHtml:'<strong>This analysis is provided strictly for informational and educational purposes within StrategyQuant X.</strong> It does not constitute financial, investment, or trading advice. All results, including backtests and simulations, are based on historical data and hypothetical performance, which may not reflect future market conditions. Past performance is not indicative of future results. Trading involves substantial risk, and you should perform your own independent research and consult with a qualified financial advisor before making any investment decisions. <strong>This tool uses statistical mathematics based on historical sequences; actual market execution may vary significantly.</strong>'
+},
+es:{
+selectStrategy:'Selecciona una estrategia del databank para clasificar la calidad de los trades.',
+loading:'Cargando datos de la estrategia...',
+noData:'No hay suficientes trades para clasificar la calidad.',
+kpiTotal:'Total',
+kpiTrades:'trades',
+kpiConcentration:'Concentración top 5',
+kpiFromTop5:'% del PnL del top 5',
+kpiOutliers:'Wins outlier',
+kpiP95Plus:'PnL ≥ percentil 95',
+kpiTradesPerWeek:'Trades/semana',
+kpiAvg:'promedio',
+concentrationWarn:'Alta concentración en pocos trades',
+concentrationText:'Los 5 mejores trades aportan una proporción desproporcionada del PnL total. Esto sugiere que la estrategia depende de grandes wins poco frecuentes — ¿repetibles?',
+outlierWarn:'Cluster de wins outlier',
+outlierText:'Múltiples trades en el percentil 95+ se agrupan. Probablemente representan regímenes de mercado favorables que podrían no repetirse.',
+distributionWarn:'Distribución no normal',
+distributionText:'Distribución de colas pesadas (kurtosis alta) significa que unos pocos outliers dominan. La mediana del trade es una métrica más fiable que la media.',
+originalMetrics:'Métricas originales',
+withoutOutliers:'Sin outliers (top 10%)',
+withoutOutliersTip:'Métricas recalculadas excluyendo el top 10% de trades ganadores. Si el PnL colapsa sin estos trades, la estrategia depende de grandes wins infrecuentes.',
+withoutOutliersVerdict:'Sin el top 10% ganador, la estrategia retiene {pct}% de su PnL original. Si este número es < 50%, la estrategia depende mucho de wins outlier.',
+m_netprofit:'Net Profit',
+m_pf:'Profit Factor',
+m_winrate:'Win Rate',
+m_avgwin:'Win promedio',
+m_avgloss:'Loss promedio',
+m_count:'Cantidad',
+distTitle:'Análisis de distribución',
+distTip:'Forma estadística de la distribución PnL por trade. Skewness: asimetría (>0 = cola derecha, winners gordos). Kurtosis: peso de colas (>3 = colas pesadas, más outliers que la normal).',
+skewness:'Skewness',
+skewTip:'Positivo = cola derecha (winners gordos dominan). Negativo = cola izquierda (losers gordos). 0 = simétrico. |skew|>1.5 es muy asimétrico.',
+kurtosis:'Kurtosis (exceso)',
+kurtTip:'>0 = colas pesadas (más outliers que distribución normal). Kurtosis alta = unos pocos trades dominan el PnL total.',
+medianTrade:'Trade mediano',
+meanTrade:'Trade medio',
+pnlHistogram:'Histograma de PnL',
+topTradesTitle:'Top 15 trades',
+topTradesTip:'Los 15 trades más rentables de la estrategia. Filas destacadas son outliers (PnL ≥ percentil 95).',
+date:'Fecha',
+dir:'Dir',
+pnl:'PnL',
+pctOfTotal:'% del total',
+longStats:'Trades largos',
+shortStats:'Trades cortos',
+avgDuration:'Duración prom.',
+disabledTitle:'Dimensiones no implementadas',
+disabledNote:'Estas dimensiones requieren datos OHLC del símbolo, que no están expuestos por la API PostMessage. Para desbloquearlas, importa datos OHLC externamente.',
+disabled1:'Dirección vs tendencia dominante (EMA 50/200) — necesita histórico de precios',
+disabled2:'Calidad de entrada vs MAE del día — necesita acción de precio intradía',
+disabled3:'Volatilidad en la entrada (percentil ATR) — necesita histórico de precios',
+disclaimerHtml:'<strong>Este análisis se proporciona estrictamente con fines informativos y educativos dentro de StrategyQuant X.</strong> No constituye asesoramiento financiero, de inversión o de trading. Todos los resultados, incluidos backtests y simulaciones, se basan en datos históricos y rendimiento hipotético, que pueden no reflejar las condiciones futuras del mercado. El rendimiento pasado no es indicativo de resultados futuros. El trading implica un riesgo sustancial, y debes realizar tu propia investigación independiente y consultar a un asesor financiero autorizado antes de tomar decisiones de inversión o trading. <strong>Esta herramienta utiliza matemática estadística basada en secuencias históricas; la ejecución real del mercado puede variar significativamente.</strong>'
+}
+};
+function t(k){return T[language.value]?.[k]||T.en[k]||k;}
+function isValid(d){return d?.projectName?.trim()&&d?.databankName?.trim()&&d?.strategyName?.trim();}
+function parsePL(o){return parseFloat(o.ProfitLoss||o['Profit/Loss'])||0;}
+function formatMoney(v){if(v==null||!isFinite(v))return'—';const sign=v<0?'-':'';const abs=Math.abs(v);if(abs>=1000)return sign+abs.toLocaleString(undefined,{maximumFractionDigits:0});return sign+abs.toFixed(2);}
+function formatDuration(sec){if(!sec||!isFinite(sec))return'—';const h=Math.floor(sec/3600),m=Math.floor((sec%3600)/60);if(h>24)return Math.floor(h/24)+'d';if(h>0)return h+'h '+m+'m';return m+'m';}
+function histHeight(count,max){if(!max||max<=0)return 2;return Math.max(2,(count/max)*110);}
+function median(arr){if(!arr.length)return 0;const s=[...arr].sort((a,b)=>a-b),n=s.length;return n%2===0?(s[n/2-1]+s[n/2])/2:s[Math.floor(n/2)];}
+function formatDate(s){if(s==null)return'';if(typeof s==='string'){const m=s.match(/(\d{4})[.\-/](\d{2})[.\-/](\d{2})/);if(m)return m[1]+'-'+m[2]+'-'+m[3];return s;}const d=new Date(s);if(!isFinite(d.getTime()))return String(s);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
+
+const analysis=computed(()=>{
+if(!orders.value?.length)return null;
+const valid=orders.value.filter(o=>o.OpenTime||o.CloseTime);
+if(valid.length<10)return null;
+const pnls=valid.map(parsePL);
+const totalTrades=valid.length;
+const sortedPnls=[...pnls].sort((a,b)=>a-b);
+const p95Index=Math.floor(totalTrades*0.95);
+const p95Threshold=sortedPnls[p95Index];
+const sortedDesc=[...valid].map((o,i)=>({...o,pnl:pnls[i]})).sort((a,b)=>b.pnl-a.pnl);
+const top5=sortedDesc.slice(0,5);
+const top5Pnl=top5.reduce((a,b)=>a+b.pnl,0);
+const netProfit=pnls.reduce((a,b)=>a+b,0);
+const top5Pct=netProfit!==0?(top5Pnl/Math.abs(netProfit))*100:0;
+const outlierCount=pnls.filter(p=>p>=p95Threshold).length;
+// Original metrics
+const wins=pnls.filter(p=>p>0);
+const losses=pnls.filter(p=>p<0);
+const grossP=wins.reduce((a,b)=>a+b,0);
+const grossL=Math.abs(losses.reduce((a,b)=>a+b,0));
+const orig={netProfit,pf:grossL>0?grossP/grossL:(grossP>0?999:0),winRate:wins.length/totalTrades,avgWin:wins.length?grossP/wins.length:0,avgLoss:losses.length?grossL/losses.length:0,count:totalTrades};
+// Without top 10% winners
+const cutoff=Math.max(1,Math.floor(wins.length*0.1));
+const topWinners=sortedDesc.filter(o=>o.pnl>0).slice(0,cutoff);
+const noTopPnls=pnls.filter((_,i)=>!topWinners.some(t=>t===valid[i]));
+const noWins=noTopPnls.filter(p=>p>0);
+const noLosses=noTopPnls.filter(p=>p<0);
+const noGrossP=noWins.reduce((a,b)=>a+b,0);
+const noGrossL=Math.abs(noLosses.reduce((a,b)=>a+b,0));
+const noOutliers={netProfit:noTopPnls.reduce((a,b)=>a+b,0),pf:noGrossL>0?noGrossP/noGrossL:(noGrossP>0?999:0),winRate:noTopPnls.length?noWins.length/noTopPnls.length:0,avgWin:noWins.length?noGrossP/noWins.length:0,avgLoss:noLosses.length?noGrossL/noLosses.length:0,count:noTopPnls.length};
+// Distribution stats
+const mean=netProfit/totalTrades;
+const variance=pnls.reduce((a,b)=>a+(b-mean)**2,0)/totalTrades;
+const std=Math.sqrt(variance);
+const skewness=std>0?pnls.reduce((a,b)=>a+Math.pow((b-mean)/std,3),0)/totalTrades:0;
+const kurtosis=std>0?pnls.reduce((a,b)=>a+Math.pow((b-mean)/std,4),0)/totalTrades-3:0;
+const medianTrade=median(pnls);
+const meanTrade=mean;
+// Histogram
+const minPnl=Math.min(...pnls);
+const maxPnl=Math.max(...pnls);
+const range=maxPnl-minPnl||1;
+const nBins=20;
+const histBins=Array(nBins).fill(0).map((_,i)=>({
+min:minPnl+i*range/nBins,
+max:minPnl+(i+1)*range/nBins,
+count:0,cls:'',label:''
+}));
+for(const p of pnls){const idx=Math.min(nBins-1,Math.floor((p-minPnl)/range*nBins));histBins[idx].count++;}
+for(const b of histBins){
+const mid=(b.min+b.max)/2;
+b.cls=mid>=0?'win':'loss';
+b.label=Math.abs(mid)>=100?(mid/1000).toFixed(1)+'k':mid.toFixed(0);
+}
+const maxHistCount=Math.max(1,...histBins.map(b=>b.count));
+// Top trades
+const topTrades=sortedDesc.slice(0,15).map(t=>({
+date:formatDate(t.OpenTime),
+dir:t.Type===1||t.Type===3||t.Type===5||t.Type===7?'Long':t.Type===2||t.Type===4||t.Type===6||t.Type===8?'Short':'Other',
+pnl:t.pnl,
+pct:netProfit!==0?(t.pnl/Math.abs(netProfit))*100:0,
+isOutlier:t.pnl>=p95Threshold
+}));
+// Direction split
+const longTrades=valid.filter(o=>{const t=parseInt(o.Type);return t===1||t===3||t===5||t===7||t===100||t===101||t===102||t===103;});
+const shortTrades=valid.filter(o=>{const t=parseInt(o.Type);return t===2||t===4||t===6||t===8;});
+function computeGroup(arr){
+const pls=arr.map(parsePL);
+const n=pls.length;
+const w=pls.filter(p=>p>0);
+const l=pls.filter(p=>p<0);
+const gp=w.reduce((a,b)=>a+b,0);
+const gl=Math.abs(l.reduce((a,b)=>a+b,0));
+return{count:n,netProfit:pls.reduce((a,b)=>a+b,0),pf:gl>0?gp/gl:(gp>0?999:0),winRate:n?w.length/n:0,avgDuration:n?arr.reduce((a,o)=>a+(parseFloat(o.TimeInTrade)||0),0)/n:0};
+}
+const longStats=computeGroup(longTrades);
+const shortStats=computeGroup(shortTrades);
+// Trades per week
+const sortedDates=valid.filter(o=>o.OpenTime).map(o=>new Date(o.OpenTime).getTime()).sort((a,b)=>a-b);
+const totalSpan=sortedDates.length>1?(sortedDates[sortedDates.length-1]-sortedDates[0])/(1000*60*60*24*7):1;
+const tradesPerWeek=totalTrades/Math.max(1,totalSpan);
+// Warnings
+const concentrationWarning=top5Pct>50;
+const concentrationText=top5Pct>80?'Top 5 trades account for '+top5Pct.toFixed(0)+'% of total PnL. The strategy is highly dependent on rare big wins.':
+top5Pct>50?'Top 5 trades account for '+top5Pct.toFixed(0)+'% of total PnL. Investigate whether these are repeatable or one-off.':
+'';
+const outlierWarning=outlierCount>=3&&top5Pct>40;
+const outlierText=outlierCount+' trades ≥ 95th percentile cluster together. May indicate dependence on specific market regimes.';
+const distributionWarning=kurtosis>3||Math.abs(skewness)>1.5;
+const distributionText='Skewness: '+skewness.toFixed(2)+', Kurtosis: '+kurtosis.toFixed(2)+'. '+(Math.abs(skewness)>1.5?'Heavy asymmetry — one side dominates.':'')+(kurtosis>3?' Fat-tailed distribution — outliers significantly affect mean.':'');
+return{totalTrades,top5Pct,outlierCount,tradesPerWeek,orig,noOutliers,skewness,kurtosis,medianTrade,meanTrade,hist:histBins,maxHistCount,topTrades,longStats,shortStats,concentrationWarning,concentrationText,outlierWarning,outlierText,distributionWarning,distributionText};
+});
+
+let loadRid=0;
+function requestAll(){
+if(!isValid(strategy.value))return;
+loadRid++;const rid=loadRid;
+loading.value=true;stats.value=null;orders.value=[];
+setTimeout(()=>{
+if(rid!==loadRid)return;
+window.parent.postMessage({type:'GET_STATS',params:{resultKey:'Portfolio',direction:'0',sampleType:'127',plType:'10'}},'*');
+window.parent.postMessage({type:'GET_ORDERS',params:{resultKey:'Portfolio',direction:'0',sampleType:'127'}},'*');
+},120);
+setTimeout(()=>{if(rid===loadRid){loading.value=false;}},9000);
+}
+
+function handleMessage(e){
+const{type,data,theme}=e.data;
+if(type==='SET_THEME'){document.documentElement.setAttribute('data-theme',theme);return;}
+if(type==='SET_LANGUAGE'){if(data&&T[data])language.value=data;else if(typeof data==='string')language.value=data.startsWith('es')?'es':'en';return;}
+if(type==='STRATEGY_DATA'){strategy.value=data;if(isValid(data))requestAll();return;}
+if(type==='STATS_RESPONSE'){const st=data?.stats;if(st)stats.value=st;return;}
+if(type==='ORDERS_RESPONSE'){orders.value=data?.orders||[];loading.value=false;return;}
+}
+
+onMounted(()=>{
+const pd=window.matchMedia('(prefers-color-scheme: dark)').matches;
+document.documentElement.setAttribute('data-theme',pd?'dark':'light');
+window.addEventListener('message',handleMessage);
+});
+
+return{strategy,loading,analysis,t,formatMoney,formatDuration,histHeight};
+}}).mount('#app');
+</script>
+</body>
+</html>

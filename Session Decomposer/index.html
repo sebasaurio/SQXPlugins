@@ -1,0 +1,615 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<title>Session Decomposer</title>
+<script src="vue.global.prod.js"></script>
+<style>
+:root{--bg-body:#fff;--bg-surface:#f8f8f8;--bg-surface-2:#f0f0f0;--text-main:#333;--text-muted:#777;--border-color:#ddd;--primary:#337ab7;--primary-hover:#286090;--success:#5cb85c;--warning:#f0ad4e;--danger:#d9534f;--info:#5bc0de}
+[data-theme="dark"]{--bg-body:#1e1e1e;--bg-surface:#2d2d2d;--bg-surface-2:#383838;--text-main:#e0e0e0;--text-muted:#aaa;--border-color:#444;--primary:#4090d0;--primary-hover:#5aa5d0;--success:#5cb85c;--warning:#f0ad4e;--danger:#d9534f;--info:#5bc0de}
+*,*::before,*::after{box-sizing:border-box}
+body{margin:0;padding:20px;background:var(--bg-body);color:var(--text-main);font-family:"Open Sans",Helvetica,Arial,sans-serif;font-size:14px;height:100vh;overflow:hidden;display:flex;flex-direction:column}
+#app{display:flex;flex-direction:column;height:100%}
+.header{flex-shrink:0;padding-bottom:10px;border-bottom:1px solid var(--border-color);margin-bottom:14px}
+.header h2{margin:0;font-size:16px;font-weight:600}
+.strategy-name{color:var(--text-muted);font-weight:400;font-size:13px;margin-left:8px}
+.main-content{flex:1;overflow-y:auto;padding-right:8px}
+.empty-state{display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;color:var(--text-muted)}
+.empty-state-icon{font-size:48px;margin-bottom:12px;opacity:.5}
+.controls{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:14px;padding:10px 12px;background:var(--bg-surface-2);border-radius:6px}
+.controls label{font-size:12px;font-weight:600}
+.controls select,.controls input{background:var(--bg-body);color:var(--text-main);border:1px solid var(--border-color);border-radius:4px;padding:4px 8px;font-size:12px;font-family:inherit}
+.controls .group{display:flex;gap:6px;align-items:center;padding-right:10px;border-right:1px solid var(--border-color)}
+.controls .group:last-child{border-right:none}
+.btn{padding:6px 12px;border-radius:5px;border:1px solid var(--border-color);background:var(--bg-surface);color:var(--text-main);cursor:pointer;font-size:12px;font-weight:600}
+.btn:hover{background:var(--bg-surface-2);border-color:var(--primary)}
+.btn-primary{background:var(--primary);color:#fff;border-color:var(--primary)}
+.btn-primary:hover{background:var(--primary-hover)}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.kpi-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:14px}
+.kpi{background:var(--bg-surface);border:1px solid var(--border-color);border-radius:6px;padding:12px 14px;text-align:center}
+.kpi-label{font-size:11px;color:var(--text-muted);margin-bottom:4px;text-transform:uppercase;letter-spacing:.5px;font-weight:600}
+.kpi-value{font-size:22px;font-weight:700;line-height:1}
+.kpi-sub{font-size:11px;color:var(--text-muted);margin-top:4px}
+.section{background:var(--bg-surface);border:1px solid var(--border-color);border-radius:6px;padding:14px 16px;margin-bottom:14px}
+.section-title{margin:0 0 12px;font-size:13px;font-weight:600;color:var(--text-main);text-transform:uppercase;letter-spacing:.5px}
+.section-title.danger{color:var(--danger)}
+.section-title.success{color:var(--success)}
+.section-title.warn{color:var(--warning)}
+.session-table{width:100%;border-collapse:collapse;font-size:13px}
+.session-table th,.session-table td{padding:8px 10px;text-align:right;border-bottom:1px solid var(--border-color)}
+.session-table th{font-weight:600;color:var(--text-muted);font-size:11px;text-transform:uppercase}
+.session-table th:first-child,.session-table td:first-child{text-align:left;font-weight:600;color:var(--text-main)}
+.session-table tr:last-child td{border-bottom:none}
+.session-table tbody tr:hover{background:var(--bg-surface-2)}
+.session-table tr.losing td{background:rgba(217,83,79,0.05)}
+.session-table tr.warning{border-left:3px solid var(--warning)}
+.value-good{color:var(--success);font-weight:600}
+.value-mid{color:var(--warning);font-weight:600}
+.value-bad{color:var(--danger);font-weight:600}
+.bar-chart{display:flex;align-items:flex-end;gap:10px;height:140px;padding:10px 4px}
+.bar-col{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;min-width:0}
+.bar-col-fill{width:100%;border-radius:4px 4px 0 0;min-height:2px;transition:height .3s;position:relative}
+.bar-col-fill.positive{background:var(--success)}
+.bar-col-fill.negative{background:var(--danger)}
+.bar-col-value{font-size:11px;font-weight:700;white-space:nowrap}
+.bar-col-label{font-size:10px;color:var(--text-muted);white-space:nowrap;text-align:center}
+.metric-name{cursor:help;border-bottom:1px dotted var(--text-muted);position:relative}
+.metric-name:hover::after{content:attr(data-tip);position:absolute;left:0;top:100%;margin-top:6px;white-space:pre-line;background:var(--bg-surface-2);color:var(--text-main);border:1px solid var(--border-color);padding:12px 16px;border-radius:6px;font-size:12px;line-height:1.6;width:max-content;max-width:500px;min-width:240px;z-index:100;box-shadow:0 4px 12px rgba(0,0,0,.25);pointer-events:none;font-weight:400;text-transform:none;letter-spacing:0}
+.heatmap-wrap{overflow-x:auto}
+.heatmap{display:grid;gap:2px;font-size:10px}
+.heatmap-cell{padding:6px 4px;text-align:center;border-radius:2px;font-weight:600;color:#fff;min-height:28px;display:flex;align-items:center;justify-content:center}
+.heatmap-cell.empty{background:var(--bg-surface-2);color:var(--text-muted)}
+.heatmap-cell.header{background:transparent;color:var(--text-muted);font-weight:700;text-transform:uppercase;font-size:9px}
+.heatmap-cell.row-header{background:transparent;color:var(--text-muted);font-weight:700;text-transform:uppercase;font-size:9px;justify-content:flex-end;padding-right:6px}
+.heatmap-cell.heat-neg3{background:#a02020}
+.heatmap-cell.heat-neg2{background:#d05050}
+.heatmap-cell.heat-zero{background:#888}
+.heatmap-cell.heat-pos2{background:#5cb874}
+.heatmap-cell.heat-pos3{background:#2d7a3d}
+.heatmap-legend{display:flex;align-items:center;gap:8px;justify-content:flex-end;margin-top:10px;font-size:11px;color:var(--text-muted)}
+.heatmap-legend-bar{width:160px;height:10px;border-radius:2px;background:linear-gradient(to right, var(--danger), var(--warning), var(--text-muted), var(--info), var(--success))}
+.warn-box{background:rgba(240,173,78,.1);border-left:3px solid var(--warning);padding:10px 14px;border-radius:4px;font-size:12px;margin-top:10px}
+.warn-box strong{color:var(--warning)}
+.info-box{background:rgba(91,192,222,.1);border-left:3px solid var(--info);padding:10px 14px;border-radius:4px;font-size:12px;margin-top:10px}
+.info-box strong{color:var(--info)}
+.alert-box{background:rgba(217,83,79,.1);border-left:3px solid var(--danger);padding:10px 14px;border-radius:4px;font-size:12px;margin-top:10px}
+.alert-box strong{color:var(--danger)}
+.verdict-badge{display:inline-block;padding:2px 8px;border-radius:4px;font-size:11px;font-weight:600}
+.verdict-good{background:rgba(92,184,92,.15);color:var(--success)}
+.verdict-warn{background:rgba(240,173,78,.15);color:var(--warning)}
+.verdict-bad{background:rgba(217,83,79,.15);color:var(--danger)}
+.detail-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.kv-table{width:100%;border-collapse:collapse}
+.kv-table td{padding:6px 0;font-size:13px;border-bottom:1px solid var(--border-color)}
+.kv-table tr:last-child td{border-bottom:none}
+.kv-table td:first-child{color:var(--text-muted)}
+.kv-table td:last-child{text-align:right;font-family:"JetBrains Mono",monospace;font-size:12px}
+.loading{text-align:center;padding:40px;color:var(--text-muted)}
+.spinner{display:inline-block;width:24px;height:24px;border:3px solid var(--border-color);border-top-color:var(--primary);border-radius:50%;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.disclaimer{margin-top:20px;padding-top:15px;border-top:1px solid var(--border-color);font-size:11px;color:var(--text-muted);line-height:1.5;text-align:justify;flex-shrink:0}
+.main-content::-webkit-scrollbar{width:8px}
+.main-content::-webkit-scrollbar-track{background:transparent}
+.main-content::-webkit-scrollbar-thumb{background:var(--border-color);border-radius:4px}
+.main-content::-webkit-scrollbar-thumb:hover{background:var(--text-muted)}
+</style>
+</head>
+<body>
+<!-- VANILLA FALLBACK LOG — works even if Vue fails to mount -->
+<div id="vlog" style="position:fixed;bottom:0;left:0;right:0;max-height:45vh;overflow:auto;background:rgba(0,0,0,.92);color:#0f0;font-family:monospace;font-size:11px;padding:8px;z-index:99999;line-height:1.4;border-top:2px solid #f00">
+<div style="color:#ff0;font-weight:bold;margin-bottom:6px">⚠ VANILLA DEBUG LOG (always visible — close after debugging) [<a href="#" onclick="document.getElementById('vlog').style.display='none';return false" style="color:#0ff">hide</a>]</div>
+<div id="vlog-body"></div>
+</div>
+<script>
+// Pure vanilla log capture — runs BEFORE Vue, captures everything
+(function(){
+  var body=document.getElementById('vlog-body');
+  function add(cls,text){
+    var d=new Date(),t=d.toTimeString().slice(0,8);
+    var line=document.createElement('div');
+    line.style.color=cls==='err'?'#f55':cls==='ok'?'#5f5':cls==='warn'?'#fa0':'#ccc';
+    line.style.borderBottom='1px dotted #333';
+    line.style.padding='1px 0';
+    line.textContent=t+' '+cls.toUpperCase()+': '+text;
+    body.appendChild(line);
+    while(body.children.length>50)body.removeChild(body.firstChild);
+    body.scrollTop=body.scrollHeight;
+  }
+  window.__vlog=add;
+  add('ok','vanilla log ready — script is executing');
+  window.addEventListener('error',function(e){
+    add('err','UNCAUGHT: '+(e.message||e.error)+' at '+(e.filename||'?')+':'+(e.lineno||'?'));
+  });
+  window.addEventListener('unhandledrejection',function(e){
+    add('err','PROMISE: '+(e.reason&&e.reason.message?e.reason.message:e.reason));
+  });
+  if(typeof Vue==='undefined'){
+    add('warn','Vue global not yet defined (will check again after vue.global.prod.js loads)');
+  }else{
+    add('ok','Vue global IS defined (typeof Vue='+typeof Vue+', version='+(Vue.version||'?')+')');
+  }
+})();
+</script>
+<div id="app">
+<noscript style="padding:20px;color:#d9534f">JavaScript is required for Session Decomposer.</noscript>
+<button class="debug-toggle" title="Toggle debug panel" @click="toggleDebug">🐛</button>
+<div class="debug-panel" v-if="showDebug">
+<h5>Debug ({{ debugLog.length }} msgs)</h5>
+<div v-if="lastError" class="debug-line err">ERR: {{ lastError }}</div>
+<div v-for="m in debugLog" :key="m.time" :class="m.cls">
+<span style="color:var(--text-muted)">{{ m.time }}</span> {{ m.text }}
+</div>
+</div>
+<div class="header">
+<h2>🌐 Session Decomposer <span class="strategy-name" v-if="strategy?.strategyName">— {{ strategy.strategyName }}</span></h2>
+</div>
+<div class="main-content">
+<div v-if="!strategy?.projectName" class="empty-state"><div class="empty-state-icon">🎯</div><p>{{ t('selectStrategy') }}</p></div>
+<div v-else-if="loading" class="loading"><div class="spinner"></div><p style="margin-top:10px">{{ t('loading') }}</p></div>
+<div v-else-if="!analysis" class="empty-state"><div class="empty-state-icon">📊</div><p>{{ t('noData') }}</p></div>
+<template v-else>
+
+<!-- Timezone + alert threshold controls -->
+<div class="controls">
+<div class="group">
+<label>{{ t('timezone') }}:</label>
+<select v-model="tzOffset">
+<option :value="-12">UTC-12</option><option :value="-11">UTC-11</option><option :value="-10">UTC-10</option><option :value="-9">UTC-9</option><option :value="-8">UTC-8</option><option :value="-7">UTC-7</option><option :value="-6">UTC-6</option><option :value="-5">UTC-5</option><option :value="-4">UTC-4</option><option :value="-3">UTC-3</option><option :value="-2">UTC-2</option><option :value="-1">UTC-1</option><option :value="0">UTC</option><option :value="1">UTC+1</option><option :value="2">UTC+2 (Exness)</option><option :value="3">UTC+3 (Exness DST)</option><option :value="4">UTC+4</option><option :value="5">UTC+5</option><option :value="6">UTC+6</option><option :value="7">UTC+7</option><option :value="8">UTC+8</option><option :value="9">UTC+9</option><option :value="10">UTC+10</option><option :value="11">UTC+11</option><option :value="12">UTC+12</option>
+</select>
+</div>
+<div class="group">
+<label>{{ t('alertThreshold') }}:</label>
+<input type="number" v-model.number="alertThreshold" min="10" max="200" step="5" style="width:60px">
+</div>
+<div class="group">
+<label>{{ t('showSessions') }}:</label>
+<span style="font-size:11px;color:var(--text-muted)">{{ t('sessionsDefault') }}</span>
+</div>
+</div>
+
+<!-- KPI cards -->
+<div class="kpi-grid">
+<div class="kpi"><div class="kpi-label">{{ t('kpiTotalTrades') }}</div><div class="kpi-value">{{ analysis.totalTrades }}</div></div>
+<div class="kpi"><div class="kpi-label">{{ t('kpiBestSession') }}</div><div class="kpi-value value-good" style="font-size:18px">{{ analysis.bestSession.name }}</div><div class="kpi-sub">{{ formatMoney(analysis.bestSession.pnl) }} · PF {{ analysis.bestSession.pf.toFixed(2) }}</div></div>
+<div class="kpi"><div class="kpi-label">{{ t('kpiWorstSession') }}</div><div class="kpi-value value-bad" style="font-size:18px">{{ analysis.worstSession.name }}</div><div class="kpi-sub">{{ formatMoney(analysis.worstSession.pnl) }} · PF {{ analysis.worstSession.pf.toFixed(2) }}</div></div>
+<div class="kpi"><div class="kpi-label">{{ t('kpiNetProfit') }}</div><div class="kpi-value" :class="analysis.totalPnl>=0?'value-good':'value-bad'">{{ formatMoney(analysis.totalPnl) }}</div></div>
+</div>
+
+<!-- Alerts -->
+<div v-if="analysis.alerts.length" class="section">
+<h4 class="section-title danger">⚠️ {{ t('alertsTitle') }}</h4>
+<div v-for="(a,idx) in analysis.alerts" :key="idx" :class="a.level==='danger'?'alert-box':'warn-box'" style="margin-top:8px">
+<strong>{{ a.icon }} {{ a.title }}:</strong> {{ a.text }}
+</div>
+</div>
+
+<!-- Session table -->
+<div class="section">
+<h4 class="section-title">{{ t('tableTitle') }}</h4>
+<table class="session-table">
+<thead><tr>
+<th>{{ t('colSession') }}</th>
+<th>{{ t('colHours') }}</th>
+<th>{{ t('colTrades') }}</th>
+<th>{{ t('colPct') }}</th>
+<th>{{ t('colPnL') }}</th>
+<th>{{ t('colPF') }}</th>
+<th>{{ t('colWinRate') }}</th>
+<th>{{ t('colAvgDur') }}</th>
+<th>{{ t('colMaxDD') }}</th>
+</tr></thead>
+<tbody>
+<tr v-for="s in analysis.sessions" :key="s.key" :class="sessionRowClass(s)">
+<td>{{ s.name }} <span v-if="s.significant" class="verdict-badge verdict-warn" :title="t('sigBadgeTip')">⚠ SIG</span></td>
+<td>{{ s.hours }}</td>
+<td>{{ s.trades }}</td>
+<td>{{ s.pctTrades.toFixed(1) }}%</td>
+<td :class="pnlClass(s.pnl)">{{ formatMoney(s.pnl) }}</td>
+<td :class="pfClass(s.pf)">{{ isFinite(s.pf)?s.pf.toFixed(2):'—' }}</td>
+<td>{{ (s.winRate*100).toFixed(1) }}%</td>
+<td>{{ formatDuration(s.avgDurationSec) }}</td>
+<td :class="ddClass(s.maxDDPct)">{{ s.maxDDPct.toFixed(1) }}%</td>
+</tr>
+</tbody>
+</table>
+<p style="font-size:11px;color:var(--text-muted);margin:8px 0 0">⚠ SIG = session PnL is significantly different from another session (Mann-Whitney p < 0.05).</p>
+</div>
+
+<!-- Bar chart -->
+<div class="section">
+<h4 class="section-title">{{ t('barChartTitle') }}</h4>
+<div class="bar-chart">
+<div class="bar-col" v-for="s in analysis.sessions" :key="'bar'+s.key">
+<span class="bar-col-value" :class="pnlClass(s.pnl)">{{ formatMoney(s.pnl) }}</span>
+<div class="bar-col-fill" :class="barFillClass(s.pnl)" :style="{height:barHeight(s.pnl, analysis.maxAbsPnl)+'px'}"></div>
+<span class="bar-col-label">{{ s.name }}</span>
+</div>
+</div>
+</div>
+
+<!-- Heatmap hour x day -->
+<div class="section">
+<h4 class="section-title">🕓 {{ t('heatmapTitle') }} <span class="metric-name" :data-tip="t('heatmapTip')" style="font-size:13px;color:var(--info);border:none;margin-left:4px">ⓘ</span></h4>
+<div class="heatmap-wrap">
+<div class="heatmap" :style="{gridTemplateColumns: heatmapGrid}">
+<div class="heatmap-cell header"></div>
+<div v-for="h in 24" :key="'hh'+h" class="heatmap-cell header">{{ h-1 }}</div>
+<div v-for="(d,idx) in dayNames" :key="'dr'+idx" style="display:contents">
+<div class="heatmap-cell row-header">{{ d }}</div>
+<div v-for="h in 24" :key="idx+'-'+(h-1)" class="heatmap-cell" :class="cellClass(analysis.heatmap[idx] && analysis.heatmap[idx][h-1])" :data-tip="cellTooltip(analysis.heatmap[idx] && analysis.heatmap[idx][h-1])">{{ cellLabel(analysis.heatmap[idx] && analysis.heatmap[idx][h-1]) }}</div>
+</div>
+</div>
+</div>
+<div class="heatmap-legend">
+<span>{{ t('hmNegative') }}</span>
+<div class="heatmap-legend-bar"></div>
+<span>{{ t('hmPositive') }}</span>
+</div>
+</div>
+
+<!-- Filter simulator -->
+<div class="section">
+<h4 class="section-title">🔍 {{ t('filterSimTitle') }} <span class="metric-name" :data-tip="t('filterSimTip')" style="font-size:13px;color:var(--info);border:none;margin-left:4px">ⓘ</span></h4>
+<div class="controls">
+<label>{{ t('filterMode') }}:</label>
+<select v-model="filterMode">
+<option value="losingPF">{{ t('filterLosingPF') }}</option>
+<option value="manual">{{ t('filterManual') }}</option>
+</select>
+<template v-if="filterMode==='manual'">
+<label v-for="s in analysis.sessions" :key="'chk'+s.key" style="font-weight:400;cursor:pointer">
+<input type="checkbox" :value="s.key" v-model="excludedSessions" style="margin-right:4px">{{ s.name }}
+</label>
+</template>
+<button class="btn btn-primary" @click="runFilter">{{ t('filterRun') }}</button>
+</div>
+<div v-if="filterResult">
+<div class="detail-grid">
+<div>
+<h4 class="section-title">{{ t('originalTitle') }}</h4>
+<table class="kv-table">
+<tr><td>{{ t('colTrades') }}</td><td>{{ filterResult.orig.trades }}</td></tr>
+<tr><td>{{ t('colPnL') }}</td><td :class="pnlClass(filterResult.orig.pnl)">{{ formatMoney(filterResult.orig.pnl) }}</td></tr>
+<tr><td>{{ t('colPF') }}</td><td :class="pfClass(filterResult.orig.pf)">{{ filterResult.orig.pf.toFixed(2) }}</td></tr>
+<tr><td>{{ t('colWinRate') }}</td><td>{{ (filterResult.orig.winRate*100).toFixed(1) }}%</td></tr>
+</table>
+</div>
+<div>
+<h4 class="section-title">{{ t('filteredTitle') }}</h4>
+<table class="kv-table">
+<tr><td>{{ t('colTrades') }}</td><td>{{ filterResult.filt.trades }}</td></tr>
+<tr><td>{{ t('colPnL') }}</td><td :class="pnlClass(filterResult.filt.pnl)">{{ formatMoney(filterResult.filt.pnl) }}</td></tr>
+<tr><td>{{ t('colPF') }}</td><td :class="pfClass(filterResult.filt.pf)">{{ filterResult.filt.pf.toFixed(2) }}</td></tr>
+<tr><td>{{ t('colWinRate') }}</td><td>{{ (filterResult.filt.winRate*100).toFixed(1) }}%</td></tr>
+<tr><td style="color:var(--text-muted)">Δ PnL</td><td :class="deltaPnlClass(filterResult)" style="font-weight:600">{{ (filterResult.filt.pnl-filterResult.orig.pnl>=0?'+':'')+formatMoney(filterResult.filt.pnl-filterResult.orig.pnl) }}</td></tr>
+<tr><td style="color:var(--text-muted)">Δ PF</td><td :class="deltaPfClass(filterResult)" style="font-weight:600">{{ (filterResult.filt.pf-filterResult.orig.pf>=0?'+':'')+(filterResult.filt.pf-filterResult.orig.pf).toFixed(2) }}</td></tr>
+</table>
+</div>
+</div>
+<div :class="filterNetClass(filterResult)" style="margin-top:10px">
+<strong>{{ filterResult.filt.pnl>filterResult.orig.pnl?'✓':'⚠' }}</strong>
+{{ filterResult.filt.pnl>filterResult.orig.pnl?t('filterNetPositive'):t('filterNetNegative') }}
+</div>
+</div>
+</div>
+
+</template>
+<div class="disclaimer" v-html="t('disclaimerHtml')"></div>
+</div>
+</div>
+<script>
+const{createApp,ref,computed,onMounted}=Vue;
+createApp({setup(){
+const strategy=ref(null),loading=ref(false),language=ref('en');
+const stats=ref(null),orders=ref([]);
+const tzOffset=ref(2);
+const alertThreshold=ref(30);
+const filterMode=ref('losingPF');
+const excludedSessions=ref([]);
+const filterResult=ref(null);
+
+// Debug state — visible in UI so user can diagnose without DevTools
+const debugLog=ref([]);
+const showDebug=ref(false);
+const lastError=ref('');
+
+function logMsg(cls,text){
+  const d=new Date();
+  const t=d.toTimeString().slice(0,8);
+  debugLog.value.push({time:t,cls,text});
+  if(debugLog.value.length>60)debugLog.value.shift();
+}
+function toggleDebug(){showDebug.value=!showDebug.value;}
+
+// i18n - async locale loading
+const messages = reactive({});
+const loadedLocales = new Set();
+const localeVersion = ref(0);
+
+async function loadLocale(localeKey) {
+  if (!localeKey || loadedLocales.has(localeKey)) return;
+  try {
+    const resp = await fetch(`./locales/${localeKey}.json`, { credentials: 'same-origin' });
+    if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+    messages[localeKey] = await resp.json();
+    loadedLocales.add(localeKey);
+  } catch (e) {
+    if (localeKey !== 'en') await loadLocale('en');
+  }
+}
+
+function t(key, vars) {
+  localeVersion.value;
+  let str = messages[language.value]?.[key] || messages.en?.[key] || key;
+  if (vars) {
+    Object.keys(vars).forEach((name) => {
+      const token = `{${name}}`;
+      str = str.split(token).join(String(vars[name]));
+    });
+  }
+  return str;
+}
+
+// Initial load English
+loadLocale('en');
+
+// Default session definitions (UTC hours, will be shifted by tzOffset)
+const defaultSessions=[
+{key:'asian',name:'Asian',start:0,end:8},
+{key:'london',name:'London',start:8,end:12},
+{key:'overlap',name:'Overlap',start:12,end:16},
+{key:'ny',name:'NY',start:16,end:21},
+{key:'off',name:'Off-hours',start:21,end:24}
+];
+const dayNames=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+
+function isValid(d){return d?.projectName?.trim()&&d?.databankName?.trim()&&d?.strategyName?.trim();}
+function parsePL(o){return parseFloat(o.ProfitLoss||o['Profit/Loss'])||0;}
+function formatMoney(v){if(v==null||!isFinite(v))return'—';const sign=v<0?'-':'';const abs=Math.abs(v);if(abs>=1000)return sign+abs.toLocaleString(undefined,{maximumFractionDigits:0});return sign+abs.toFixed(2);}
+function formatDuration(sec){if(!sec||!isFinite(sec))return'—';const h=Math.floor(sec/3600),m=Math.floor((sec%3600)/60);if(h>24)return Math.floor(h/24)+'d '+(h%24)+'h';if(h>0)return h+'h '+m+'m';return m+'m';}
+function barHeight(val,max){if(!max||max<=0)return 2;return Math.max(2,Math.abs(val)/max*120);}
+
+// Get broker-local hour from an order timestamp
+function getBrokerHour(o,tzOffset){
+const ts=o.OpenTime||o.CloseTime;
+if(!ts)return null;
+const d=new Date(ts);
+if(!isFinite(d.getTime()))return null;
+const utcH=d.getUTCHours();
+let h=utcH+tzOffset;
+while(h<0)h+=24;
+while(h>=24)h-=24;
+return h;
+}
+function getBrokerDay(o,tzOffset){
+const ts=o.OpenTime||o.CloseTime;
+if(!ts)return null;
+const d=new Date(ts);
+if(!isFinite(d.getTime()))return null;
+const utcDay=d.getUTCDay();
+const utcH=d.getUTCHours();
+let adjDay=utcDay;
+let h=utcH+tzOffset;
+while(h<0){h+=24;adjDay=(adjDay+6)%7;}
+while(h>=24){h-=24;adjDay=(adjDay+1)%7;}
+return adjDay;
+}
+
+// Mann-Whitney U test approximation (normal approximation for large samples)
+function mannWhitneyU(a,b){
+if(!a.length||!b.length)return{p:1,U:0};
+const all=[...a.map(v=>({v,g:'a'})),...b.map(v=>({v,g:'b'}))].sort((x,y)=>x.v-y.v);
+let rankSum=0;
+for(let i=0;i<all.length;i++){
+let j=i;
+while(j+1<all.length&&all[j+1].v===all[i].v)j++;
+const avgRank=(i+j+2)/2;
+for(let k=i;k<=j;k++)rankSum+=avgRank*(all[k].g==='a'?1:0);
+i=j;
+}
+const n1=a.length,n2=b.length;
+const U1=rankSum-n1*(n1+1)/2;
+const U2=n1*n2-U1;
+const U=Math.min(U1,U2);
+const mu=n1*n2/2;
+const sigma=Math.sqrt(n1*n2*(n1+n2+1)/12);
+if(sigma===0)return{p:1,U};
+const z=(U-mu)/sigma;
+const p=2*(1-normalCdf(Math.abs(z)));
+return{p,U};
+}
+function normalCdf(z){const t=1/(1+0.2316419*Math.abs(z));const d=0.3989422804014327*Math.exp(-z*z/2);const p=d*t*(0.3193815+t*(-0.3565638+t*(1.781478+t*(-1.821256+t*1.330274))));return z>0?1-p:p;}
+
+const analysis=computed(()=>{
+if(!orders.value?.length)return null;
+const valid=orders.value.filter(o=>o.OpenTime||o.CloseTime);
+if(valid.length<10)return null;
+const tz=tzOffset.value;
+const sessionData={};
+for(const def of defaultSessions)sessionData[def.key]={...def,trades:[],pnl:0};
+for(const o of valid){
+const h=getBrokerHour(o,tz);
+if(h===null)continue;
+const def=defaultSessions.find(d=>h>=d.start&&h<d.end);
+if(!def)continue;
+sessionData[def.key].trades.push(parsePL(o));
+sessionData[def.key].pnl+=parsePL(o);
+}
+const sessions=defaultSessions.map(def=>{
+const trades=sessionData[def.key].trades;
+const n=trades.length;
+if(n===0)return{key:def.key,name:def.name,start:def.start,end:def.end,hours:def.start+'-'+def.end,trades:0,pctTrades:0,pnl:0,pf:0,winRate:0,avgDurationSec:0,maxDDPct:0,significant:false};
+const wins=trades.filter(p=>p>0).length;
+const grossP=trades.filter(p=>p>0).reduce((a,b)=>a+b,0);
+const grossL=Math.abs(trades.filter(p=>p<0).reduce((a,b)=>a+b,0));
+const pf=grossL>0?grossP/grossL:(grossP>0?999:0);
+const avgDur=valid.filter(o=>{const h=getBrokerHour(o,tz);return h!==null&&h>=def.start&&h<def.end;}).reduce((a,o)=>a+(parseFloat(o.TimeInTrade)||0),0)/n;
+let bal=0,peak=0,maxDD=0;
+for(const t of trades){
+bal+=t;
+if(bal>peak)peak=bal;
+const dd=peak>0?((peak-bal)/peak)*100:0;
+if(dd>maxDD)maxDD=dd;
+}
+return{key:def.key,name:def.name,start:def.start,end:def.end,hours:def.start+'-'+def.end,trades:n,pctTrades:0,pnl:sessionData[def.key].pnl,pf,winRate:wins/n,avgDurationSec:avgDur,maxDDPct:maxDD,significant:false};
+});
+const totalTrades=sessions.reduce((a,s)=>a+s.trades,0);
+sessions.forEach(s=>{s.pctTrades=totalTrades>0?(s.trades/totalTrades)*100:0;});
+const sessionsWithTrades=sessions.filter(s=>s.trades>=alertThreshold.value);
+for(const s of sessionsWithTrades){
+for(const other of sessionsWithTrades){
+if(s.key===other.key)continue;
+if(sessionsWithTrades.length<2)break;
+const a=sessionData[s.key].trades;
+const b=sessionData[other.key].trades;
+const{p:pRes}=mannWhitneyU(a,b);
+if(pRes<0.05){s.significant=true;break;}
+}
+}
+const totalPnl=sessions.reduce((a,s)=>a+s.pnl,0);
+const bestSession=sessions.reduce((a,b)=>(!a||b.pnl>a.pnl)?b:a,sessions[0]);
+const worstSession=sessions.reduce((a,b)=>(!a||b.pnl<a.pnl)?b:a,sessions[0]);
+const maxAbsPnl=Math.max(1,...sessions.map(s=>Math.abs(s.pnl)));
+const alerts=[];
+for(const s of sessions){
+if(s.trades>=alertThreshold.value&&s.pf<1){
+alerts.push({level:'danger',icon:'🚨',title:s.name+' (PF '+s.pf.toFixed(2)+', '+s.trades+' '+t('colTrades').toLowerCase()+')',text:t('alertLosingSession').replace('{name}',s.name).replace('{pf}',s.pf.toFixed(2)).replace('{trades}',s.trades)});
+}else if(s.pctTrades>50&&s.pf<1.2){
+alerts.push({level:'warn',icon:'⚠️',title:t('alertConcentration').replace('{name}',s.name).replace('{pct}',s.pctTrades.toFixed(0))});
+}
+}
+const heatmap={};
+for(let d=0;d<7;d++)heatmap[d]=Array(24).fill(null);
+for(const o of valid){
+const h=getBrokerHour(o,tz);
+const d=getBrokerDay(o,tz);
+if(h===null||d===null)continue;
+if(!heatmap[d][h])heatmap[d][h]={trades:0,pnl:0};
+heatmap[d][h].trades++;
+heatmap[d][h].pnl+=parsePL(o);
+}
+for(let d=0;d<7;d++){
+for(let h=0;h<24;h++){
+const c=heatmap[d][h];
+if(c){
+const wins=c.pnl>0?c.trades:0;
+const avgWin=c.trades>0?Math.max(c.pnl,0)/Math.max(wins,1):0;
+const avgLoss=c.trades>0?Math.abs(Math.min(c.pnl,0))/Math.max(c.trades-wins,1):0;
+const winRate=wins/c.trades;
+c.expectancy=(winRate*avgWin)-((1-winRate)*avgLoss);
+}
+}
+}
+return{sessions,totalTrades,totalPnl,bestSession,worstSession,maxAbsPnl,alerts,heatmap};
+});
+
+function cellClass(c){if(!c||c.trades<5)return'empty';const e=c.expectancy;if(e>20)return'heat-pos3';if(e>5)return'heat-pos2';if(e>-5)return'heat-zero';if(e>-20)return'heat-neg2';return'heat-neg3';}
+function cellLabel(c){if(!c||c.trades<5)return'';return c.expectancy.toFixed(0);}
+function cellTooltip(c){if(!c||c.trades<5)return t('noData');return 'n='+c.trades+' · P&L '+formatMoney(c.pnl)+' · expectancy '+c.expectancy.toFixed(2);}
+
+function sessionRowClass(s){
+if(s.pf<1 && s.trades>=alertThreshold.value) return 'losing';
+if(s.pf<1 && s.trades>=alertThreshold.value*0.5 && s.trades<alertThreshold.value) return 'warning';
+return '';
+}
+function pnlClass(v){return v>=0?'value-good':'value-bad';}
+function pfClass(pf){if(!isFinite(pf))return'';return pf>=1.5?'value-good':pf>=1?'value-mid':'value-bad';}
+function ddClass(pct){return pct>20?'value-bad':pct>10?'value-mid':'value-good';}
+function barFillClass(pnl){return pnl>=0?'positive':'negative';}
+function deltaPnlClass(fr){return (fr.filt.pnl-fr.orig.pnl)>=0?'value-good':'value-bad';}
+function deltaPfClass(fr){return (fr.filt.pf-fr.orig.pf)>=0?'value-good':'value-bad';}
+function filterNetClass(fr){return fr.filt.pnl>fr.orig.pnl?'info-box':'warn-box';}
+const heatmapGrid = '60px repeat(24, minmax(28px, 1fr))';
+
+function runFilter(){
+if(!analysis.value)return;
+const sessions=analysis.value.sessions;
+let excluded=new Set();
+if(filterMode.value==='losingPF'){
+for(const s of sessions)if(s.pf<1&&s.trades>=5)excluded.add(s.key);
+}else{
+excluded=new Set(excludedSessions.value);
+}
+const filteredOrders=orders.value.filter(o=>{
+const h=getBrokerHour(o,tzOffset.value);
+if(h===null)return true;
+const def=defaultSessions.find(d=>h>=d.start&&h<d.end);
+return def?!excluded.has(def.key):true;
+});
+const compute=(arr)=>{
+const pls=arr.map(o=>parsePL(o));
+const n=pls.length;
+const wins=pls.filter(p=>p>0);
+const losses=pls.filter(p=>p<0);
+const grossP=wins.reduce((a,b)=>a+b,0);
+const grossL=Math.abs(losses.reduce((a,b)=>a+b,0));
+const pf=grossL>0?grossP/grossL:(grossP>0?999:0);
+const pnl=pls.reduce((a,b)=>a+b,0);
+return{trades:n,pnl,pf,winRate:n>0?wins.length/n:0};
+};
+filterResult.value={orig:compute(orders.value),filt:compute(filteredOrders),excluded:[...excluded]};
+}
+
+let loadRid=0;
+function requestAll(){
+if(!isValid(strategy.value))return;
+loadRid++;const rid=loadRid;
+loading.value=true;stats.value=null;orders.value=[];
+filterResult.value=null;
+setTimeout(()=>{
+if(rid!==loadRid)return;
+window.parent.postMessage({type:'GET_STATS',params:{resultKey:'Portfolio',direction:'0',sampleType:'127',plType:'10'}},'*');
+window.parent.postMessage({type:'GET_ORDERS',params:{resultKey:'Portfolio',direction:'0',sampleType:'127'}},'*');
+},120);
+setTimeout(()=>{if(rid===loadRid){loading.value=false;}},9000);
+}
+
+function handleMessage(e){
+  try {
+    if (!e.data || !e.data.type) return;
+    const type = e.data.type;
+    const payload = e.data.data;
+    logMsg('', type + ' (' + (payload ? (typeof payload === 'object' ? (Array.isArray(payload) ? 'array[' + payload.length + ']' : 'object') : typeof payload) : 'no data') + ')');
+    if (window.__vlog) {
+      if (type === 'STRATEGY_DATA') window.__vlog('ok', 'STRATEGY_DATA project=' + (payload && payload.projectName) + ' strategy=' + (payload && payload.strategyName));
+      else if (type === 'ORDERS_RESPONSE') window.__vlog('ok', 'ORDERS_RESPONSE n=' + (payload && payload.orders ? payload.orders.length : 'null'));
+      else if (type === 'STATS_RESPONSE') window.__vlog('ok', 'STATS_RESPONSE received');
+      else if (type === 'SET_THEME') window.__vlog('', 'SET_THEME=' + theme);
+      else if (type === 'SET_LANGUAGE') window.__vlog('', 'SET_LANGUAGE=' + (typeof payload === 'string' ? payload : JSON.stringify(payload).substring(0, 50)));
+    }
+    if (type === 'SET_THEME') { document.documentElement.setAttribute('data-theme', theme); return; }
+    if (type === 'SET_LANGUAGE') {
+      const lang = (payload?.language || payload?.data || payload || 'en').toString().trim();
+      language.value = lang;
+      document.documentElement.setAttribute('lang', lang);
+      localeVersion.value++;
+      loadLocale(lang).then(() => { localeVersion.value++; });
+      return;
+    }
+    if (type === 'STRATEGY_DATA') { strategy.value = payload; logMsg(payload && isValid(payload) ? 'ok' : 'warn', 'STRATEGY_DATA valid=' + (payload && isValid(payload)) + (payload && payload.strategyName ? ' name=' + payload.strategyName : '')); if (isValid(payload)) requestAll(); return; }
+    if (type === 'STATS_RESPONSE') { const st = payload?.stats; if (st) { stats.value = st; logMsg('ok', 'STATS_RESPONSE trades=' + st.NumberOfTrades); } else { logMsg('warn', 'STATS_RESPONSE no stats'); } return; }
+    if (type === 'ORDERS_RESPONSE') {
+      const arr = payload?.orders;
+      orders.value = arr || [];
+      loading.value = false;
+      logMsg(arr && arr.length ? 'ok' : 'warn', 'ORDERS_RESPONSE n=' + (arr ? arr.length : 0) + (arr && arr.length ? ' firstOpenTime=' + JSON.stringify(arr[0]?.OpenTime) : ''));
+      return;
+    }
+  } catch (err) {
+    lastError.value = 'handleMessage: ' + err.message;
+    logMsg('err', 'handleMessage threw: ' + err.message);
+  }
+}
+
+onMounted(()=>{
+const pd=window.matchMedia('(prefers-color-scheme: dark)').matches;
+document.documentElement.setAttribute('data-theme',pd?'dark':'light');
+window.addEventListener('message',handleMessage);
+});
+
+return{strategy,loading,analysis,t,tzOffset,alertThreshold,filterMode,excludedSessions,filterResult,runFilter,formatMoney,barHeight,cellClass,cellLabel,cellTooltip,dayNames,sessionRowClass,pnlClass,pfClass,ddClass,barFillClass,deltaPnlClass,deltaPfClass,filterNetClass,heatmapGrid,debugLog,showDebug,lastError,toggleDebug};
+}}).mount('#app');
+</script>
+</body>
+</html>

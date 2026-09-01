@@ -1,0 +1,73 @@
+{
+  "title": "Kalibrátor indikátorů",
+  "subtitle": "Generuje rozsahy vyhledávacího prostoru pro SQX Builder ze symbolu a časového rámce aktivní strategie.",
+
+  "noStrategySelected": "Není vybrána žádná strategie — vyberte strategii v SQX pro zahájení kalibrace.",
+
+  "symbolLabel": "Symbol",
+  "timeframeLabel": "Časový rámec",
+  "dataRangeLabel": "Rozsah dat",
+  "strategyLabel": "Strategie",
+
+  "indicatorsHeader": "Indikátory",
+  "calibrateButton": "Kalibrovat vybrané",
+  "calibratingLabel": "Kalibruji…",
+  "resetButton": "Resetovat výsledky",
+  "emptyResultsHint": "Vyberte jeden nebo více indikátorů vlevo a klikněte na Kalibrovat pro vygenerování rozsahů.",
+
+  "kbHitsLabel": "z KB",
+  "onlineHitsLabel": "online",
+  "manualHitsLabel": "ručně",
+
+  "sourceKbLabel": "KB",
+  "sourceOnlineLabel": "Online",
+  "sourceManualLabel": "Ručně",
+  "sourceTagTooltipHtml": "<strong>KB</strong>: shoda s offline znalostní bází (kurátorované rozsahy).<br><strong>Online</strong>: extrahováno z webového vyhledávání přes CORS proxy — ověřte.<br><strong>Ručně</strong>: obecné výchozí hodnoty — před produkčním nasazením pečlivě zkontrolujte.",
+
+  "minLabel": "Min",
+  "maxLabel": "Max",
+  "stepLabel": "Krok",
+  "defaultLabel": "Výchozí",
+
+  "jsonPreviewCardTitle": "Vygenerované JSON",
+  "copyJsonButton": "Kopírovat",
+  "downloadJsonButton": "Stáhnout",
+  "importInstructionsHtml": "<strong>Jak importovat do SQX Builderu:</strong><ol style=\"margin: 5px 0 0 18px; padding: 0;\"><li>Uložte stažený JSON vedle souboru projektu.</li><li>Otevřete strategii v <strong>SQX Builderu</strong>.</li><li>Pro každý indikátor v poli <code>indicators</code> klikněte pravým tlačítkem na blok v plátně a zvolte <strong>Search space</strong> (nebo <strong>Indicator settings</strong>).</li><li>Zadejte hodnoty <code>min</code>, <code>max</code>, <code>step</code> a <code>default</code> pro každý parametr.</li><li>Opakujte pro každý indikátor a klikněte na <strong>Build</strong> pro spuštění genetického vyhledávání s kalibrovanými rozsahy.</li></ol><em style=\"display:block; margin-top:8px;\">SQX nenabízí nativní cestu importu JSON pro vyhledávací prostor indikátorů. Výše uvedený postup je standardní manuální metoda.</em>",
+
+  "rsiTooltipHtml": "<strong>RSI</strong> — Index relativní síly. Oscilátor návratu ke střední hodnotě (Wilder, 1978). Výchozí: perioda 14, překoupeno 70, přeprodáno 30.",
+  "macdTooltipHtml": "<strong>MACD</strong> — Konvergence/divergence klouzavých průměrů. Trendový momentový indikátor (Appel, 1978). Výchozí: rychlá EMA 12, pomalá EMA 26, signál 9.",
+  "bbTooltipHtml": "<strong>Bollingerova pásma</strong> — Obálka volatility. Výchozí: perioda 20, 2 směrodatné odchylky.",
+  "atrTooltipHtml": "<strong>ATR</strong> — Průměrný skutečný rozsah. Míra volatility, používaná hlavně pro stopy. Wilderovo výchozí: perioda 14.",
+  "maTooltipHtml": "<strong>Klouzavý průměr</strong> — SMA / EMA / WMA / SMMA. Trendový filtr. Běžné periody: 20, 50, 100, 200 podle časového rámce.",
+  "stochTooltipHtml": "<strong>Stochastický oscilátor</strong> — Momentový indikátor (Lane). Výchozí: %K 14, %D 3, zpomalení 3, překoupeno 80, přeprodáno 20.",
+  "adxTooltipHtml": "<strong>ADX</strong> — Průměrný směrový index. Měří sílu trendu, ne směr. Wilderovo výchozí: perioda 14, práh trendu 25.",
+  "cciTooltipHtml": "<strong>CCI</strong> — Index komoditního kanálu. Hybrid návratu/průrazu (Lambert). Výchozí: perioda 20, horní +100, dolní -100.",
+  "willrTooltipHtml": "<strong>Williams %R</strong> — Invertovaný Stochastic. Výchozí: perioda 14, překoupeno -20, přeprodáno -80.",
+  "obvTooltipHtml": "<strong>OBV</strong> — On-Balance Volume. Kumulativní trend objemu. <em>V SQX bez nastavitelných parametrů</em> — zahrnuto pro úplnost.",
+  "mfiTooltipHtml": "<strong>MFI</strong> — Index peněžního toku. RSI vážený objemem. Výchozí: perioda 14, překoupeno 80, přeprodáno 20.",
+  "aroonTooltipHtml": "<strong>Aroon</strong> — Indikátor vzniku/vyčerpání trendu. Výchozí: perioda 14, práh 70.",
+
+  "noOnlineResults": "Pro tento indikátor v této třídě aktiv není k dispozici online kalibrace.",
+  "confidenceHigh": "Vysoká důvěra",
+  "confidenceMedium": "Střední důvěra",
+  "confidenceLow": "Nízká důvěra",
+
+  "copySuccess": "Zkopírováno do schránky",
+  "copyFailed": "Kopírování selhalo — zkopírujte ručně z panelu JSON",
+  "downloadSuccess": "Staženo",
+
+  "jsonFilenamePattern": "{symbol}_{timeframe}_calibration.json",
+
+  "paramTypeInt": "celé číslo",
+  "paramTypeFloat": "desetinné",
+  "paramTypeEnum": "výčet",
+
+  "strategyInfoMissing": "Informace o strategii nejsou k dispozici — otevřete strategii a zkuste to znovu.",
+  "noIndicatorsSelected": "Vyberte nejprve alespoň jeden indikátor.",
+
+  "kbDescription": "Offline rozsahy kurátorované z obchodní literatury (Wilder, Bollinger, Appel atd.).",
+  "onlineDescription": "Živé webové vyhledávání přes CORS proxy. Pomalejší a méně spolehlivé — používejte pouze jako zálohu.",
+  "manualDescription": "Obecné výchozí hodnoty. Používejte pouze jako poslední možnost; pečlivě zkontrolujte.",
+
+  "disclaimerHtml": "Tato analýza je poskytována výhradně pro informační a vzdělávací účely v rámci StrategyQuant X. Nepředstavuje finanční, investiční ani obchodní doporučení. Všechny výsledky včetně backtestů a simulací jsou založeny na historických datech a hypotetické výkonnosti, která nemusí odrážet budoucí tržní podmínky. Minulá výkonnost není zárukou budoucích výsledků. Obchodování zahrnuje významné riziko a měli byste si provést vlastní nezávislý průzkum a před jakýmkoli investičním nebo obchodním rozhodnutím se poradit s licencovaným finančním poradcem. <strong>Tento nástroj využívá statistické výpočty založené na historických sekvencích; skutečné tržní provedení se může výrazně lišit.</strong>"
+}

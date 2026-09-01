@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<title>Trade Timing MAE/MFE</title>
+<script src="vue.global.prod.js"></script>
+<style>
+:root{--bg-body:#fff;--bg-surface:#f8f8f8;--bg-surface-2:#f0f0f0;--text-main:#333;--text-muted:#777;--border-color:#ddd;--primary:#337ab7;--primary-hover:#286090;--success:#5cb85c;--warning:#f0ad4e;--danger:#d9534f;--info:#5bc0de}
+[data-theme="dark"]{--bg-body:#1e1e1e;--bg-surface:#2d2d2d;--bg-surface-2:#383838;--text-main:#e0e0e0;--text-muted:#aaa;--border-color:#444;--primary:#4090d0;--primary-hover:#5aa5d0;--success:#5cb85c;--warning:#f0ad4e;--danger:#d9534f;--info:#5bc0de}
+*,*::before,*::after{box-sizing:border-box}
+body{margin:0;padding:20px;background:var(--bg-body);color:var(--text-main);font-family:"Open Sans",Helvetica,Arial,sans-serif;font-size:14px;height:100vh;overflow:hidden;display:flex;flex-direction:column}
+#app{display:flex;flex-direction:column;height:100%}
+.header{flex-shrink:0;padding-bottom:10px;border-bottom:1px solid var(--border-color);margin-bottom:14px}
+.header h2{margin:0;font-size:16px;font-weight:600}
+.strategy-name{color:var(--text-muted);font-weight:400;font-size:13px;margin-left:8px}
+.main-content{flex:1;overflow-y:auto;padding-right:8px}
+.empty-state{display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;color:var(--text-muted)}
+.empty-state-icon{font-size:48px;margin-bottom:12px;opacity:.5}
+.controls{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:14px;padding:10px 12px;background:var(--bg-surface-2);border-radius:6px}
+.controls label{font-size:12px;font-weight:600}
+.controls select,.controls input{background:var(--bg-body);color:var(--text-main);border:1px solid var(--border-color);border-radius:4px;padding:4px 8px;font-size:12px;font-family:inherit}
+.btn{padding:6px 12px;border-radius:5px;border:1px solid var(--border-color);background:var(--bg-surface);color:var(--text-main);cursor:pointer;font-size:12px;font-weight:600}
+.btn:hover{background:var(--bg-surface-2);border-color:var(--primary)}
+.btn-primary{background:var(--primary);color:#fff;border-color:var(--primary)}
+.btn-primary:hover{background:var(--primary-hover)}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.kpi-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:14px}
+.kpi{background:var(--bg-surface);border:1px solid var(--border-color);border-radius:6px;padding:12px 14px;text-align:center}
+.kpi-label{font-size:11px;color:var(--text-muted);margin-bottom:4px;text-transform:uppercase;letter-spacing:.5px;font-weight:600}
+.kpi-value{font-size:22px;font-weight:700;line-height:1}
+.kpi-sub{font-size:11px;color:var(--text-muted);margin-top:4px}
+.section{background:var(--bg-surface);border:1px solid var(--border-color);border-radius:6px;padding:14px 16px;margin-bottom:14px}
+.section-title{margin:0 0 12px;font-size:13px;font-weight:600;color:var(--text-main);text-transform:uppercase;letter-spacing:.5px}
+.section-title.danger{color:var(--danger)}
+.section-title.success{color:var(--success)}
+.section-title.warn{color:var(--warning)}
+.metric-name{cursor:help;border-bottom:1px dotted var(--text-muted);position:relative}
+.metric-name:hover::after{content:attr(data-tip);position:absolute;left:0;top:100%;margin-top:6px;white-space:pre-line;background:var(--bg-surface-2);color:var(--text-main);border:1px solid var(--border-color);padding:12px 16px;border-radius:6px;font-size:12px;line-height:1.6;width:max-content;max-width:500px;min-width:240px;z-index:100;box-shadow:0 4px 12px rgba(0,0,0,.25);pointer-events:none;font-weight:400;text-transform:none;letter-spacing:0}
+.value-good{color:var(--success);font-weight:600}
+.value-mid{color:var(--warning);font-weight:600}
+.value-bad{color:var(--danger);font-weight:600}
+.scatter-wrap{position:relative;width:100%;height:380px;background:var(--bg-surface-2);border-radius:6px;padding:30px 50px 30px 50px;margin-top:10px}
+.scatter-svg{width:100%;height:100%;display:block}
+.scatter-axis-label{fill:var(--text-muted);font-size:11px;font-family:inherit}
+.scatter-dot{cursor:pointer}
+.scatter-quadrant{position:absolute;font-size:9px;color:var(--text-muted);font-weight:600;text-transform:uppercase;letter-spacing:.5px;padding:2px 6px}
+.hist{display:flex;align-items:flex-end;gap:4px;height:100px;padding:8px 4px}
+.hist-col{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;min-width:0}
+.hist-bar{width:100%;border-radius:4px 4px 0 0;min-height:2px;transition:height .3s;background:var(--primary)}
+.hist-bar.win{background:var(--success)}
+.hist-bar.loss{background:var(--danger)}
+.hist-value{font-size:10px;font-weight:600;color:var(--text-main);white-space:nowrap}
+.hist-label{font-size:10px;color:var(--text-muted);white-space:nowrap;text-align:center}
+.detail-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.kv-table{width:100%;border-collapse:collapse}
+.kv-table td{padding:6px 0;font-size:13px;border-bottom:1px solid var(--border-color)}
+.kv-table tr:last-child td{border-bottom:none}
+.kv-table td:first-child{color:var(--text-muted)}
+.kv-table td:last-child{text-align:right;font-family:"JetBrains Mono",monospace;font-size:12px}
+.warn-box{background:rgba(240,173,78,.1);border-left:3px solid var(--warning);padding:10px 14px;border-radius:4px;font-size:12px;margin-top:10px}
+.warn-box strong{color:var(--warning)}
+.info-box{background:rgba(91,192,222,.1);border-left:3px solid var(--info);padding:10px 14px;border-radius:4px;font-size:12px;margin-top:10px}
+.info-box strong{color:var(--info)}
+.alert-box{background:rgba(217,83,79,.1);border-left:3px solid var(--danger);padding:10px 14px;border-radius:4px;font-size:12px;margin-top:10px}
+.alert-box strong{color:var(--danger)}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:11px;color:var(--text-muted);margin-top:8px}
+.legend-item{display:flex;align-items:center;gap:5px}
+.legend-swatch{display:inline-block;width:10px;height:10px;border-radius:50%}
+.loading{text-align:center;padding:40px;color:var(--text-muted)}
+.spinner{display:inline-block;width:24px;height:24px;border:3px solid var(--border-color);border-top-color:var(--primary);border-radius:50%;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.disclaimer{margin-top:20px;padding-top:15px;border-top:1px solid var(--border-color);font-size:11px;color:var(--text-muted);line-height:1.5;text-align:justify;flex-shrink:0}
+.main-content::-webkit-scrollbar{width:8px}
+.main-content::-webkit-scrollbar-track{background:transparent}
+.main-content::-webkit-scrollbar-thumb{background:var(--border-color);border-radius:4px}
+.main-content::-webkit-scrollbar-thumb:hover{background:var(--text-muted)}
+</style>
+</head>
+<body>
+<div id="app">
+<!-- Plugin Info Banner -->
+<div class="section" style="margin-bottom:14px;padding:12px 16px;background:linear-gradient(135deg,var(--primary),var(--primary-hover));color:white;border-radius:6px;border:none;box-shadow:0 2px 8px rgba(51,122,183,0.3);">
+  <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
+    <span style="font-size:24px;">⏱</span>
+    <div style="flex:1;min-width:200px;">
+      <h3 style="margin:0 0 6px 0;font-size:15px;font-weight:600;">Trade Timing MAE/MFE</h3>
+      <p style="margin:0;font-size:12px;opacity:0.95;line-height:1.5;">
+        <strong>Analiza la calidad del timing de entrada y salida</strong> usando MAE (Maximum Adverse Excursion) y MFE (Maximum Favorable Excursion). 
+        4 KPIs: Entry Efficiency (1−MAE/(MAE+MFE)), Exit Efficiency (PnL/MFE), MFE Capture %, Avg MAE. 
+        Scatter plot MAE×MFE con medianas, histogramas de eficiencia, diagnósticos automáticos y simulador de mejora de salida.
+      </p>
+    </div>
+    <span style="font-size:11px;opacity:0.8;padding:4px 10px;background:rgba(255,255,255,0.2);border-radius:12px;">Requiere MAE/MFE en databank</span>
+  </div>
+</div>
+
+<div class="header">
+<h2>⏱ Trade Timing MAE/MFE <span class="strategy-name" v-if="strategy?.strategyName">— {{ strategy.strategyName }}</span></h2>
+</div>
+<div class="main-content">
+<div v-if="!strategy?.projectName" class="empty-state"><div class="empty-state-icon">🎯</div><p>{{ t('selectStrategy') }}</p></div>
+<div v-else-if="loading" class="loading"><div class="spinner"></div><p style="margin-top:10px">{{ t('loading') }}</p></div>
+<div v-else-if="!analysis" class="empty-state"><div class="empty-state-icon">📊</div><p>{{ t('noData') }}</p></div>
+<template v-else>
+
+<!-- Direction filter -->
+<div class="controls">
+<div class="group" style="display:flex;gap:6px;align-items:center">
+<label>{{ t('direction') }}:</label>
+<select v-model="directionFilter">
+<option value="all">{{ t('dirAll') }}</option>
+<option value="1">{{ t('dirLong') }}</option>
+<option value="-1">{{ t('dirShort') }}</option>
+</select>
+</div>
+<span style="font-size:11px;color:var(--text-muted)">{{ t('showingN').replace('{n}', analysis.totalTrades) }}</span>
+</div>
+
+<!-- KPIs -->
+<div class="kpi-grid">
+<div class="kpi"><div class="kpi-label">{{ t('kpiEntryEff') }}</div><div class="kpi-value" :class="entryEffClass">{{ (analysis.avgEntryEff*100).toFixed(1) }}%</div><div class="kpi-sub">1 − MAE/(MAE+MFE)</div></div>
+<div class="kpi"><div class="kpi-label">{{ t('kpiExitEff') }}</div><div class="kpi-value" :class="exitEffClass">{{ (analysis.avgExitEff*100).toFixed(1) }}%</div><div class="kpi-sub">PnL/MFE</div></div>
+<div class="kpi"><div class="kpi-label">{{ t('kpiMfeCapture') }}</div><div class="kpi-value" :class="analysis.avgMfeCapturePct<50?'value-bad':analysis.avgMfeCapturePct<70?'value-mid':'value-good'">{{ analysis.avgMfeCapturePct.toFixed(1) }}%</div><div class="kpi-sub">{{ t('kpiMfeCaptureSub') }}</div></div>
+<div class="kpi"><div class="kpi-label">{{ t('kpiMaeAvg') }}</div><div class="kpi-value">{{ formatMoney(analysis.avgMAE) }}</div><div class="kpi-sub">{{ t('kpiMaeAvgSub') }}</div></div>
+</div>
+
+<!-- Scatter plot MAE vs MFE -->
+<div class="section">
+<h4 class="section-title">{{ t('scatterTitle') }} <span class="metric-name" :data-tip="t('scatterTip')" style="font-size:13px;color:var(--info);border:none;margin-left:4px">ⓘ</span></h4>
+<div class="scatter-wrap">
+<svg class="scatter-svg" :viewBox="'0 0 '+plotW+' '+plotH" preserveAspectRatio="xMidYMid meet">
+<!-- Axes -->
+<line :x1="plotPadding" :y1="plotH-plotPadding" :x2="plotW-plotPadding" :y2="plotH-plotPadding" stroke="currentColor" stroke-width="1" style="color:var(--border-color)"/>
+<line :x1="plotPadding" :y1="plotPadding" :x2="plotPadding" :y2="plotH-plotPadding" stroke="currentColor" stroke-width="1" style="color:var(--border-color)"/>
+<!-- Median lines -->
+<line v-if="analysis.medMAE>0" :x1="plotPadding+analysis.medMAE/analysis.maxMAE*(plotW-2*plotPadding)" :y1="plotPadding" :x2="plotPadding+analysis.medMAE/analysis.maxMAE*(plotW-2*plotPadding)" :y2="plotH-plotPadding" stroke="var(--warning)" stroke-width="1" stroke-dasharray="3,3" opacity="0.5"/>
+<line v-if="analysis.medMFE>0" :x1="plotPadding" :y1="plotH-plotPadding-analysis.medMFE/analysis.maxMFE*(plotH-2*plotPadding)" :x2="plotW-plotPadding" :y2="plotH-plotPadding-analysis.medMFE/analysis.maxMFE*(plotH-2*plotPadding)" stroke="var(--warning)" stroke-width="1" stroke-dasharray="3,3" opacity="0.5"/>
+<!-- Dots -->
+<circle v-for="(d,idx) in analysis.plotPoints" :key="'sd'+idx" class="scatter-dot" :cx="plotPadding+d.mae/analysis.maxMAE*(plotW-2*plotPadding)" :cy="plotH-plotPadding-d.mfe/analysis.maxMFE*(plotH-2*plotPadding)" :r="d.isWin?4:3" :fill="d.isWin?'var(--success)':'var(--danger)'" :opacity="0.6"><title>{{ d.label }}</title></circle>
+<!-- Axis labels -->
+<text :x="plotW/2" :y="plotH-5" text-anchor="middle" class="scatter-axis-label">{{ t('axisMAE') }} →</text>
+<text :x="15" :y="plotH/2" text-anchor="middle" class="scatter-axis-label" :transform="'rotate(-90 15 '+plotH/2+')'">{{ t('axisMFE') }} →</text>
+</svg>
+</div>
+<div class="legend">
+<div class="legend-item"><span class="legend-swatch" style="background:var(--success)"></span>{{ t('winTrade') }}</div>
+<div class="legend-item"><span class="legend-swatch" style="background:var(--danger)"></span>{{ t('lossTrade') }}</div>
+<div class="legend-item" style="color:var(--warning)">- - {{ t('medianLine') }}</div>
+</div>
+</div>
+
+<!-- Diagnostics -->
+<div v-if="analysis.diagnostics.length" class="section">
+<h4 class="section-title">{{ t('diagTitle') }}</h4>
+<div v-for="(d,idx) in analysis.diagnostics" :key="'d'+idx" :class="d.level==='danger'?'alert-box':d.level==='warn'?'warn-box':'info-box'" style="margin-top:8px">
+<strong>{{ d.icon }}</strong> {{ d.text }}
+</div>
+</div>
+
+<!-- Efficiencies distributions -->
+<div class="detail-grid">
+<div class="section">
+<h4 class="section-title">{{ t('distEntry') }}</h4>
+<div class="hist">
+<div class="hist-col" v-for="d in analysis.distEntry" :key="'e'+d.bin">
+<span class="hist-value">{{ d.count }}</span>
+<div class="hist-bar" :class="d.bin>=0.7?'win':d.bin>=0.5?'loss':''" :style="{height:histHeight(d.count, analysis.maxHistCount)+'px'}"></div>
+<span class="hist-label">{{ (d.bin*100).toFixed(0) }}%</span>
+</div>
+</div>
+</div>
+<div class="section">
+<h4 class="section-title">{{ t('distExit') }}</h4>
+<div class="hist">
+<div class="hist-col" v-for="d in analysis.distExit" :key="'x'+d.bin">
+<span class="hist-value">{{ d.count }}</span>
+<div class="hist-bar" :class="d.bin>=0.7?'win':d.bin<0.3?'loss':''" :style="{height:histHeight(d.count, analysis.maxHistCount)+'px'}"></div>
+<span class="hist-label">{{ (d.bin*100).toFixed(0) }}%</span>
+</div>
+</div>
+</div>
+</div>
+
+<!-- Improvement simulation -->
+<div class="section">
+<h4 class="section-title">🚀 {{ t('improveTitle') }} <span class="metric-name" :data-tip="t('improveTip')" style="font-size:13px;color:var(--info);border:none;margin-left:4px">ⓘ</span></h4>
+<div class="controls">
+<label>{{ t('improveExitPct') }}:</label>
+<input type="number" v-model.number="improveExitPct" min="0" max="100" step="5" style="width:60px">%
+<button class="btn btn-primary" @click="runImproveSim">{{ t('improveRun') }}</button>
+</div>
+<div v-if="improveResult">
+<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:10px">
+<div class="kpi"><div class="kpi-label">{{ t('improveOrig') }}</div><div class="kpi-value">{{ formatMoney(improveResult.original) }}</div></div>
+<div class="kpi"><div class="kpi-label">{{ t('improveNew') }}</div><div class="kpi-value" :class="improveResult.newTotal>improveResult.original?'value-good':'value-bad'">{{ formatMoney(improveResult.newTotal) }}</div></div>
+<div class="kpi"><div class="kpi-label">{{ t('improveDelta') }}</div><div class="kpi-value" :class="improveResult.delta>=0?'value-good':'value-bad'">{{ (improveResult.delta>=0?'+':'')+formatMoney(improveResult.delta) }}<br><span style="font-size:14px;font-weight:400">({{ improveResult.deltaPct.toFixed(1) }}%)</span></div></div>
+</div>
+</div>
+</div>
+
+</template>
+<div class="disclaimer" v-html="t('disclaimerHtml')"></div>
+</div>
+</div>
+<script>
+const{createApp,ref,computed,onMounted}=Vue;
+createApp({setup(){
+const strategy=ref(null),loading=ref(false),language=ref('en');
+const stats=ref(null),orders=ref([]);
+const directionFilter=ref('all');
+const improveExitPct=ref(20);
+const improveResult=ref(null);
+const plotW=500,plotH=380,plotPadding=40;
+
+const T={
+en:{
+selectStrategy:'Select a strategy from the databank to analyze MAE/MFE trade timing.',
+loading:'Loading strategy data...',
+noData:'Not enough trades with MAE/MFE data to analyze timing.',
+direction:'Direction filter',
+dirAll:'All',
+dirLong:'Long only',
+dirShort:'Short only',
+showingN:'Showing {n} trades',
+kpiEntryEff:'Entry efficiency',
+kpiExitEff:'Exit efficiency',
+kpiMfeCapture:'MFE capture %',
+kpiMfeCaptureSub:'% of available profit captured',
+kpiMaeAvg:'Avg MAE',
+kpiMaeAvgSub:'avg drawdown in trade',
+scatterTitle:'MAE vs MFE scatter plot',
+scatterTip:'Each dot is one trade. X = MAE (max adverse excursion), Y = MFE (max favorable excursion). Winning trades green, losing red. Dashed lines are medians.',
+axisMAE:'MAE (adverse)',
+axisMFE:'MFE (favorable)',
+winTrade:'Winning trade',
+lossTrade:'Losing trade',
+medianLine:'Median',
+diagTitle:'Diagnostics',
+distEntry:'Entry efficiency distribution',
+distExit:'Exit efficiency distribution',
+improveTitle:'Improvement simulation',
+improveTip:'Simulates what would happen to PnL if you improved exit efficiency by X% — i.e. captured more of the MFE available in each trade. Naive scaling of the existing exit capture, conservative estimate.',
+improveExitPct:'Exit improvement',
+improveRun:'Simulate',
+improveOrig:'Original PnL',
+improveNew:'Improved PnL',
+improveDelta:'Δ PnL',
+diagLowCapture:'Strategy captures only {pct}% of available MFE in winning trades. Consider reviewing take-profit or trailing stop logic — significant profit is being left on the table.',
+diagBadEntries:'Low entry efficiency ({pct}%). Strategy enters when most of the move is already against the trade. Review entry timing and trigger conditions.',
+diagLargeLosses:'Losing trades have average MAE of {mae} vs global average {avg}. Stop Loss is being skipped or volatility is much higher than expected.',
+diagGoodTiming:'Good timing detected: entry efficiency {ee}% and exit efficiency {xe}%. Strategy enters well and captures most of the available profit.',
+disclaimerHtml:'<strong>This analysis is provided strictly for informational and educational purposes within StrategyQuant X.</strong> It does not constitute financial, investment, or trading advice. All results, including backtests and simulations, are based on historical data and hypothetical performance, which may not reflect future market conditions. Past performance is not indicative of future results. Trading involves substantial risk, and you should perform your own independent research and consult with a qualified financial advisor before making any investment decisions. <strong>This tool uses statistical mathematics based on historical sequences; actual market execution may vary significantly.</strong>'
+},
+es:{
+selectStrategy:'Selecciona una estrategia del databank para analizar el timing MAE/MFE de los trades.',
+loading:'Cargando datos de la estrategia...',
+noData:'No hay suficientes trades con datos MAE/MFE para analizar el timing.',
+direction:'Filtro dirección',
+dirAll:'Todos',
+dirLong:'Solo largos',
+dirShort:'Solo cortos',
+showingN:'Mostrando {n} trades',
+kpiEntryEff:'Eficiencia de entrada',
+kpiExitEff:'Eficiencia de salida',
+kpiMfeCapture:'% captura MFE',
+kpiMfeCaptureSub:'% del profit disponible capturado',
+kpiMaeAvg:'MAE promedio',
+kpiMaeAvgSub:'drawdown promedio en trade',
+scatterTitle:'Scatter plot MAE vs MFE',
+scatterTip:'Cada punto es un trade. X = MAE (máxima excursión adversa), Y = MFE (máxima excursión favorable). Ganadores verdes, perdedores rojos. Líneas discontinuas son medianas.',
+axisMAE:'MAE (adverso)',
+axisMFE:'MFE (favorable)',
+winTrade:'Trade ganador',
+lossTrade:'Trade perdedor',
+medianLine:'Mediana',
+diagTitle:'Diagnósticos',
+distEntry:'Distribución de eficiencia de entrada',
+distExit:'Distribución de eficiencia de salida',
+improveTitle:'Simulación de mejora',
+improveTip:'Simula qué pasaría con el PnL si mejoraras la eficiencia de salida en X% — es decir, capturaras más del MFE disponible en cada trade. Escalado naive de la captura actual, estimación conservadora.',
+improveExitPct:'Mejora de salida',
+improveRun:'Simular',
+improveOrig:'PnL original',
+improveNew:'PnL mejorado',
+improveDelta:'Δ PnL',
+diagLowCapture:'La estrategia captura solo el {pct}% del MFE disponible en trades ganadores. Considera revisar la lógica de take-profit o trailing stop — estás dejando beneficio significativo sobre la mesa.',
+diagBadEntries:'Eficiencia de entrada baja ({pct}%). La estrategia entra cuando la mayor parte del movimiento ya está en contra del trade. Revisa el timing de entrada y las condiciones del trigger.',
+diagLargeLosses:'Los trades perdedores tienen un MAE promedio de {mae} vs media global {avg}. El Stop Loss se está saltando o la volatilidad es mucho mayor de lo esperado.',
+diagGoodTiming:'Buen timing detectado: eficiencia de entrada {ee}% y eficiencia de salida {xe}%. La estrategia entra bien y captura la mayor parte del beneficio disponible.',
+disclaimerHtml:'<strong>Este análisis se proporciona estrictamente con fines informativos y educativos dentro de StrategyQuant X.</strong> No constituye asesoramiento financiero, de inversión o de trading. Todos los resultados, incluidos backtests y simulaciones, se basan en datos históricos y rendimiento hipotético, que pueden no reflejar las condiciones futuras del mercado. El rendimiento pasado no es indicativo de resultados futuros. El trading implica un riesgo sustancial, y debes realizar tu propia investigación independiente y consultar a un asesor financiero autorizado antes de tomar decisiones de inversión o trading. <strong>Esta herramienta utiliza matemática estadística basada en secuencias históricas; la ejecución real del mercado puede variar significativamente.</strong>'
+}
+};
+function t(k){return T[language.value]?.[k]||T.en[k]||k;}
+function isValid(d){return d?.projectName?.trim()&&d?.databankName?.trim()&&d?.strategyName?.trim();}
+function parsePL(o){return parseFloat(o.ProfitLoss||o['Profit/Loss'])||0;}
+function formatMoney(v){if(v==null||!isFinite(v))return'—';const sign=v<0?'-':'';const abs=Math.abs(v);if(abs>=1000)return sign+abs.toLocaleString(undefined,{maximumFractionDigits:0});return sign+abs.toFixed(2);}
+function histHeight(count,max){if(!max||max<=0)return 2;return Math.max(2,(count/max)*90);}
+function median(arr){if(!arr.length)return 0;const s=[...arr].sort((a,b)=>a-b);const n=s.length;return n%2===0?(s[n/2-1]+s[n/2])/2:s[Math.floor(n/2)];}
+
+const analysis=computed(()=>{
+if(!orders.value?.length)return null;
+let trades=orders.value.filter(o=>o.MAE!=null&&o.MFE!=null);
+if(directionFilter.value!=='all'){
+const targetDir=parseInt(directionFilter.value);
+trades=trades.filter(o=>{
+const t=parseInt(o.Type);
+return t===targetDir||t===Math.abs(targetDir);
+});
+}
+if(trades.length<5)return null;
+// Compute per-trade efficiencies
+const data=trades.map(o=>{
+const mae=Math.abs(parseFloat(o.MAE)||0);
+const mfe=Math.abs(parseFloat(o.MFE)||0);
+const pl=parsePL(o);
+const entryEff=mfe+mae>0?1-mae/(mae+mfe):0.5;
+const exitEff=mfe>0?Math.max(0,Math.min(1,pl/mfe)):0;
+return{mae,mfe,pl,entryEff,exitEff,isWin:pl>0,isLoss:pl<0,date:o.OpenTime,type:o.Type};
+});
+const avgEntryEff=data.reduce((a,b)=>a+b.entryEff,0)/data.length;
+const avgExitEff=data.reduce((a,b)=>a+b.exitEff,0)/data.length;
+// MFE capture: only over winning trades (where MFE was actually realized profit)
+const winners=data.filter(d=>d.isWin);
+const avgMfeCapturePct=winners.length?(winners.reduce((a,b)=>a+b.exitEff,0)/winners.length*100):0;
+const avgMAE=data.reduce((a,b)=>a+b.mae,0)/data.length;
+const maxMAE=Math.max(1,...data.map(d=>d.mae));
+const maxMFE=Math.max(1,...data.map(d=>d.mfe));
+const medMAE=median(data.map(d=>d.mae));
+const medMFE=median(data.map(d=>d.mfe));
+const totalTrades=data.length;
+// Plot points (sample 200 for perf)
+const sample=data.length>200?data.filter((_,i)=>i%(Math.ceil(data.length/200))===0):data;
+const plotPoints=sample.map(d=>({
+mae:d.mae,mfe:d.mfe,isWin:d.isWin,
+label:`MAE ${d.mae.toFixed(2)} MFE ${d.mfe.toFixed(2)} PnL ${formatMoney(d.pl)} ${d.date}`
+}));
+// Distributions
+const distEntry=(()=>{
+const bins=[0,0.2,0.3,0.4,0.5,0.6,0.7,0.8,0.9,1.0];
+const dist=bins.map(b=>({bin:b,count:0}));
+for(const d of data){
+const e=d.entryEff;
+for(let i=0;i<bins.length-1;i++){
+if(e>=bins[i]&&e<bins[i+1]){dist[i].count++;break;}
+}
+if(e>=1.0)dist[dist.length-1].count++;
+}
+return dist.filter(d=>d.count>0);
+})();
+const distExit=(()=>{
+const bins=[0,0.2,0.4,0.6,0.8,1.0];
+const dist=bins.map(b=>({bin:b,count:0}));
+for(const d of data){
+const e=d.exitEff;
+for(let i=0;i<bins.length-1;i++){
+if(e>=bins[i]&&e<bins[i+1]){dist[i].count++;break;}
+}
+if(e>=1.0)dist[dist.length-1].count++;
+}
+return dist.filter(d=>d.count>0);
+})();
+const maxHistCount=Math.max(1,...[...distEntry,...distExit].map(d=>d.count));
+// Diagnostics
+const diagnostics=[];
+const losers=data.filter(d=>d.isLoss);
+const avgLossMae=losers.length?losers.reduce((a,b)=>a+b.mae,0)/losers.length:0;
+if(avgMfeCapturePct<50){
+diagnostics.push({level:'warn',icon:'⚠️',text:t('diagLowCapture').replace('{pct}',avgMfeCapturePct.toFixed(0))});
+}
+if(avgEntryEff<0.45){
+diagnostics.push({level:'warn',icon:'⚠️',text:t('diagBadEntries').replace('{pct}',(avgEntryEff*100).toFixed(0))});
+}
+if(avgLossMae>avgMAE*1.5){
+diagnostics.push({level:'danger',icon:'🚨',text:t('diagLargeLosses').replace('{mae}',formatMoney(avgLossMae)).replace('{avg}',formatMoney(avgMAE))});
+}
+if(avgEntryEff>=0.55&&avgMfeCapturePct>=60){
+diagnostics.push({level:'success',icon:'✓',text:t('diagGoodTiming').replace('{ee}',(avgEntryEff*100).toFixed(0)).replace('{xe}',avgMfeCapturePct.toFixed(0))});
+}
+return{totalTrades,avgEntryEff,avgExitEff,avgMfeCapturePct,avgMAE,maxMAE,maxMFE,medMAE,medMFE,plotPoints,distEntry,distExit,maxHistCount,diagnostics,data};
+});
+const entryEffClass=computed(()=>!analysis.value?'':analysis.value.avgEntryEff>=0.55?'value-good':analysis.value.avgEntryEff>=0.45?'value-mid':'value-bad');
+const exitEffClass=computed(()=>!analysis.value?'':analysis.value.avgExitEff>=0.7?'value-good':analysis.value.avgExitEff>=0.4?'value-mid':'value-bad');
+
+function runImproveSim(){
+if(!analysis.value)return;
+const factor=1+improveExitPct.value/100;
+const original=analysis.value.data.reduce((a,b)=>a+b.pl,0);
+const newTotal=analysis.value.data.reduce((a,b)=>{
+if(b.mfe<=0)return a+b.pl;
+const newExitEff=Math.min(1,b.exitEff*factor);
+return a+b.mfe*newExitEff;
+},0);
+improveResult.value={original,newTotal,delta:newTotal-original,deltaPct:original!==0?((newTotal-original)/Math.abs(original))*100:0};
+}
+
+let loadRid=0;
+function requestAll(){
+if(!isValid(strategy.value))return;
+loadRid++;const rid=loadRid;
+loading.value=true;stats.value=null;orders.value=[];
+improveResult.value=null;
+setTimeout(()=>{
+if(rid!==loadRid)return;
+window.parent.postMessage({type:'GET_STATS',params:{resultKey:'Portfolio',direction:'0',sampleType:'127',plType:'10'}},'*');
+window.parent.postMessage({type:'GET_ORDERS',params:{resultKey:'Portfolio',direction:'0',sampleType:'127'}},'*');
+},120);
+setTimeout(()=>{if(rid===loadRid){loading.value=false;}},9000);
+}
+
+function handleMessage(e){
+const{type,data,theme}=e.data;
+if(type==='SET_THEME'){document.documentElement.setAttribute('data-theme',theme);return;}
+if(type==='SET_LANGUAGE'){if(data&&T[data])language.value=data;else if(typeof data==='string')language.value=data.startsWith('es')?'es':'en';return;}
+if(type==='STRATEGY_DATA'){strategy.value=data;if(isValid(data))requestAll();return;}
+if(type==='STATS_RESPONSE'){const st=data?.stats;if(st)stats.value=st;return;}
+if(type==='ORDERS_RESPONSE'){orders.value=data?.orders||[];loading.value=false;return;}
+}
+
+onMounted(()=>{
+const pd=window.matchMedia('(prefers-color-scheme: dark)').matches;
+document.documentElement.setAttribute('data-theme',pd?'dark':'light');
+window.addEventListener('message',handleMessage);
+});
+
+return{strategy,loading,analysis,t,directionFilter,entryEffClass,exitEffClass,plotW,plotH,plotPadding,improveExitPct,improveResult,runImproveSim,formatMoney,histHeight};
+}}).mount('#app');
+</script>
+</body>
+</html>

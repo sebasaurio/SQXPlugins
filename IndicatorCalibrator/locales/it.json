@@ -1,0 +1,73 @@
+{
+  "title": "Calibratore di Indicatori",
+  "subtitle": "Genera intervalli di spazio di ricerca per il SQX Builder dal simbolo e dal timeframe della strategia attiva.",
+
+  "noStrategySelected": "Nessuna strategia selezionata — scegli una strategia in SQX per avviare la calibrazione.",
+
+  "symbolLabel": "Simbolo",
+  "timeframeLabel": "Timeframe",
+  "dataRangeLabel": "Intervallo dati",
+  "strategyLabel": "Strategia",
+
+  "indicatorsHeader": "Indicatori",
+  "calibrateButton": "Calibra selezionati",
+  "calibratingLabel": "Calibrazione…",
+  "resetButton": "Reimposta risultati",
+  "emptyResultsHint": "Seleziona uno o più indicatori a sinistra e fai clic su Calibra per generare gli intervalli.",
+
+  "kbHitsLabel": "da KB",
+  "onlineHitsLabel": "online",
+  "manualHitsLabel": "manuale",
+
+  "sourceKbLabel": "KB",
+  "sourceOnlineLabel": "Online",
+  "sourceManualLabel": "Manuale",
+  "sourceTagTooltipHtml": "<strong>KB</strong>: corrisponde alla knowledge base offline (intervalli curati).<br><strong>Online</strong>: estratto da una ricerca web tramite proxy CORS — verificare.<br><strong>Manuale</strong>: valori predefiniti generici — esaminare con attenzione prima dell'uso in produzione.",
+
+  "minLabel": "Min",
+  "maxLabel": "Max",
+  "stepLabel": "Passo",
+  "defaultLabel": "Predefinito",
+
+  "jsonPreviewCardTitle": "JSON generato",
+  "copyJsonButton": "Copia",
+  "downloadJsonButton": "Scarica",
+  "importInstructionsHtml": "<strong>Come importare nel SQX Builder:</strong><ol style=\"margin: 5px 0 0 18px; padding: 0;\"><li>Salva il JSON scaricato accanto al file di progetto.</li><li>Apri la strategia in <strong>SQX Builder</strong>.</li><li>Per ogni indicatore nell'array <code>indicators</code>, fai clic destro sul blocco nel canvas e scegli <strong>Search space</strong> (oppure <strong>Indicator settings</strong>).</li><li>Inserisci i valori <code>min</code>, <code>max</code>, <code>step</code> e <code>default</code> per ciascun parametro.</li><li>Ripeti per ogni indicatore, quindi fai clic su <strong>Build</strong> per avviare la ricerca genetica con gli intervalli calibrati.</li></ol><em style=\"display:block; margin-top:8px;\">SQX non offre un percorso di importazione JSON nativo per lo spazio di ricerca degli indicatori. La procedura sopra è il metodo manuale standard.</em>",
+
+  "rsiTooltipHtml": "<strong>RSI</strong> — Indice di Forza Relativa. Oscillatore di mean-reversion (Wilder, 1978). Predefinito: periodo 14, ipercomprato 70, ipervenduto 30.",
+  "macdTooltipHtml": "<strong>MACD</strong> — Convergenza/Divergenza di Medie Mobili. Momentum trend-following (Appel, 1978). Predefinito: EMA veloce 12, EMA lenta 26, segnale 9.",
+  "bbTooltipHtml": "<strong>Band di Bollinger</strong> — Inviluppo di volatilità. Predefinito: periodo 20, 2 deviazioni standard.",
+  "atrTooltipHtml": "<strong>ATR</strong> — Average True Range. Misura di volatilità, usata soprattutto per gli stop. Predefinito (Wilder): periodo 14.",
+  "maTooltipHtml": "<strong>Media Mobile</strong> — SMA / EMA / WMA / SMMA. Filtro di trend. Periodi comuni: 20, 50, 100, 200 a seconda del timeframe.",
+  "stochTooltipHtml": "<strong>Oscillatore Stocastico</strong> — Momentum (Lane). Predefinito: %K 14, %D 3, slowing 3, ipercomprato 80, ipervenduto 20.",
+  "adxTooltipHtml": "<strong>ADX</strong> — Average Directional Index. Misura la forza del trend, non la direzione. Predefinito (Wilder): periodo 14, soglia 25.",
+  "cciTooltipHtml": "<strong>CCI</strong> — Commodity Channel Index. Ibrido mean-reversion/breakout (Lambert). Predefinito: periodo 20, superiore +100, inferiore -100.",
+  "willrTooltipHtml": "<strong>Williams %R</strong> — Stocastico invertito. Predefinito: periodo 14, ipercomprato -20, ipervenduto -80.",
+  "obvTooltipHtml": "<strong>OBV</strong> — On-Balance Volume. Trend cumulativo del volume. <em>Nessun parametro regolabile in SQX</em> — incluso per completezza.",
+  "mfiTooltipHtml": "<strong>MFI</strong> — Money Flow Index. RSI ponderato per il volume. Predefinito: periodo 14, ipercomprato 80, ipervenduto 20.",
+  "aroonTooltipHtml": "<strong>Aroon</strong> — Indicatore di insorgenza/esaurimento del trend. Predefinito: periodo 14, soglia 70.",
+
+  "noOnlineResults": "Nessuna calibrazione online disponibile per questo indicatore su questa classe di asset.",
+  "confidenceHigh": "Alta confidenza",
+  "confidenceMedium": "Confidenza media",
+  "confidenceLow": "Bassa confidenza",
+
+  "copySuccess": "Copiato negli appunti",
+  "copyFailed": "Copia non riuscita — copia manualmente dal pannello JSON",
+  "downloadSuccess": "Scaricato",
+
+  "jsonFilenamePattern": "{symbol}_{timeframe}_calibration.json",
+
+  "paramTypeInt": "intero",
+  "paramTypeFloat": "decimale",
+  "paramTypeEnum": "enum",
+
+  "strategyInfoMissing": "Informazioni strategia non disponibili — apri una strategia e riprova.",
+  "noIndicatorsSelected": "Seleziona prima almeno un indicatore.",
+
+  "kbDescription": "Intervalli offline curati dalla letteratura di trading (Wilder, Bollinger, Appel, ecc.).",
+  "onlineDescription": "Ricerca web in tempo reale tramite proxy CORS. Più lento e meno affidabile — usare solo come ripiego.",
+  "manualDescription": "Valori predefiniti generici. Usare solo come ultima risorsa; esaminare con attenzione.",
+
+  "disclaimerHtml": "Questa analisi è fornita esclusivamente per scopi informativi ed educativi all'interno di StrategyQuant X. Non costituisce consulenza finanziaria, di investimento o di trading. Tutti i risultati, incluse backtest e simulazioni, si basano su dati storici e prestazioni ipotetiche che potrebbero non riflettere le condizioni di mercato future. Le prestazioni passate non sono indicative dei risultati futuri. Il trading comporta un rischio sostanziale e dovresti condurre le tue ricerche indipendenti e consultare un consulente finanziario autorizzato prima di prendere qualsiasi decisione di investimento o di trading. <strong>Questo strumento utilizza calcoli statistici basati su sequenze storiche; l'esecuzione reale sul mercato può differire significativamente.</strong>"
+}
