@@ -5,40 +5,48 @@
 <title>Expectancy Mapper</title>
 <script src="vue.global.prod.js"></script>
 <style>
-:root{--bg-body:#fff;--bg-surface:#f8f8f8;--bg-surface-2:#f0f0f0;--text-main:#333;--text-muted:#777;--border-color:#ddd;--primary:#337ab7;--primary-hover:#286090;--success:#5cb85c;--warning:#f0ad4e;--danger:#d9534f;--info:#5bc0de}
-[data-theme="dark"]{--bg-body:#1e1e1e;--bg-surface:#2d2d2d;--bg-surface-2:#383838;--text-main:#e0e0e0;--text-muted:#aaa;--border-color:#444;--primary:#4090d0;--primary-hover:#5aa5d0;--success:#5cb85c;--warning:#f0ad4e;--danger:#d9534f;--info:#5bc0de}
+:root{--bg-body:#fff;--bg-surface:#ffffff;--bg-surface-2:#f4f5f7;--text-main:#2d333b;--text-muted:#8b949e;--border-color:#e2e4e8;--primary:#337ab7;--primary-hover:#286090;--success:#2e9e5b;--warning:#e8a33d;--danger:#d64545;--info:#3aa8c9;--shadow:0 1px 3px rgba(0,0,0,.08)}
+[data-theme="dark"]{--bg-body:#14161a;--bg-surface:#1d2026;--bg-surface-2:#262a31;--text-main:#e3e6ea;--text-muted:#9aa3ad;--border-color:#33383f;--primary:#4a90c9;--primary-hover:#66a4d4;--success:#3fae6e;--warning:#e8a33d;--danger:#e06c6c;--info:#45b2d4;--shadow:0 1px 3px rgba(0,0,0,.4)}
 *,*::before,*::after{box-sizing:border-box}
-body{margin:0;padding:20px;background:var(--bg-body);color:var(--text-main);font-family:"Open Sans",Helvetica,Arial,sans-serif;font-size:14px;height:100vh;overflow:hidden;display:flex;flex-direction:column}
-#app{display:flex;flex-direction:column;height:100%}
-.header{flex-shrink:0;padding-bottom:10px;border-bottom:1px solid var(--border-color);margin-bottom:14px}
-.header h2{margin:0;font-size:16px;font-weight:600}
-.strategy-name{color:var(--text-muted);font-weight:400;font-size:13px;margin-left:8px}
-.tabs{display:flex;gap:6px}
-.tab{padding:6px 14px;border-radius:5px 5px 0 0;cursor:pointer;font-size:13px;font-weight:600;color:var(--text-muted);background:transparent;border:1px solid transparent;border-bottom:none;user-select:none}
-.tab:hover{color:var(--text-main);background:var(--bg-surface-2)}
-.tab.active{color:var(--primary);background:var(--bg-surface);border-color:var(--border-color)}
-.main-content{flex:1;overflow-y:auto;padding-right:8px}
-.empty-state{display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;color:var(--text-muted)}
+body{margin:0;padding:0;background:var(--bg-body);color:var(--text-main);font-family:"Open Sans",Helvetica,Arial,sans-serif;font-size:14px;height:100vh;overflow:hidden;display:flex;flex-direction:column}
+#app{display:flex;flex-direction:column;height:100%;width:100%}
+.header{flex-shrink:0;padding:14px 20px 12px;border-bottom:1px solid var(--border-color);background:var(--bg-surface)}
+.header-top{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.header-top h2{margin:0;font-size:16px;font-weight:700}
+.strategy-chip{font-size:12px;font-weight:600;color:var(--primary);background:rgba(51,122,183,.12);border:1px solid rgba(51,122,183,.3);padding:3px 10px;border-radius:12px}
+.header-meta{margin-top:4px;display:flex;gap:8px;font-size:11px;color:var(--text-muted);flex-wrap:wrap}
+.main-content{flex:1;overflow-y:auto;padding:16px 20px 8px}
+.main-content::-webkit-scrollbar{width:8px}
+.main-content::-webkit-scrollbar-track{background:transparent}
+.main-content::-webkit-scrollbar-thumb{background:var(--border-color);border-radius:4px}
+.main-content::-webkit-scrollbar-thumb:hover{background:var(--text-muted)}
+.empty-state{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:36vh;color:var(--text-muted);text-align:center;padding:24px 0}
 .empty-state-icon{font-size:48px;margin-bottom:12px;opacity:.5}
-.controls{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:14px;padding:10px 12px;background:var(--bg-surface-2);border-radius:6px}
-.controls label{font-size:12px;font-weight:600}
-.controls select,.controls input{background:var(--bg-body);color:var(--text-main);border:1px solid var(--border-color);border-radius:4px;padding:4px 8px;font-size:12px;font-family:inherit}
-.controls .group{display:flex;gap:6px;align-items:center;padding-right:10px;border-right:1px solid var(--border-color)}
-.controls .group:last-child{border-right:none}
-.btn{padding:6px 12px;border-radius:5px;border:1px solid var(--border-color);background:var(--bg-surface);color:var(--text-main);cursor:pointer;font-size:12px;font-weight:600}
-.btn:hover{background:var(--bg-surface-2);border-color:var(--primary)}
-.btn-primary{background:var(--primary);color:#fff;border-color:var(--primary)}
-.btn-primary:hover{background:var(--primary-hover)}
-.btn:disabled{opacity:.5;cursor:not-allowed}
-.kpi-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:14px}
-.kpi{background:var(--bg-surface);border:1px solid var(--border-color);border-radius:6px;padding:12px 14px;text-align:center}
-.kpi-label{font-size:11px;color:var(--text-muted);margin-bottom:4px;text-transform:uppercase;letter-spacing:.5px;font-weight:600}
-.kpi-value{font-size:22px;font-weight:700;line-height:1}
-.kpi-sub{font-size:11px;color:var(--text-muted);margin-top:4px}
-.section{background:var(--bg-surface);border:1px solid var(--border-color);border-radius:6px;padding:14px 16px;margin-bottom:14px}
-.section-title{margin:0 0 12px;font-size:13px;font-weight:600;color:var(--text-main);text-transform:uppercase;letter-spacing:.5px}
+.controls{display:flex;gap:18px;align-items:center;flex-wrap:wrap;margin-bottom:16px;padding:10px 14px;background:var(--bg-surface);border:1px solid var(--border-color);border-radius:8px;box-shadow:var(--shadow)}
+.ctl-group{display:flex;gap:8px;align-items:center}
+.ctl-label{font-size:11px;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:.5px}
+.seg{display:inline-flex;border:1px solid var(--border-color);border-radius:6px;overflow:hidden;background:var(--bg-surface-2)}
+.seg button{padding:5px 12px;font-size:12px;background:transparent;border:none;cursor:pointer;color:var(--text-muted);font-family:inherit;transition:background .15s}
+.seg button:hover{background:var(--bg-surface-2)}
+.seg button.active{background:var(--primary);color:#fff}
+.ctl-group input,.ctl-group select{background:var(--bg-body);color:var(--text-main);border:1px solid var(--border-color);border-radius:5px;padding:5px 8px;font-size:12px;font-family:inherit}
+.trade-chip{font-size:11px;color:var(--text-muted);background:var(--bg-surface-2);border:1px solid var(--border-color);padding:4px 10px;border-radius:12px;font-weight:600}
+.kpi-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px}
+@media(max-width:800px){.kpi-grid{grid-template-columns:repeat(2,1fr)}}
+.kpi{background:var(--bg-surface);border:1px solid var(--border-color);border-radius:8px;padding:14px 16px;text-align:center;box-shadow:var(--shadow)}
+.kpi-label{font-size:11px;color:var(--text-muted);margin-bottom:6px;text-transform:uppercase;letter-spacing:.5px;font-weight:600}
+.kpi-value{font-size:22px;font-weight:700;line-height:1.1}
+.kpi-sub{font-size:11px;color:var(--text-muted);margin-top:5px}
+.section{background:var(--bg-surface);border:1px solid var(--border-color);border-radius:8px;padding:16px;margin-bottom:16px;box-shadow:var(--shadow)}
+.section-head{display:flex;align-items:center;gap:6px;margin-bottom:12px}
+.section-title{margin:0;font-size:12px;font-weight:700;color:var(--text-main);text-transform:uppercase;letter-spacing:.5px}
 .section-title.danger{color:var(--danger)}
-.section-title.success{color:var(--success)}
+.metric-name{cursor:help;border-bottom:1px dotted var(--text-muted);position:relative}
+.metric-name:hover::after{content:attr(data-tip);position:absolute;left:0;top:100%;margin-top:6px;white-space:pre-line;background:var(--bg-surface-2);color:var(--text-main);border:1px solid var(--border-color);padding:12px 16px;border-radius:6px;font-size:12px;line-height:1.6;width:max-content;max-width:320px;min-width:220px;z-index:100;box-shadow:0 4px 12px rgba(0,0,0,.25);pointer-events:none;font-weight:400;text-transform:none;letter-spacing:0}
+.hint{font-size:13px;color:var(--info);cursor:help}
+.value-good{color:var(--success);font-weight:600}
+.value-mid{color:var(--warning);font-weight:600}
+.value-bad{color:var(--danger);font-weight:600}
 .heatmap{display:grid;gap:3px}
 .heatmap-cell{padding:10px 6px;text-align:center;border-radius:4px;font-weight:600;color:#fff;font-size:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:50px;cursor:default;position:relative}
 .heatmap-cell.empty{background:var(--bg-surface-2);color:var(--text-muted);font-size:10px}
@@ -55,167 +63,80 @@ body{margin:0;padding:20px;background:var(--bg-body);color:var(--text-main);font
 .heatmap-cell.heat-pos3{background:#2d7a3d}
 .heatmap-legend{display:flex;align-items:center;gap:8px;justify-content:flex-end;margin-top:10px;font-size:11px;color:var(--text-muted)}
 .heatmap-legend-bar{width:200px;height:10px;border-radius:2px;background:linear-gradient(to right, var(--danger), var(--warning), var(--text-muted), var(--info), var(--success))}
-.metric-name{cursor:help;border-bottom:1px dotted var(--text-muted);position:relative}
-.metric-name:hover::after{content:attr(data-tip);position:absolute;left:0;top:100%;margin-top:6px;white-space:pre-line;background:var(--bg-surface-2);color:var(--text-main);border:1px solid var(--border-color);padding:12px 16px;border-radius:6px;font-size:12px;line-height:1.6;width:max-content;max-width:500px;min-width:240px;z-index:100;box-shadow:0 4px 12px rgba(0,0,0,.25);pointer-events:none;font-weight:400;text-transform:none;letter-spacing:0}
-.value-good{color:var(--success);font-weight:600}
-.value-mid{color:var(--warning);font-weight:600}
-.value-bad{color:var(--danger);font-weight:600}
-.warn-box{background:rgba(240,173,78,.1);border-left:3px solid var(--warning);padding:10px 14px;border-radius:4px;font-size:12px;margin-top:10px}
-.warn-box strong{color:var(--warning)}
-.info-box{background:rgba(91,192,222,.1);border-left:3px solid var(--info);padding:10px 14px;border-radius:4px;font-size:12px;margin-top:10px}
-.info-box strong{color:var(--info)}
-.alert-box{background:rgba(217,83,79,.1);border-left:3px solid var(--danger);padding:10px 14px;border-radius:4px;font-size:12px;margin-top:10px}
-.alert-box strong{color:var(--danger)}
-.kv-table{width:100%;border-collapse:collapse}
-.kv-table td{padding:6px 0;font-size:13px;border-bottom:1px solid var(--border-color)}
-.kv-table tr:last-child td{border-bottom:none}
-.kv-table td:first-child{color:var(--text-muted)}
-.kv-table td:last-child{text-align:right;font-family:"JetBrains Mono",monospace;font-size:12px}
+.sub-title{font-size:11px;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px}
+.table-scroll{overflow-x:auto;border:1px solid var(--border-color);border-radius:6px}
+.data-table{width:100%;border-collapse:collapse;font-size:11px}
+.data-table th{background:var(--bg-surface-2);text-align:left;padding:6px 8px;border-bottom:1px solid var(--border-color);font-size:10px;text-transform:uppercase;letter-spacing:.4px;color:var(--text-muted);font-weight:700}
+.data-table td{padding:5px 8px;border-bottom:1px solid var(--border-color);font-family:"JetBrains Mono",Consolas,monospace;font-size:11px;white-space:nowrap}
+.data-table tr:last-child td{border-bottom:none}
 .code-block{background:var(--bg-body);border:1px solid var(--border-color);border-radius:4px;padding:10px;font-family:"JetBrains Mono",monospace;font-size:11px;line-height:1.5;color:var(--text-main);white-space:pre-wrap;word-break:break-all;max-height:200px;overflow-y:auto}
-.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:11px;color:var(--text-muted);margin-top:8px}
-.legend-item{display:flex;align-items:center;gap:5px}
-.legend-swatch{display:inline-block;width:12px;height:12px;border-radius:2px}
+.inline-ctl{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:10px 12px;background:var(--bg-surface-2);border-radius:8px;margin-top:4px}
+.inline-ctl label{font-size:12px;font-weight:700;color:var(--text-muted)}
+.inline-ctl select,.inline-ctl input{background:var(--bg-body);color:var(--text-main);border:1px solid var(--border-color);border-radius:5px;padding:5px 8px;font-size:12px;font-family:inherit}
+.btn{padding:6px 14px;border-radius:6px;border:1px solid var(--border-color);background:var(--bg-surface);color:var(--text-main);cursor:pointer;font-size:12px;font-weight:600;font-family:inherit}
+.btn:hover{background:var(--bg-surface-2);border-color:var(--primary)}
+.btn-primary{background:var(--primary);color:#fff;border-color:var(--primary)}
+.btn-primary:hover{background:var(--primary-hover)}
+.warn-box{background:rgba(232,163,61,.1);border-left:3px solid var(--warning);padding:10px 14px;border-radius:4px;font-size:12px;margin-top:10px}
+.warn-box strong{color:var(--warning)}
+.info-box{background:rgba(58,168,201,.1);border-left:3px solid var(--info);padding:10px 14px;border-radius:4px;font-size:12px;margin-top:10px}
+.info-box strong{color:var(--info)}
 .loading{text-align:center;padding:40px;color:var(--text-muted)}
 .spinner{display:inline-block;width:24px;height:24px;border:3px solid var(--border-color);border-top-color:var(--primary);border-radius:50%;animation:spin .8s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
-.disclaimer{margin-top:20px;padding-top:15px;border-top:1px solid var(--border-color);font-size:11px;color:var(--text-muted);line-height:1.5;text-align:justify;flex-shrink:0}
-.main-content::-webkit-scrollbar{width:8px}
-.main-content::-webkit-scrollbar-track{background:transparent}
-.main-content::-webkit-scrollbar-thumb{background:var(--border-color);border-radius:4px}
-.main-content::-webkit-scrollbar-thumb:hover{background:var(--text-muted)}
-.debug-toggle{position:fixed;top:4px;right:4px;z-index:9999;background:var(--bg-surface);border:1px solid var(--border-color);border-radius:4px;padding:2px 8px;font-size:10px;cursor:pointer;color:var(--text-muted);font-family:inherit}
-.debug-toggle:hover{color:var(--text-main);background:var(--bg-surface-2)}
-.debug-panel{position:fixed;top:24px;right:4px;z-index:9999;background:var(--bg-surface);border:1px solid var(--border-color);border-radius:4px;padding:8px;max-width:480px;max-height:300px;overflow:auto;font-family:monospace;font-size:10px;line-height:1.4;color:var(--text-main);box-shadow:0 4px 12px rgba(0,0,0,.25)}
-.debug-panel h5{margin:0 0 4px;font-size:10px;text-transform:uppercase;color:var(--text-muted)}
-.debug-line{padding:1px 0;border-bottom:1px dotted var(--border-color);word-break:break-all}
-.debug-line.err{color:var(--danger)}
-.debug-line.ok{color:var(--success)}
-.debug-line.warn{color:var(--warning)}
+.disclaimer{margin-top:20px;padding-top:15px;border-top:1px solid var(--border-color);font-size:11px;color:var(--text-muted);line-height:1.5;text-align:justify;flex-shrink:0;padding-bottom:12px}
 </style>
 </head>
 <body>
-<!-- VANILLA FALLBACK LOG — works even if Vue fails to mount -->
-<div id="vlog" style="position:fixed;bottom:0;left:0;right:0;max-height:45vh;overflow:auto;background:rgba(0,0,0,.92);color:#0f0;font-family:monospace;font-size:11px;padding:8px;z-index:99999;line-height:1.4;border-top:2px solid #f00">
-<div style="color:#ff0;font-weight:bold;margin-bottom:6px">⚠ VANILLA DEBUG LOG (always visible — close after debugging) [<a href="#" onclick="document.getElementById('vlog').style.display='none';return false" style="color:#0ff">hide</a>]</div>
-<div id="vlog-body"></div>
-</div>
-<script>
-// Pure vanilla log capture — runs BEFORE Vue, captures everything
-(function(){
-  var body=document.getElementById('vlog-body');
-  function add(cls,text){
-    var d=new Date(),t=d.toTimeString().slice(0,8);
-    var line=document.createElement('div');
-    line.style.color=cls==='err'?'#f55':cls==='ok'?'#5f5':cls==='warn'?'#fa0':'#ccc';
-    line.style.borderBottom='1px dotted #333';
-    line.style.padding='1px 0';
-    line.textContent=t+' '+cls.toUpperCase()+': '+text;
-    body.appendChild(line);
-    // Keep only last 50 lines
-    while(body.children.length>50)body.removeChild(body.firstChild);
-    body.scrollTop=body.scrollHeight;
-  }
-  window.__vlog=add;
-  add('ok','vanilla log ready — script is executing');
-  // Capture any uncaught errors globally
-  window.addEventListener('error',function(e){
-    add('err','UNCAUGHT: '+(e.message||e.error)+' at '+(e.filename||'?')+':'+(e.lineno||'?'));
-  });
-  window.addEventListener('unhandledrejection',function(e){
-    add('err','PROMISE: '+(e.reason&&e.reason.message?e.reason.message:e.reason));
-  });
-  // Try to capture Vue load failure
-  if(typeof Vue==='undefined'){
-    add('warn','Vue global not yet defined (will check again after vue.global.prod.js loads)');
-  }else{
-    add('ok','Vue global IS defined (typeof Vue='+typeof Vue+', version='+(Vue.version||'?')+')');
-  }
-})();
-</script>
 <div id="app">
-<!-- Plugin Info Banner -->
-<div class="section" style="margin-bottom:14px;padding:12px 16px;background:linear-gradient(135deg,var(--primary),var(--primary-hover));color:white;border-radius:6px;border:none;box-shadow:0 2px 8px rgba(51,122,183,0.3);">
-  <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
-    <span style="font-size:24px;">📊</span>
-    <div style="flex:1;min-width:200px;">
-      <h3 style="margin:0 0 6px 0;font-size:15px;font-weight:600;">Expectancy Mapper</h3>
-      <p style="margin:0;font-size:12px;opacity:0.95;line-height:1.5;">
-        <strong>Mapea expectancy por dimensión temporal</strong> y genera filtros SQX para excluir celdas destructoras. 
-        4 KPIs: total trades, expectancy global, # celdas destructoras (N ≥ min Y expectancy < 0), PnL recuperable filtrando. 
-        3 tabs heatmap: Day of Week (7 columnas), Hour of Day (24 cols, broker TZ), Month (12 cols). 
-        Cada celda muestra expectancy + N trades con ⚠️ si N < mínimo. 
-        Generador de filtros (4º tab): detecta celdas destructoras y genera código condición SQX listo para AlgoWizard.
-      </p>
-    </div>
-    <span style="font-size:11px;opacity:0.8;padding:4px 10px;background:rgba(255,255,255,0.2);border-radius:12px;">GET_ORDERS + GET_STATS</span>
-  </div>
-</div>
-
-<!-- VANILLA FALLBACK LOG — works even if Vue fails to mount -->
-<div id="vlog" style="position:fixed;bottom:0;left:0;right:0;max-height:45vh;overflow:auto;background:rgba(0,0,0,.92);color:#0f0;font-family:monospace;font-size:11px;padding:8px;z-index:99999;line-height:1.4;border-top:2px solid #f00">
-<div style="color:#ff0;font-weight:bold;margin-bottom:6px">⚠ VANILLA DEBUG LOG (always visible — close after debugging) [<a href="#" onclick="document.getElementById('vlog').style.display='none';return false" style="color:#0ff">hide</a>]</div>
-<div id="vlog-body"></div>
-</div>
-<script>
-// Pure vanilla log capture — runs BEFORE Vue, captures everything
-(function(){
-  var body=document.getElementById('vlog-body');
-  function add(cls,text){
-    var d=new Date(),t=d.toTimeString().slice(0,8);
-    var line=document.createElement('div');
-    line.style.color=cls==='err'?'#f55':cls==='ok'?'#5f5':cls==='warn'?'#fa0':'#ccc';
-    line.style.borderBottom='1px dotted #333';
-    line.style.padding='1px 0';
-    line.textContent=t+' '+cls.toUpperCase()+': '+text;
-    body.appendChild(line);
-    while(body.children.length>50)body.removeChild(body.firstChild);
-    body.scrollTop=body.scrollHeight;
-  }
-  window.__vlog=add;
-  add('ok','vanilla log ready — script is executing');
-  window.addEventListener('error',function(e){
-    add('err','UNCAUGHT: '+(e.message||e.error)+' at '+(e.filename||'?')+':'+(e.lineno||'?'));
-  });
-  window.addEventListener('unhandledrejection',function(e){
-    add('err','PROMISE: '+(e.reason&&e.reason.message?e.reason.message:e.reason));
-  });
-  if(typeof Vue==='undefined'){
-    add('warn','Vue global not yet defined (will check again after vue.global.prod.js loads)');
-  }else{
-    add('ok','Vue global IS defined (typeof Vue='+typeof Vue+', version='+(Vue.version||'?')+')');
-  }
-})();
-</script>
 <div class="header">
 <div class="header-top">
-<h2>📊 Expectancy Mapper <span class="strategy-name" v-if="strategy?.strategyName">— {{ strategy.strategyName }}</span></h2>
+<h2>📊 Expectancy Mapper</h2>
+<div class="strategy-chip" v-if="strategy?.strategyName">{{ strategy.strategyName }}</div>
 </div>
-<div class="tabs">
-<div class="tab" :class="{active:activeTab==='dayOfWeek'}" @click="activeTab='dayOfWeek'">📅 {{ t('tabDayOfWeek') }}</div>
-<div class="tab" :class="{active:activeTab==='hourOfDay'}" @click="activeTab='hourOfDay'">🕐 {{ t('tabHourOfDay') }}</div>
-<div class="tab" :class="{active:activeTab==='month'}" @click="activeTab='month'">📆 {{ t('tabMonth') }}</div>
-<div class="tab" :class="{active:activeTab==='filters'}" @click="activeTab='filters'">🔧 {{ t('tabFilters') }}</div>
+<div class="header-meta" v-if="strategy?.projectName">
+<span>{{ strategy.projectName }}</span><span>·</span><span>{{ strategy.databankName }}</span>
 </div>
 </div>
 <div class="main-content">
-<div v-if="!strategy || !strategy.projectName" class="empty-state"><div class="empty-state-icon">🎯</div><p>{{ t('selectStrategy') }}</p></div>
-<div v-else-if="loading" class="loading"><div class="spinner"></div><p style="margin-top:10px">{{ t('loading') }}</p></div>
-<div v-else-if="!analysis" class="empty-state"><div class="empty-state-icon">📊</div><p>{{ t('noData') }}</p></div>
+<div v-if="!strategy?.projectName" class="empty-state"><div class="empty-state-icon">🎯</div><p>{{ t('selectStrategy') }}</p></div>
+<template v-else>
 
-<div v-if="analysis">
-<div>
+<!-- Controls (always visible so the configuration can be changed) -->
+<div class="controls">
+<div class="ctl-group">
+<span class="ctl-label">{{ t('direction') }}</span>
+<div class="seg">
+<button :class="{active:directionFilter==='0'}" @click="directionFilter='0'">{{ t('dirAll') }}</button>
+<button :class="{active:directionFilter==='1'}" @click="directionFilter='1'">{{ t('dirLong') }}</button>
+<button :class="{active:directionFilter==='-1'}" @click="directionFilter='-1'">{{ t('dirShort') }}</button>
+</div>
+</div>
+<div class="ctl-group">
+<span class="ctl-label">{{ t('minN') }}</span>
+<input type="number" v-model.number="minN" min="5" max="100" step="5" style="width:60px">
+</div>
+<span class="trade-chip">{{ t('showingN').replace('{n}', analysis?.totalTrades ?? 0) }}</span>
+</div>
+
+<div v-if="loading" class="loading"><div class="spinner"></div><p style="margin-top:10px">{{ t('loading') }}</p></div>
+<div v-else-if="!analysis" class="empty-state"><div class="empty-state-icon">📊</div><p>{{ filterEmpty ? t('noFilterTrades') : t('noData') }}</p></div>
+<template v-else>
 
 <!-- KPIs -->
 <div class="kpi-grid">
-<div class="kpi"><div class="kpi-label">{{ t('kpiTotalTrades') }}</div><div class="kpi-value">{{ analysis.totalTrades }}</div></div>
-<div class="kpi"><div class="kpi-label">{{ t('kpiGlobalExpectancy') }}</div><div class="kpi-value">{{ analysis.globalExpectancy.toFixed(2) }}</div><div class="kpi-sub">{{ t('kpiPerTrade') }}</div></div>
-<div class="kpi"><div class="kpi-label">{{ t('kpiDestructors') }}</div><div class="kpi-value" :class="kpiDestructorClass">{{ analysis.destructorCount }}</div><div class="kpi-sub">{{ t('kpiCells') }}</div></div>
-<div class="kpi"><div class="kpi-label">{{ t('kpiRecoverable') }}</div><div class="kpi-value" :class="kpiRecoverableClass">{{ formatMoney(analysis.recoverablePnl) }}</div><div class="kpi-sub">{{ t('kpiByFiltering') }}</div></div>
+<div class="kpi"><div class="kpi-label metric-name" :data-tip="t('kpiTotalTradesTip')">{{ t('kpiTotalTrades') }}</div><div class="kpi-value">{{ analysis.totalTrades }}</div><div class="kpi-sub">{{ t('kpiByFiltering') }}</div></div>
+<div class="kpi"><div class="kpi-label metric-name" :data-tip="t('kpiGlobalExpectancyTip')">{{ t('kpiGlobalExpectancy') }}</div><div class="kpi-value" :class="analysis.globalExpectancy>=0?'value-good':'value-bad'">{{ analysis.globalExpectancy.toFixed(2) }}</div><div class="kpi-sub">{{ t('kpiPerTrade') }}</div></div>
+<div class="kpi"><div class="kpi-label metric-name" :data-tip="t('kpiDestructorsTip')">{{ t('kpiDestructors') }}</div><div class="kpi-value" :class="kpiDestructorClass">{{ analysis.destructorCount }}</div><div class="kpi-sub">{{ t('kpiCells') }}</div></div>
+<div class="kpi"><div class="kpi-label metric-name" :data-tip="t('kpiRecoverableTip')">{{ t('kpiRecoverable') }}</div><div class="kpi-value" :class="kpiRecoverableClass">{{ formatMoney(analysis.recoverablePnl) }}</div><div class="kpi-sub">{{ t('kpiByFiltering') }}</div></div>
 </div>
 
 <!-- Heatmap: Day of Week -->
-<div v-if="activeTab==='dayOfWeek'" class="section">
-<h4 class="section-title">📅 {{ t('titleDayOfWeek') }} <span class="metric-name" :data-tip="t('dayOfWeekTip')" style="font-size:13px;color:var(--info);border:none;margin-left:4px">ⓘ</span></h4>
+<div class="section">
+<div class="section-head">
+<h4 class="section-title">📅 {{ t('titleDayOfWeek') }}</h4>
+<span class="hint metric-name" :data-tip="t('dayOfWeekTip')">ⓘ</span>
+</div>
 <div class="heatmap" :style="{gridTemplateColumns: gridDayOfWeek}">
 <div class="heatmap-cell header"></div>
 <div v-for="d in dayNames" :key="'hh-dow-'+d" class="heatmap-cell header">{{ d }}</div>
@@ -225,12 +146,15 @@ body{margin:0;padding:20px;background:var(--bg-body);color:var(--text-main);font
 <span class="n-value">n={{ cell.n }}{{ cellNValue(cell) }}</span>
 </div>
 </div>
-<p class="legend">{{ t('hmNegative') }} · {{ t('hmPositive') }}</p>
+<div class="heatmap-legend"><span>{{ t('hmNegative') }}</span><div class="heatmap-legend-bar"></div><span>{{ t('hmPositive') }}</span></div>
 </div>
 
 <!-- Heatmap: Hour of Day -->
-<div v-if="activeTab==='hourOfDay'" class="section">
-<h4 class="section-title">🕐 {{ t('titleHourOfDay') }} <span class="metric-name" :data-tip="t('hourOfDayTip')" style="font-size:13px;color:var(--info);border:none;margin-left:4px">ⓘ</span></h4>
+<div class="section">
+<div class="section-head">
+<h4 class="section-title">🕐 {{ t('titleHourOfDay') }}</h4>
+<span class="hint metric-name" :data-tip="t('hourOfDayTip')">ⓘ</span>
+</div>
 <div class="heatmap" :style="{gridTemplateColumns: gridHourOfDay}">
 <div class="heatmap-cell header"></div>
 <div v-for="h in 24" :key="'hh-hod-'+h" class="heatmap-cell header">{{ h-1 }}</div>
@@ -240,12 +164,15 @@ body{margin:0;padding:20px;background:var(--bg-body);color:var(--text-main);font
 <span class="n-value">n={{ cell.n }}{{ cellNValue(cell) }}</span>
 </div>
 </div>
-<p class="legend">{{ t('hmNegative') }} · {{ t('hmPositive') }}</p>
+<div class="heatmap-legend"><span>{{ t('hmNegative') }}</span><div class="heatmap-legend-bar"></div><span>{{ t('hmPositive') }}</span></div>
 </div>
 
 <!-- Heatmap: Month -->
-<div v-if="activeTab==='month'" class="section">
-<h4 class="section-title">📆 {{ t('titleMonth') }} <span class="metric-name" :data-tip="t('monthTip')" style="font-size:13px;color:var(--info);border:none;margin-left:4px">ⓘ</span></h4>
+<div class="section">
+<div class="section-head">
+<h4 class="section-title">📆 {{ t('titleMonth') }}</h4>
+<span class="hint metric-name" :data-tip="t('monthTip')">ⓘ</span>
+</div>
 <div class="heatmap" :style="{gridTemplateColumns: gridMonth}">
 <div class="heatmap-cell header"></div>
 <div v-for="m in 12" :key="'hh-mon-'+m" class="heatmap-cell header">{{ t('monthShort'+m) }}</div>
@@ -255,105 +182,93 @@ body{margin:0;padding:20px;background:var(--bg-body);color:var(--text-main);font
 <span class="n-value">n={{ cell.n }}{{ cellNValue(cell) }}</span>
 </div>
 </div>
-<p class="legend">{{ t('hmNegative') }} · {{ t('hmPositive') }}</p>
+<div class="heatmap-legend"><span>{{ t('hmNegative') }}</span><div class="heatmap-legend-bar"></div><span>{{ t('hmPositive') }}</span></div>
 </div>
 
 <!-- Filter Generator -->
-<div v-if="activeTab==='filters'" class="section">
-<h4 class="section-title">🔧 {{ t('titleFilters') }} <span class="metric-name" :data-tip="t('filtersTip')" style="font-size:13px;color:var(--info);border:none;margin-left:4px">ⓘ</span></h4>
-<div class="controls">
-<div class="group">
-<label>{{ t('minN') }}:</label>
-<input type="number" v-model.number="minN" min="5" max="100" step="5" style="width:60px">
+<div class="section">
+<div class="section-head">
+<h4 class="section-title">🔧 {{ t('titleFilters') }}</h4>
+<span class="hint metric-name" :data-tip="t('filtersTip')">ⓘ</span>
 </div>
-<div class="group">
+<div class="inline-ctl">
 <label>{{ t('dim') }}:</label>
 <select v-model="filterDim">
 <option value="dayOfWeek">{{ t('tabDayOfWeek') }}</option>
 <option value="hourOfDay">{{ t('tabHourOfDay') }}</option>
 <option value="month">{{ t('tabMonth') }}</option>
 </select>
-</div>
 <button class="btn btn-primary" @click="generateFilters">{{ t('generateBtn') }}</button>
 </div>
 <div v-if="filters.length">
-<h4 class="section-title danger">{{ t('destructorCells') }}</h4>
+<div class="sub-title" style="margin-top:12px">{{ t('destructorCells') }} ({{ filters.length }})</div>
+<div class="table-scroll">
+<table class="data-table">
+<thead><tr><th>{{ t('dim') }}</th><th>{{ t('destructorCell') }}</th><th>n</th><th>{{ t('expectancy') }}</th><th>{{ t('destructorPnl') }}</th></tr></thead>
+<tbody>
+<tr v-for="f in filters" :key="f.dim+'-'+f.key">
+<td>{{ f.dim==='dayOfWeek'?t('tabDayOfWeek'):f.dim==='hourOfDay'?t('tabHourOfDay'):t('tabMonth') }}</td>
+<td>{{ f.label }}</td><td>{{ f.n }}</td>
+<td class="value-bad">{{ f.expectancy.toFixed(2) }}</td>
+<td class="value-bad">{{ formatMoney(f.pnl) }}</td>
+</tr>
+</tbody>
+</table>
 </div>
+<div class="sub-title" style="margin-top:14px">{{ t('sqxCodeLabel') }}</div>
+<div class="code-block">{{ sqxFilterCode }}</div>
+<p style="font-size:11px;color:var(--text-muted);margin:6px 0 0">{{ t('sqxCodeHint') }}</p>
+</div>
+<div v-else-if="generated" class="info-box" style="margin-top:10px"><strong>✓</strong> {{ t('noDestructors') }}</div>
 </div>
 
+</template>
+</template>
 </div>
-</div>
-</div>
+<div class="disclaimer" v-html="t('disclaimerHtml')"></div>
 </div>
 <script>
-try{
-  if(typeof Vue==='undefined'){
-    if(window.__vlog)window.__vlog('err','Vue is UNDEFINED — vue.global.prod.js did not load');
-    throw new Error('Vue not loaded');
-  }
-  if(window.__vlog)window.__vlog('ok','Vue loaded — version '+(Vue.version||'unknown'));
-  const{createApp,ref,computed,onMounted}=Vue;
-  if(window.__vlog)window.__vlog('ok','Vue APIs destructured');
-  createApp({setup(){
+const{createApp,ref,computed,onMounted}=Vue;
+createApp({setup(){
 const strategy=ref(null),loading=ref(false),language=ref('en');
-const stats=ref(null),orders=ref([]);
-const activeTab=ref('dayOfWeek');
+const orders=ref([]);
+const directionFilter=ref('0');
+const filterEmpty=ref(false);
 const minN=ref(20);
 const filterDim=ref('dayOfWeek');
 const filters=ref([]);
-// Debug state — visible in UI so user can diagnose without DevTools
-const debugLog=ref([]);
-const showDebug=ref(false);
-const lastError=ref('');
-function logMsg(cls,text){
-  const d=new Date();
-  const t=d.toTimeString().slice(0,8);
-  debugLog.value.push({time:t,cls,text});
-  if(debugLog.value.length>60)debugLog.value.shift();
-}
+const generated=ref(false);
 const dayNames=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
 const monthShorts=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
-const gridDayOfWeek = '80px repeat(7, minmax(80px, 1fr))';
-const gridHourOfDay = '80px repeat(24, minmax(36px, 1fr))';
-const gridMonth = '120px repeat(12, minmax(56px, 1fr))';
+const gridDayOfWeek='80px repeat(7, minmax(80px, 1fr))';
+const gridHourOfDay='80px repeat(24, minmax(36px, 1fr))';
+const gridMonth='120px repeat(12, minmax(56px, 1fr))';
 
-// Helper methods — extracted from template because Vue 3.5.28 parser
-// fails on inline '>' operators inside attribute values (parses them as
-// tag-closing chars). Computed/methods keep the template parser-safe.
-const kpiDestructorClass=computed(()=>{
-  return (analysis.value && analysis.value.destructorCount > 0) ? 'value-bad' : 'value-good';
-});
-const kpiRecoverableClass=computed(()=>{
-  return (analysis.value && analysis.value.recoverablePnl > 0) ? 'value-good' : 'value-bad';
-});
-const showDestructorSummary=computed(()=>{
-  return activeTab.value !== 'filters' && analysis.value && analysis.value.destructorCount > 0;
-});
+const kpiDestructorClass=computed(()=>(analysis.value&&analysis.value.destructorCount>0)?'value-bad':'value-good');
+const kpiRecoverableClass=computed(()=>(analysis.value&&analysis.value.recoverablePnl>0)?'value-good':'value-bad');
 
-// Cell display helpers — moved out of template to avoid Vue 3.5.28 parser bug
-// with '<'/'>' in inline expressions
-function cellExValue(cell){
-  return cell.n < minN.value ? '—' : cell.expectancy.toFixed(1);
-}
-function cellNValue(cell){
-  return cell.n < minN.value ? ' ⚠️' : '';
-}
+function cellExValue(cell){return cell.n<minN.value?'—':cell.expectancy.toFixed(1);}
+function cellNValue(cell){return cell.n<minN.value?' ⚠️':'';}
 
 const T={
 en:{
 selectStrategy:'Select a strategy from the databank to map expectancy by time dimension.',
 loading:'Loading strategy data...',
 noData:'Not enough trades to map expectancy.',
-tabDayOfWeek:'Day of week',
-tabHourOfDay:'Hour of day',
-tabMonth:'Month',
-tabFilters:'Filters',
+noFilterTrades:'No trades match the current direction filter — change it above to go back.',
+direction:'Direction',dirAll:'All',dirLong:'Long',dirShort:'Short',dirOther:'Other',
+showingN:'Showing {n} trades',
+tabDayOfWeek:'Day of week',tabHourOfDay:'Hour of day',tabMonth:'Month',
 kpiTotalTrades:'Total trades',
+kpiTotalTradesTip:'Trades used for the expectancy map in the selected direction.\nSmaller samples make each cell less reliable.',
 kpiGlobalExpectancy:'Global expectancy',
+kpiGlobalExpectancyTip:'Average P&L per trade across the whole sample (before filtering).\nThe reference the heatmap cells are measured against.',
 kpiPerTrade:'per trade',
 kpiDestructors:'Destructor cells',
-kpiCells:'cells with N≥'+' min',
+kpiDestructorsTip:'Cells with negative expectancy and N ≥ min N across all three dimensions.\nThese are the time windows that consistently destroy value.',
+kpiCells:'cells with N≥min',
 kpiRecoverable:'Recoverable PnL',
+kpiRecoverableTip:'Absolute P&L that would be recovered if all destructor cells were filtered out.\nRough estimate — net of opportunity cost.',
 kpiByFiltering:'by filtering',
 titleDayOfWeek:'Expectancy by day of week',
 titleHourOfDay:'Expectancy by hour of day (broker TZ)',
@@ -361,25 +276,16 @@ titleMonth:'Expectancy by month',
 dayOfWeekTip:'Expectancy per weekday. Expectancy = (WinRate × AvgWin) − (LossRate × AvgLoss). Negative expectancy cells with N≥min are "destructors" — filtering them out would improve the strategy.',
 hourOfDayTip:'Expectancy per hour of day. Use this to detect dead zones in your trading day.',
 monthTip:'Expectancy per calendar month — useful to detect seasonality.',
-hmNegative:'Negative',
-hmPositive:'Positive',
+hmNegative:'Negative',hmPositive:'Positive',
 titleFilters:'Filter generator',
-filtersTip:'Automatically generates SQX-style filter code to exclude cells with negative expectancy and sufficient sample size. Copy the generated code into your SQX strategy conditions.',
-minN:'Min N',
-dim:'Dimension',
-generateBtn:'Generate',
-destructorCells:'Destructor cells',
-destructorTitle:'Destructor cells detected',
-destructorCellsFound:'destructor cells detected',
-destructorDesc:'These time windows consistently destroy value. Excluding them would recover PnL.',
-recoverableDesc:'if filtered out (net of opportunity cost).',
-noDestructors:'No destructor cells with N ≥ threshold. Strategy expectancy is robust across all dimensions checked.',
-sqxCodeLabel:'Generated filter (SQX condition code)',
-sqxCodeHint:'Paste this into the SQX AlgoWizard condition block. Adjust conditions as needed.',
-hodLabel:'Hour',
-monLabel:'Month',
+filtersTip:'Select a dimension and click Generate to list cells with negative expectancy and sufficient sample size, and produce SQX-style filter comments you can adapt in the strategy conditions.',
+minN:'Min N',dim:'Dimension',generateBtn:'Generate',
+destructorCells:'Destructor cells',destructorCell:'Cell',expectancy:'Expectancy',destructorPnl:'P&L',
+noDestructors:'No destructor cells with N ≥ threshold in this dimension. Expectancy is robust there.',
+sqxCodeLabel:'Generated filter (SQX condition comments)',
+sqxCodeHint:'Paste and adapt these conditions in the SQX AlgoWizard condition block.',
+hodLabel:'Hour',monLabel:'Month',
 monthShort1:'Jan',monthShort2:'Feb',monthShort3:'Mar',monthShort4:'Apr',monthShort5:'May',monthShort6:'Jun',monthShort7:'Jul',monthShort8:'Aug',monthShort9:'Sep',monthShort10:'Oct',monthShort11:'Nov',monthShort12:'Dec',
-dayShort0:'Sun',dayShort1:'Mon',dayShort2:'Tue',dayShort3:'Wed',dayShort4:'Thu',dayShort5:'Fri',dayShort6:'Sat',
 dowLabel:'Day',
 lowN:'low sample',
 disclaimerHtml:'<strong>This analysis is provided strictly for informational and educational purposes within StrategyQuant X.</strong> It does not constitute financial, investment, or trading advice. All results, including backtests and simulations, are based on historical data and hypothetical performance, which may not reflect future market conditions. Past performance is not indicative of future results. Trading involves substantial risk, and you should perform your own independent research and consult with a qualified financial advisor before making any investment decisions. <strong>This tool uses statistical mathematics based on historical sequences; actual market execution may vary significantly.</strong>'
@@ -388,16 +294,20 @@ es:{
 selectStrategy:'Selecciona una estrategia del databank para mapear expectancy por dimensión temporal.',
 loading:'Cargando datos de la estrategia...',
 noData:'No hay suficientes trades para mapear expectancy.',
-tabDayOfWeek:'Día semana',
-tabHourOfDay:'Hora del día',
-tabMonth:'Mes',
-tabFilters:'Filtros',
+noFilterTrades:'No hay trades que coincidan con el filtro de dirección actual — cámbialo arriba para volver.',
+direction:'Dirección',dirAll:'Todos',dirLong:'Largos',dirShort:'Cortos',dirOther:'Otro',
+showingN:'Mostrando {n} trades',
+tabDayOfWeek:'Día semana',tabHourOfDay:'Hora del día',tabMonth:'Mes',
 kpiTotalTrades:'Total trades',
+kpiTotalTradesTip:'Trades usados para el mapa de expectancy en la dirección seleccionada.\nMuestras pequeñas hacen cada celda menos fiable.',
 kpiGlobalExpectancy:'Expectancy global',
+kpiGlobalExpectancyTip:'P&L promedio por trade en toda la muestra (antes de filtrar).\nLa referencia contra la que se miden las celdas del heatmap.',
 kpiPerTrade:'por trade',
 kpiDestructors:'Celdas destructoras',
+kpiDestructorsTip:'Celdas con expectancy negativa y N ≥ N mín en las tres dimensiones.\nSon las ventanas temporales que destruyen valor consistentemente.',
 kpiCells:'celdas con N≥mín',
 kpiRecoverable:'PnL recuperable',
+kpiRecoverableTip:'P&L absoluto que se recuperaría si se filtraran todas las celdas destructoras.\nEstimación bruta — neto del coste de oportunidad.',
 kpiByFiltering:'filtrando',
 titleDayOfWeek:'Expectancy por día de semana',
 titleHourOfDay:'Expectancy por hora del día (TZ broker)',
@@ -405,35 +315,27 @@ titleMonth:'Expectancy por mes',
 dayOfWeekTip:'Expectancy por día de la semana. Expectancy = (WinRate × AvgWin) − (LossRate × AvgLoss). Celdas con expectancy negativa y N≥mín son "destructoras" — filtrarlas mejoraría la estrategia.',
 hourOfDayTip:'Expectancy por hora del día. Útil para detectar zonas muertas en tu horario de trading.',
 monthTip:'Expectancy por mes del calendario — útil para detectar estacionalidad.',
-hmNegative:'Negativo',
-hmPositive:'Positivo',
+hmNegative:'Negativo',hmPositive:'Positivo',
 titleFilters:'Generador de filtros',
-filtersTip:'Genera automáticamente código de filtro estilo SQX para excluir celdas con expectancy negativa y suficiente muestra. Copia el código generado en las condiciones de tu estrategia SQX.',
-minN:'N mín',
-dim:'Dimensión',
-generateBtn:'Generar',
-destructorCells:'Celdas destructoras',
-destructorTitle:'Celdas destructoras detectadas',
-destructorCellsFound:'celdas destructoras detectadas',
-destructorDesc:'Estas ventanas temporales destruyen valor consistentemente. Excluirlas recuperaría PnL.',
-recoverableDesc:'si se filtraran (neto del coste de oportunidad).',
-noDestructors:'No hay celdas destructoras con N ≥ umbral. La expectancy de la estrategia es robusta en todas las dimensiones comprobadas.',
-sqxCodeLabel:'Filtro generado (código de condición SQX)',
-sqxCodeHint:'Pega esto en el bloque de condiciones de AlgoWizard de SQX. Ajusta las condiciones según necesites.',
-hodLabel:'Hora',
-monLabel:'Mes',
+filtersTip:'Selecciona una dimensión y pulsa Generar para listar las celdas con expectancy negativa y muestra suficiente, y producir comentarios de filtro estilo SQX que puedes adaptar en las condiciones de la estrategia.',
+minN:'N mín',dim:'Dimensión',generateBtn:'Generar',
+destructorCells:'Celdas destructoras',destructorCell:'Celda',expectancy:'Expectancy',destructorPnl:'P&L',
+noDestructors:'No hay celdas destructoras con N ≥ umbral en esta dimensión. La expectancy es robusta ahí.',
+sqxCodeLabel:'Filtro generado (comentarios de condición SQX)',
+sqxCodeHint:'Pega y adapta estas condiciones en el bloque de condiciones de AlgoWizard de SQX.',
+hodLabel:'Hora',monLabel:'Mes',
 monthShort1:'Ene',monthShort2:'Feb',monthShort3:'Mar',monthShort4:'Abr',monthShort5:'May',monthShort6:'Jun',monthShort7:'Jul',monthShort8:'Ago',monthShort9:'Sep',monthShort10:'Oct',monthShort11:'Nov',monthShort12:'Dic',
-dayShort0:'Dom',dayShort1:'Lun',dayShort2:'Mar',dayShort3:'Mié',dayShort4:'Jue',dayShort5:'Vie',dayShort6:'Sáb',
 dowLabel:'Día',
 lowN:'muestra baja',
 disclaimerHtml:'<strong>Este análisis se proporciona estrictamente con fines informativos y educativos dentro de StrategyQuant X.</strong> No constituye asesoramiento financiero, de inversión o de trading. Todos los resultados, incluidos backtests y simulaciones, se basan en datos históricos y rendimiento hipotético, que pueden no reflejar las condiciones futuras del mercado. El rendimiento pasado no es indicativo de resultados futuros. El trading implica un riesgo sustancial, y debes realizar tu propia investigación independiente y consultar a un asesor financiero autorizado antes de tomar decisiones de inversión o trading. <strong>Esta herramienta utiliza matemática estadística basada en secuencias históricas; la ejecución real del mercado puede variar significativamente.</strong>'
 }
 };
 function t(k){return T[language.value]?.[k]||T.en[k]||k;}
-function toggleDebug(){showDebug.value=!showDebug.value;}
 function isValid(d){return d?.projectName?.trim()&&d?.databankName?.trim()&&d?.strategyName?.trim();}
 function parsePL(o){return parseFloat(o.ProfitLoss||o['Profit/Loss'])||0;}
 function formatMoney(v){if(v==null||!isFinite(v))return'—';const sign=v<0?'-':'';const abs=Math.abs(v);if(abs>=1000)return sign+abs.toLocaleString(undefined,{maximumFractionDigits:0});return sign+abs.toFixed(2);}
+function dirKey(t){const n=parseInt(t);if(n===1||n===3||n===5||n===7)return'long';if(n===2||n===4||n===6||n===8)return'short';return'other';}
+function toDate(v){if(v==null)return null;if(typeof v==='number'){const d=new Date(v);return isFinite(d.getTime())?d:null;}if(typeof v==='string'&&/^\d+$/.test(v.trim())){const d=new Date(Number(v));return isFinite(d.getTime())?d:null;}const iso=String(v).replace(/\./g,'-').replace(' ','T');const d=new Date(iso);return isFinite(d.getTime())?d:null;}
 
 function computeCellExpectancy(tradePnls){
 if(tradePnls.length===0)return{n:0,expectancy:0,pnl:0,wins:0,losses:0};
@@ -448,36 +350,30 @@ return{n:tradePnls.length,expectancy,pnl:tradePnls.reduce((a,b)=>a+b,0),wins:win
 
 const analysis=computed(()=>{
 if(!orders.value?.length)return null;
-try{
-const sorted=orders.value.filter(o=>o.OpenTime);
-if(sorted.length<10)return null;
+let sorted=orders.value.filter(o=>o.OpenTime&&Math.abs(parsePL(o))<1e7);
+const hasBase=sorted.length>=10;
+if(directionFilter.value==='1')sorted=sorted.filter(o=>dirKey(o.Type)==='long');
+else if(directionFilter.value==='-1')sorted=sorted.filter(o=>dirKey(o.Type)==='short');
+if(sorted.length<10){filterEmpty.value=hasBase;return null;}
+filterEmpty.value=false;
 const allPnls=sorted.map(parsePL);
 const globalExpectancy=allPnls.reduce((a,b)=>a+b,0)/allPnls.length;
-// By day of week (0=Sun, 6=Sat)
 const dayBuckets=Array(7).fill(null).map(()=>[]);
-for(const o of sorted){const d=new Date(o.OpenTime).getDay();if(d>=0&&d<7)dayBuckets[d].push(parsePL(o));}
-const dayOfWeek=dayBuckets.map((arr,i)=>({key:i,label:dayNames[i],...computeCellExpectancy(arr)}));
-// By hour of day
 const hourBuckets=Array(24).fill(null).map(()=>[]);
-for(const o of sorted){const h=new Date(o.OpenTime).getHours();if(h>=0&&h<24)hourBuckets[h].push(parsePL(o));}
-const hourOfDay=hourBuckets.map((arr,h)=>({key:h,label:h+'h',...computeCellExpectancy(arr)}));
-// By month
 const monthBuckets=Array(12).fill(null).map(()=>[]);
-for(const o of sorted){const m=new Date(o.OpenTime).getMonth();if(m>=0&&m<12)monthBuckets[m].push(parsePL(o));}
+for(const o of sorted){const d=toDate(o.OpenTime);if(!d)continue;dayBuckets[d.getDay()].push(parsePL(o));}
+for(const o of sorted){const d=toDate(o.OpenTime);if(!d)continue;hourBuckets[d.getHours()].push(parsePL(o));}
+for(const o of sorted){const d=toDate(o.OpenTime);if(!d)continue;monthBuckets[d.getMonth()].push(parsePL(o));}
+const dayOfWeek=dayBuckets.map((arr,i)=>({key:i,label:dayNames[i],...computeCellExpectancy(arr)}));
+const hourOfDay=hourBuckets.map((arr,h)=>({key:h,label:h+'h',...computeCellExpectancy(arr)}));
 const byMonth=monthBuckets.map((arr,m)=>({key:m,label:monthShorts[m],...computeCellExpectancy(arr)}));
-// Destructors (cells with expectancy<0 and N>=minN)
 const destructors=[
-...dayOfWeek.filter(c=>c.n>=minN.value&&c.expectancy<0).map(c=>({dim:'dayOfWeek',key:c.key,label:t('dayShort'+c.key),expectancy:c.expectancy,n:c.n,pnl:c.pnl})),
+...dayOfWeek.filter(c=>c.n>=minN.value&&c.expectancy<0).map(c=>({dim:'dayOfWeek',key:c.key,label:dayNames[c.key],expectancy:c.expectancy,n:c.n,pnl:c.pnl})),
 ...hourOfDay.filter(c=>c.n>=minN.value&&c.expectancy<0).map(c=>({dim:'hourOfDay',key:c.key,label:c.key+':00',expectancy:c.expectancy,n:c.n,pnl:c.pnl})),
 ...byMonth.filter(c=>c.n>=minN.value&&c.expectancy<0).map(c=>({dim:'month',key:c.key,label:monthShorts[c.key],expectancy:c.expectancy,n:c.n,pnl:c.pnl}))
 ];
 const recoverablePnl=destructors.reduce((a,b)=>a+Math.abs(b.pnl),0);
 return{totalTrades:sorted.length,globalExpectancy,dayOfWeek,hourOfDay,byMonth,destructors,destructorCount:destructors.length,recoverablePnl};
-}catch(err){
-lastError.value='analysis: '+err.message;
-logMsg('err','analysis threw: '+err.message);
-return null;
-}
 });
 
 function cellClass(cell){
@@ -495,15 +391,11 @@ function cellTooltip(cell){
 if(!cell||cell.n===0)return t('noData');
 return 'n='+cell.n+' · Wins: '+cell.wins+' · Losses: '+cell.losses+' · P&L: '+formatMoney(cell.pnl)+' · Expectancy: '+cell.expectancy.toFixed(2)+(cell.n<minN.value?' ('+t('lowN')+')':'');
 }
-function filterExpectancyClass(f){
-  if(!f)return '';
-  return f.expectancy < 0 ? 'value-bad' : 'value-mid';
-}
 
 function generateFilters(){
+generated.value=true;
 filters.value=[];
-const map={dayOfWeek:'dayOfWeek',hourOfDay:'hourOfDay',month:'month'};
-const source=analysis.value[filterDim.value];
+const source=analysis.value?analysis.value[filterDim.value]:null;
 if(!source)return;
 const dayMap=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
 for(const cell of source){
@@ -514,96 +406,38 @@ filters.value.push({...cell,label:filterDim.value==='dayOfWeek'?dayMap[cell.key]
 }
 const sqxFilterCode=computed(()=>{
 if(!filters.value.length)return'// No destructor cells with N ≥ '+minN.value;
-const lines=filters.value.map(f=>{
-if(f.dim==='dayOfWeek')return'// Exclude '+f.label+' (n='+f.n+', expectancy='+f.expectancy.toFixed(2)+')';
-if(f.dim==='hourOfDay')return'// Exclude hour '+f.label+' (n='+f.n+', expectancy='+f.expectancy.toFixed(2)+')';
-if(f.dim==='month')return'// Exclude month '+f.label+' (n='+f.n+', expectancy='+f.expectancy.toFixed(2)+')';
-});
-return lines.join('\n');
+return filters.value.map(f=>{
+if(f.dim==='dayOfWeek')return'// Exclude day: '+f.label+' (n='+f.n+', expectancy='+f.expectancy.toFixed(2)+')';
+if(f.dim==='hourOfDay')return'// Exclude hour: '+f.label+' (n='+f.n+', expectancy='+f.expectancy.toFixed(2)+')';
+return'// Exclude month: '+f.label+' (n='+f.n+', expectancy='+f.expectancy.toFixed(2)+')';
+}).join('\n');
 });
 
 let loadRid=0;
 function requestAll(){
-if(!isValid(strategy.value)){
-  logMsg('warn','requestAll skipped — strategy invalid');
-  return;
-}
+if(!isValid(strategy.value))return;
 loadRid++;const rid=loadRid;
-loading.value=true;stats.value=null;orders.value=[];
-filters.value=[];
-logMsg('ok','requestAll rid='+rid+' for '+strategy.value.strategyName);
-// Send requests immediately — no setTimeout. The previous 120ms delay caused
-// race conditions with SQX's message loop and made ORDERS_RESPONSE never arrive
-// when the user clicked through strategies quickly (matches Prop analytics flow).
-try{
-  window.parent.postMessage({type:'GET_STATS',params:{resultKey:'Portfolio',direction:'0',sampleType:'127',plType:'10'}},'*');
-  window.parent.postMessage({type:'GET_ORDERS',params:{resultKey:'Portfolio',direction:'0',sampleType:'127'}},'*');
-}catch(err){lastError.value='postMessage: '+err.message;logMsg('err','postMessage: '+err.message);}
-setTimeout(()=>{if(rid===loadRid){loading.value=false;logMsg('warn','timeout 9s reached, forcing loading=false');}},9000);
+loading.value=true;orders.value=[];filters.value=[];generated.value=false;filterEmpty.value=false;
+window.parent.postMessage({type:'GET_ORDERS',params:{resultKey:'Portfolio',direction:directionFilter.value,sampleType:'127'}},'*');
+setTimeout(()=>{if(rid===loadRid){loading.value=false;}},9000);
 }
 
 function handleMessage(e){
-try{
-if(!e.data||!e.data.type)return;
-console.log('[SQX PLUGIN]',e.data.type,e.data);
 const{type,data,theme}=e.data;
-var msgType=type+' ('+(data?(typeof data==='object'?(Array.isArray(data)?'array['+data.length+']':'object'):typeof data):'no data')+')';
-logMsg('',msgType);
-// Also push critical events to vanilla log
-if(window.__vlog){
-  if(type==='STRATEGY_DATA')window.__vlog('ok','STRATEGY_DATA project='+(data&&data.projectName)+' strategy='+(data&&data.strategyName));
-  else if(type==='ORDERS_RESPONSE')window.__vlog('ok','ORDERS_RESPONSE n='+(data&&data.orders?data.orders.length:'null'));
-  else if(type==='STATS_RESPONSE')window.__vlog('ok','STATS_RESPONSE received');
-  else if(type==='SET_THEME')window.__vlog('','SET_THEME='+theme);
-  else if(type==='SET_LANGUAGE')window.__vlog('','SET_LANGUAGE='+(typeof data==='string'?data:JSON.stringify(data).substring(0,50)));
-}
 if(type==='SET_THEME'){document.documentElement.setAttribute('data-theme',theme);return;}
 if(type==='SET_LANGUAGE'){if(data&&T[data])language.value=data;else if(typeof data==='string')language.value=data.startsWith('es')?'es':'en';return;}
-if(type==='STRATEGY_DATA'){
-  strategy.value=data;
-  const ok=isValid(data);
-  logMsg(ok?'ok':'warn','STRATEGY_DATA valid='+ok+(data.strategyName?' name='+data.strategyName:''));
-  if(ok)requestAll();
-  return;
-}
-if(type==='STATS_RESPONSE'){const st=data?.stats;if(st){stats.value=st;logMsg('ok','STATS_RESPONSE trades='+st.NumberOfTrades);}else{logMsg('warn','STATS_RESPONSE no stats');}return;}
-if(type==='ORDERS_RESPONSE'){
-  const arr=data?.orders;
-  orders.value=arr||[];
-  loading.value=false;
-  logMsg(arr&&arr.length?'ok':'warn','ORDERS_RESPONSE n='+(arr?arr.length:0)+(arr&&arr.length?' firstOpenTime='+JSON.stringify(arr[0]?.OpenTime):''));
-  return;
-}
-}catch(err){
-  lastError.value='handleMessage: '+err.message;
-  logMsg('err','handleMessage threw: '+err.message);
-}
+if(type==='STRATEGY_DATA'){strategy.value=data;if(isValid(data))requestAll();return;}
+if(type==='ORDERS_RESPONSE'){orders.value=data?.orders||[];loading.value=false;return;}
 }
 
 onMounted(()=>{
 const pd=window.matchMedia('(prefers-color-scheme: dark)').matches;
 document.documentElement.setAttribute('data-theme',pd?'dark':'light');
 window.addEventListener('message',handleMessage);
-// Render disclaimer text directly into the DOM ref to bypass v-html compiler bug
-const disclaimerEl=document.querySelector('.disclaimer');
-if(disclaimerEl)disclaimerEl.innerHTML=t('disclaimerHtml');
 });
 
-return{strategy,loading,analysis,t,activeTab,minN,filterDim,filters,dayNames,monthShorts,cellClass,cellTooltip,filterExpectancyClass,generateFilters,sqxFilterCode,formatMoney,debugLog,showDebug,lastError,kpiDestructorClass,kpiRecoverableClass,showDestructorSummary,toggleDebug,gridDayOfWeek,gridHourOfDay,gridMonth,cellExValue,cellNValue};
+return{strategy,loading,analysis,filterEmpty,t,directionFilter,minN,filterDim,filters,generated,dayNames,monthShorts,gridDayOfWeek,gridHourOfDay,gridMonth,cellClass,cellTooltip,cellExValue,cellNValue,generateFilters,sqxFilterCode,formatMoney,kpiDestructorClass,kpiRecoverableClass};
 }}).mount('#app');
-  if(window.__vlog)window.__vlog('ok','Vue mounted successfully to #app');
-}catch(err){
-  if(window.__vlog){
-    window.__vlog('err','CAUGHT top-level error: '+err.message);
-    window.__vlog('err','Stack: '+(err.stack||'(no stack)').substring(0,400));
-  }else{
-    // Last resort — pure DOM error display
-    var div=document.createElement('div');
-    div.style.cssText='position:fixed;top:0;left:0;right:0;background:#900;color:#fff;padding:10px;font-family:monospace;font-size:12px;z-index:99999';
-    div.textContent='PLUGIN ERROR: '+err.message+' — Stack: '+err.stack;
-    document.body.appendChild(div);
-  }
-}
 </script>
 </body>
 </html>

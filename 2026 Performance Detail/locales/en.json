@@ -1,11 +1,11 @@
 {
-  "title": "2026 Performance — Detail",
-  "subtitle": "Detailed analysis of trades closed in 2026",
+  "title": "Performance Detail","year": "Year","showingN": "Showing {n} trades","trades": "trades","direction": "Direction","dirAll": "All","dirLong": "Long","dirShort": "Short","compare": "Compare","compareTip": "Toggle years to compare them side by side.","compareTitle": "Year-over-Year Comparison","compareYearsSel": "{n} years compared","compareNote": "Metrics are recomputed per selected year from the same trade history. Toggle years above; the main report still follows the single year selector.","cmpTrades": "Trades","cmpTradesTip": "Closed trades in that year.\nMore = more reliable stats.","cmpNetProfit": "Net Profit","cmpNetProfitTip": "Sum of P&L for the year.","cmpWinRate": "Win Rate","cmpWinRateTip": "% of winning trades.","cmpPF": "Profit Factor","cmpPFTip": "Gross profit ÷ gross loss.\n1 = break-even.","cmpAvgTrade": "Avg Trade","cmpAvgTradeTip": "Net P&L per trade.","cmpMaxDD": "Max DD %","cmpMaxDDTip": "Worst peak-to-valley drawdown of the year.","cmpSharpe": "Sharpe","cmpSharpeTip": "Risk-adjusted return.","cmpMaxWinStreak": "Max Win Streak","cmpMaxWinStreakTip": "Longest consecutive winning run.","cmpMaxLossStreak": "Max Loss Streak","cmpMaxLossStreakTip": "Longest consecutive losing run.","cmpBestDay": "Best Day","cmpBestDayTip": "Best single-day P&L.","cmpWorstDay": "Worst Day","cmpWorstDayTip": "Worst single-day P&L.","tabCompare": "Compare","compareNeed2": "Select 2 or more years above to compare them side by side.","cmpRecoveryFactor": "Recovery Factor","cmpRecoveryFactorTip": "Net profit ÷ max drawdown.\n>3 strong, 1.5–3 ok, <1.5 weak.","cmpProfMonths": "Profitable months","cmpProfMonthsTip": "% of months with positive P&L.\n>70% consistent.","cmpAvgBars": "Avg Bars","cmpAvgBarsTip": "Average bars held per trade.","cmpVerdictTitle": "Compare Verdict","cmpBestYear": "Best year (Net Profit)","cmpWorstYear": "Worst year (Net Profit)","cmpBestPF": "Best PF","cmpLowestDD": "Lowest Max DD","cmpBestProfMonths": "Most consistent","cmpNetTrend": "Net Profit trend","cmpTrendUp": "Improving","cmpTrendDown": "Deteriorating","cmpTrendFlat": "Stable","cmpBestWorstLegend": "bold green = best year · bold red = worst year · ▲▼ = trend across years","cmpDetailTitle": "Detailed comparison","cmpVerdictDesc": "{best} was the best year and {worst} the worst by Net Profit. The Net Profit trend is {trend}. Use the detailed table to spot which year dominates each metric — a single lucky year may be carrying the strategy.",
+  "subtitle": "Strategy performance year by year",
   "selectStrategy": "Select a strategy…",
   "noStrategySelected": "Select a strategy in SQX to view analysis",
-  "noData2026": "No trades closed in 2026 for this strategy",
+  "noDataYear": "No trades in this year for this strategy",
   "loading": "Loading data…",
-  "total": "2026 TOTAL",
+  "total": "TOTAL",
   "metrics": {
     "trades": "Trades",
     "wins": "Wins",
@@ -37,7 +37,7 @@
     "avgBarsWin": "Avg Bars Win",
     "avgBarsLoss": "Avg Bars Loss"
   },
-  "monthlyBreakdown": "Monthly Breakdown 2026",
+  "monthlyBreakdown": "Monthly Breakdown",
   "month": "Month",
   "trades": "Trades",
   "profit": "Profit",

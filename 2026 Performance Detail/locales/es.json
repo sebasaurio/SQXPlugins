@@ -1,11 +1,11 @@
 {
-  "title": "Rendimiento 2026 — Detalle",
-  "subtitle": "Análisis detallado de trades cerrados en 2026",
+  "title": "Rendimiento por Año","year": "Año","showingN": "Mostrando {n} trades","trades": "trades","direction": "Dirección","dirAll": "Todos","dirLong": "Largos","dirShort": "Cortos","compare": "Comparar","compareTip": "Activa años para compararlos lado a lado.","compareTitle": "Comparación Año a Año","compareYearsSel": "{n} años comparados","compareNote": "Las métricas se recalculan por año seleccionado de la misma historia de trades. Activa años arriba; el informe principal sigue el selector de año único.","cmpTrades": "Trades","cmpTradesTip": "Trades cerrados ese año.\nMás = estadística más fiable.","cmpNetProfit": "Net Profit","cmpNetProfitTip": "Suma de P&L del año.","cmpWinRate": "Win Rate","cmpWinRateTip": "% de trades ganadores.","cmpPF": "Profit Factor","cmpPFTip": "Ganancia bruta ÷ pérdida bruta.\n1 = break-even.","cmpAvgTrade": "Avg Trade","cmpAvgTradeTip": "P&L neto por trade.","cmpMaxDD": "Max DD %","cmpMaxDDTip": "Peor drawdown pico-valle del año.","cmpSharpe": "Sharpe","cmpSharpeTip": "Retorno ajustado por riesgo.","cmpMaxWinStreak": "Racha Máx de Wins","cmpMaxWinStreakTip": "Racha ganadora consecutiva más larga.","cmpMaxLossStreak": "Racha Máx de Losses","cmpMaxLossStreakTip": "Racha perdedora consecutiva más larga.","cmpBestDay": "Mejor Día","cmpBestDayTip": "Mejor P&L en un día.","cmpWorstDay": "Peor Día","cmpWorstDayTip": "Peor P&L en un día.","tabCompare": "Comparar","compareNeed2": "Selecciona 2 o más años arriba para compararlos lado a lado.","cmpRecoveryFactor": "Factor de Recuperación","cmpRecoveryFactorTip": "Net profit ÷ drawdown máximo.\n>3 fuerte, 1.5–3 ok, <1.5 débil.","cmpProfMonths": "Meses rentables","cmpProfMonthsTip": "% de meses con P&L positivo.\n>70% consistente.","cmpAvgBars": "Barras Prom.","cmpAvgBarsTip": "Barras promedio por trade.","cmpVerdictTitle": "Veredicto de Comparación","cmpBestYear": "Mejor año (Net Profit)","cmpWorstYear": "Peor año (Net Profit)","cmpBestPF": "Mejor PF","cmpLowestDD": "Menor Max DD","cmpBestProfMonths": "Más consistente","cmpNetTrend": "Tendencia Net Profit","cmpTrendUp": "Mejorando","cmpTrendDown": "Deteriorándose","cmpTrendFlat": "Estable","cmpBestWorstLegend": "verde negrita = mejor año · rojo negrita = peor año · ▲▼ = tendencia entre años","cmpDetailTitle": "Comparación detallada","cmpVerdictDesc": "{best} fue el mejor año y {worst} el peor por Net Profit. La tendencia del Net Profit es {trend}. Usa la tabla detallada para ver qué año domina cada métrica — un solo año afortunado puede estar sosteniendo la estrategia.",
+  "subtitle": "Rendimiento de la estrategia año a año",
   "selectStrategy": "Seleccione una estrategia…",
   "noStrategySelected": "Seleccione una estrategia en SQX para ver el análisis",
-  "noData2026": "No hay trades cerrados en 2026 para esta estrategia",
+  "noDataYear": "No hay trades en este año para esta estrategia",
   "loading": "Cargando datos…",
-  "total": "TOTAL 2026",
+  "total": "TOTAL",
   "metrics": {
     "trades": "Trades",
     "wins": "Ganadores",
@@ -37,7 +37,7 @@
     "avgBarsWin": "Barras Prom. Win",
     "avgBarsLoss": "Barras Prom. Loss"
   },
-  "monthlyBreakdown": "Desglose Mensual 2026",
+  "monthlyBreakdown": "Desglose Mensual",
   "month": "Mes",
   "trades": "Trades",
   "profit": "Profit",

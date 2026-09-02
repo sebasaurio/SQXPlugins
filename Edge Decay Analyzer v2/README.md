@@ -21,19 +21,27 @@ Este plugin **NO reemplaza** al original — coexiste con él. El original se en
 
 Cuando clicas una estrategia en SQX, este plugin muestra:
 
-1. **Selector de window size + overlap**
+1. **Controles siempre visibles**: filtro de dirección (Both/Long/Short) + window size + overlap; cambiar la dirección re-solicita los datos
 2. **4 KPIs**: # ventanas, tendencia general (STABLE/IMPROVING/DECAYING), # structural breaks, estimación de tiempo a PF=1.0
-3. **3 alertas automáticas**:
+3. **3 alertas automáticas** (localizadas en/es con placeholders):
    - 🚨 Edge decay en ≥2 métricas (Mann-Kendall p<0.05 con τ<0)
    - ⚠️ Structural break detectado
    - ⚠️ Caída de PF >20% entre early y recent windows
-4. **Comparativa IS vs OOS** (4 métricas lado a lado con delta)
-5. **4 line charts SVG** (uno por métrica: PF, Win Rate, Expectancy, AvgWin/Loss ratio) con:
+4. **Comparativa IS vs OOS** (4 métricas lado a lado con delta) calculada del `SampleType` (10/20) por trade de las órdenes — siempre visible
+5. **4 line charts SVG responsivos** (uno por métrica: PF, Win Rate, Expectancy, AvgWin/Loss ratio) con `ResizeObserver`, gridlines y etiquetas de valores/fechas:
    - Puntos por ventana
    - Threshold de break-even (línea roja discontinua)
    - Regresión lineal proyectada (línea naranja)
-6. **Mann-Kendall por métrica**: τ, p-value, verdict badge (INCREASING/DECREASING/NO TREND)
+6. **Mann-Kendall por métrica**: τ, p-value, verdict badge (INCREASING/DECREASING/NO TREND) con estilo `.verdict-badge`
 7. **First half vs second half mean** para detectar shift
+
+## 🐛 Fixes incluidos en esta versión
+
+- **Proyección de break-even**: se eliminó el operador bitwise `~0.5` que producía días negativos; ahora usa el paso real de solapamiento.
+- **Badges de verdict**: se añadió el CSS `.verdict-badge` que faltaba.
+- **Comparativa IS vs OOS**: ahora se calcula del `SampleType` por trade de las órdenes (antes dependía de un campo que `STATS_RESPONSE` no incluye y nunca se mostraba).
+- **configError**: si la configuración de ventanas produce muy pocas ventanas, se muestra un mensaje claro.
+- Los PnL centinela `-99999999` se filtran.
 
 ## 📦 Instalación
 
@@ -47,8 +55,9 @@ Cuando clicas una estrategia en SQX, este plugin muestra:
 
 ## 🐛 Troubleshooting
 
-- **"Not enough trades to compute rolling windows"**: necesitas al menos ~20 trades Y que el rango temporal sea ≥ 2× el window size.
+- **"Not enough trades to compute rolling windows" / configError**: necesitas al menos ~20 trades Y que el rango temporal sea ≥ 2× el window size. Prueba con una ventana más pequeña o sin overlap.
 - **"NEVER" en PF→1.0**: la tendencia Mann-Kendall no es significativamente negativa, o la pendiente es positiva.
+- **La comparativa IS vs OOS no sale / salen pocas ventanas**: la estrategia debe tener órdenes etiquetadas con `SampleType` 10 (in-sample) y 20 (out-of-sample).
 
 ## 📚 Métodos estadísticos
 

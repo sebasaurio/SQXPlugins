@@ -5,246 +5,506 @@
 <title>Trade Timing MAE/MFE</title>
 <script src="vue.global.prod.js"></script>
 <style>
-:root{--bg-body:#fff;--bg-surface:#f8f8f8;--bg-surface-2:#f0f0f0;--text-main:#333;--text-muted:#777;--border-color:#ddd;--primary:#337ab7;--primary-hover:#286090;--success:#5cb85c;--warning:#f0ad4e;--danger:#d9534f;--info:#5bc0de}
-[data-theme="dark"]{--bg-body:#1e1e1e;--bg-surface:#2d2d2d;--bg-surface-2:#383838;--text-main:#e0e0e0;--text-muted:#aaa;--border-color:#444;--primary:#4090d0;--primary-hover:#5aa5d0;--success:#5cb85c;--warning:#f0ad4e;--danger:#d9534f;--info:#5bc0de}
+:root{--bg-body:#fff;--bg-surface:#ffffff;--bg-surface-2:#f4f5f7;--text-main:#2d333b;--text-muted:#8b949e;--border-color:#e2e4e8;--primary:#337ab7;--primary-hover:#286090;--success:#2e9e5b;--warning:#e8a33d;--danger:#d64545;--info:#3aa8c9;--shadow:0 1px 3px rgba(0,0,0,.08)}
+[data-theme="dark"]{--bg-body:#14161a;--bg-surface:#1d2026;--bg-surface-2:#262a31;--text-main:#e3e6ea;--text-muted:#9aa3ad;--border-color:#33383f;--primary:#4a90c9;--primary-hover:#66a4d4;--success:#3fae6e;--warning:#e8a33d;--danger:#e06c6c;--info:#45b2d4;--shadow:0 1px 3px rgba(0,0,0,.4)}
 *,*::before,*::after{box-sizing:border-box}
-body{margin:0;padding:20px;background:var(--bg-body);color:var(--text-main);font-family:"Open Sans",Helvetica,Arial,sans-serif;font-size:14px;height:100vh;overflow:hidden;display:flex;flex-direction:column}
-#app{display:flex;flex-direction:column;height:100%}
-.header{flex-shrink:0;padding-bottom:10px;border-bottom:1px solid var(--border-color);margin-bottom:14px}
-.header h2{margin:0;font-size:16px;font-weight:600}
-.strategy-name{color:var(--text-muted);font-weight:400;font-size:13px;margin-left:8px}
-.main-content{flex:1;overflow-y:auto;padding-right:8px}
-.empty-state{display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;color:var(--text-muted)}
-.empty-state-icon{font-size:48px;margin-bottom:12px;opacity:.5}
-.controls{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:14px;padding:10px 12px;background:var(--bg-surface-2);border-radius:6px}
-.controls label{font-size:12px;font-weight:600}
-.controls select,.controls input{background:var(--bg-body);color:var(--text-main);border:1px solid var(--border-color);border-radius:4px;padding:4px 8px;font-size:12px;font-family:inherit}
-.btn{padding:6px 12px;border-radius:5px;border:1px solid var(--border-color);background:var(--bg-surface);color:var(--text-main);cursor:pointer;font-size:12px;font-weight:600}
-.btn:hover{background:var(--bg-surface-2);border-color:var(--primary)}
-.btn-primary{background:var(--primary);color:#fff;border-color:var(--primary)}
-.btn-primary:hover{background:var(--primary-hover)}
-.btn:disabled{opacity:.5;cursor:not-allowed}
-.kpi-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:14px}
-.kpi{background:var(--bg-surface);border:1px solid var(--border-color);border-radius:6px;padding:12px 14px;text-align:center}
-.kpi-label{font-size:11px;color:var(--text-muted);margin-bottom:4px;text-transform:uppercase;letter-spacing:.5px;font-weight:600}
-.kpi-value{font-size:22px;font-weight:700;line-height:1}
-.kpi-sub{font-size:11px;color:var(--text-muted);margin-top:4px}
-.section{background:var(--bg-surface);border:1px solid var(--border-color);border-radius:6px;padding:14px 16px;margin-bottom:14px}
-.section-title{margin:0 0 12px;font-size:13px;font-weight:600;color:var(--text-main);text-transform:uppercase;letter-spacing:.5px}
-.section-title.danger{color:var(--danger)}
-.section-title.success{color:var(--success)}
-.section-title.warn{color:var(--warning)}
-.metric-name{cursor:help;border-bottom:1px dotted var(--text-muted);position:relative}
-.metric-name:hover::after{content:attr(data-tip);position:absolute;left:0;top:100%;margin-top:6px;white-space:pre-line;background:var(--bg-surface-2);color:var(--text-main);border:1px solid var(--border-color);padding:12px 16px;border-radius:6px;font-size:12px;line-height:1.6;width:max-content;max-width:500px;min-width:240px;z-index:100;box-shadow:0 4px 12px rgba(0,0,0,.25);pointer-events:none;font-weight:400;text-transform:none;letter-spacing:0}
-.value-good{color:var(--success);font-weight:600}
-.value-mid{color:var(--warning);font-weight:600}
-.value-bad{color:var(--danger);font-weight:600}
-.scatter-wrap{position:relative;width:100%;height:380px;background:var(--bg-surface-2);border-radius:6px;padding:30px 50px 30px 50px;margin-top:10px}
-.scatter-svg{width:100%;height:100%;display:block}
-.scatter-axis-label{fill:var(--text-muted);font-size:11px;font-family:inherit}
-.scatter-dot{cursor:pointer}
-.scatter-quadrant{position:absolute;font-size:9px;color:var(--text-muted);font-weight:600;text-transform:uppercase;letter-spacing:.5px;padding:2px 6px}
-.hist{display:flex;align-items:flex-end;gap:4px;height:100px;padding:8px 4px}
-.hist-col{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;min-width:0}
-.hist-bar{width:100%;border-radius:4px 4px 0 0;min-height:2px;transition:height .3s;background:var(--primary)}
-.hist-bar.win{background:var(--success)}
-.hist-bar.loss{background:var(--danger)}
-.hist-value{font-size:10px;font-weight:600;color:var(--text-main);white-space:nowrap}
-.hist-label{font-size:10px;color:var(--text-muted);white-space:nowrap;text-align:center}
-.detail-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
-.kv-table{width:100%;border-collapse:collapse}
-.kv-table td{padding:6px 0;font-size:13px;border-bottom:1px solid var(--border-color)}
-.kv-table tr:last-child td{border-bottom:none}
-.kv-table td:first-child{color:var(--text-muted)}
-.kv-table td:last-child{text-align:right;font-family:"JetBrains Mono",monospace;font-size:12px}
-.warn-box{background:rgba(240,173,78,.1);border-left:3px solid var(--warning);padding:10px 14px;border-radius:4px;font-size:12px;margin-top:10px}
-.warn-box strong{color:var(--warning)}
-.info-box{background:rgba(91,192,222,.1);border-left:3px solid var(--info);padding:10px 14px;border-radius:4px;font-size:12px;margin-top:10px}
-.info-box strong{color:var(--info)}
-.alert-box{background:rgba(217,83,79,.1);border-left:3px solid var(--danger);padding:10px 14px;border-radius:4px;font-size:12px;margin-top:10px}
-.alert-box strong{color:var(--danger)}
-.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:11px;color:var(--text-muted);margin-top:8px}
-.legend-item{display:flex;align-items:center;gap:5px}
-.legend-swatch{display:inline-block;width:10px;height:10px;border-radius:50%}
-.loading{text-align:center;padding:40px;color:var(--text-muted)}
-.spinner{display:inline-block;width:24px;height:24px;border:3px solid var(--border-color);border-top-color:var(--primary);border-radius:50%;animation:spin .8s linear infinite}
-@keyframes spin{to{transform:rotate(360deg)}}
-.disclaimer{margin-top:20px;padding-top:15px;border-top:1px solid var(--border-color);font-size:11px;color:var(--text-muted);line-height:1.5;text-align:justify;flex-shrink:0}
+body{margin:0;padding:0;background:var(--bg-body);color:var(--text-main);font-family:"Open Sans",Helvetica,Arial,sans-serif;font-size:14px;height:100vh;overflow:hidden;display:flex;flex-direction:column}
+#app{display:flex;flex-direction:column;height:100%;width:100%}
+.header{flex-shrink:0;padding:14px 20px 12px;border-bottom:1px solid var(--border-color);background:var(--bg-surface)}
+.header-top{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.header-top h2{margin:0;font-size:16px;font-weight:700}
+.strategy-chip{font-size:12px;font-weight:600;color:var(--primary);background:rgba(51,122,183,.12);border:1px solid rgba(51,122,183,.3);padding:3px 10px;border-radius:12px}
+.header-meta{margin-top:4px;display:flex;gap:8px;font-size:11px;color:var(--text-muted);flex-wrap:wrap}
+.main-content{flex:1;overflow-y:auto;padding:16px 20px 8px}
 .main-content::-webkit-scrollbar{width:8px}
 .main-content::-webkit-scrollbar-track{background:transparent}
 .main-content::-webkit-scrollbar-thumb{background:var(--border-color);border-radius:4px}
 .main-content::-webkit-scrollbar-thumb:hover{background:var(--text-muted)}
+.empty-state{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:36vh;color:var(--text-muted);text-align:center;padding:24px 0}
+.empty-state-icon{font-size:48px;margin-bottom:12px;opacity:.5}
+.controls{display:flex;gap:18px;align-items:center;flex-wrap:wrap;margin-bottom:16px;padding:10px 14px;background:var(--bg-surface);border:1px solid var(--border-color);border-radius:8px;box-shadow:var(--shadow)}
+.ctl-group{display:flex;gap:8px;align-items:center}
+.ctl-label{font-size:11px;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:.5px}
+.seg{display:inline-flex;border:1px solid var(--border-color);border-radius:6px;overflow:hidden;background:var(--bg-surface-2)}
+.seg button{padding:5px 12px;font-size:12px;background:transparent;border:none;cursor:pointer;color:var(--text-muted);font-family:inherit;transition:background .15s}
+.seg button:hover{background:var(--bg-surface-2)}
+.seg button.active{background:var(--primary);color:#fff}
+.trade-chip{font-size:11px;color:var(--text-muted);background:var(--bg-surface-2);border:1px solid var(--border-color);padding:4px 10px;border-radius:12px;font-weight:600}
+.kpi-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px}
+@media(max-width:800px){.kpi-grid{grid-template-columns:repeat(2,1fr)}}
+.kpi{background:var(--bg-surface);border:1px solid var(--border-color);border-radius:8px;padding:14px 16px;text-align:center;box-shadow:var(--shadow)}
+.kpi-label{font-size:11px;color:var(--text-muted);margin-bottom:6px;text-transform:uppercase;letter-spacing:.5px;font-weight:600}
+.kpi-value{font-size:24px;font-weight:700;line-height:1.1}
+.kpi-sub{font-size:11px;color:var(--text-muted);margin-top:5px}
+.section{background:var(--bg-surface);border:1px solid var(--border-color);border-radius:8px;padding:16px;margin-bottom:16px;box-shadow:var(--shadow)}
+.section-head{display:flex;align-items:center;gap:6px;margin-bottom:12px}
+.section-title{margin:0;font-size:12px;font-weight:700;color:var(--text-main);text-transform:uppercase;letter-spacing:.5px}
+.section-title.danger{color:var(--danger)}
+.section-title.success{color:var(--success)}
+.section-title.warn{color:var(--warning)}
+.metric-name{cursor:help;border-bottom:1px dotted var(--text-muted);position:relative}
+.metric-name:hover::after{content:attr(data-tip);position:absolute;left:0;top:100%;margin-top:6px;white-space:pre-line;background:var(--bg-surface-2);color:var(--text-main);border:1px solid var(--border-color);padding:12px 16px;border-radius:6px;font-size:12px;line-height:1.6;width:max-content;max-width:320px;min-width:220px;z-index:100;box-shadow:0 4px 12px rgba(0,0,0,.25);pointer-events:none;font-weight:400;text-transform:none;letter-spacing:0}
+.hint{font-size:13px;color:var(--info);cursor:help}
+.value-good{color:var(--success);font-weight:600}
+.value-mid{color:var(--warning);font-weight:600}
+.value-bad{color:var(--danger);font-weight:600}
+.scatter-wrap{position:relative;height:420px;overflow:hidden;background:var(--bg-surface-2);border:1px solid var(--border-color);border-radius:8px}
+.scatter-svg{width:100%;height:100%;display:block}
+.scatter-axis-label{fill:var(--text-muted);font-size:10px;font-family:inherit}
+.scatter-dot{cursor:pointer}
+.quad-label{position:absolute;font-size:9px;color:var(--text-muted);font-weight:700;text-transform:uppercase;letter-spacing:.5px;padding:2px 6px;border-radius:4px;pointer-events:none}
+.quad-label.gl{left:60px;top:16px;color:var(--success)}
+.quad-label.br{right:14px;bottom:34px;color:var(--danger)}
+.scatter-tip{position:absolute;z-index:6;transform:translate(-50%,calc(-100% - 10px));background:var(--bg-surface-2);border:1px solid var(--border-color);border-radius:6px;padding:8px 10px;font-size:11px;line-height:1.5;box-shadow:0 4px 12px rgba(0,0,0,.25);pointer-events:none;white-space:nowrap}
+.st-title{font-weight:700;margin-bottom:4px}
+.st-row{display:flex;justify-content:space-between;gap:12px}
+.st-row .k{color:var(--text-muted)}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:11px;color:var(--text-muted);margin-top:10px;align-items:center}
+.legend-item{display:flex;align-items:center;gap:5px}
+.legend-swatch{display:inline-block;width:10px;height:10px;border-radius:50%}
+.legend-swatch.sq{border-radius:2px}
+.legend-dash{display:inline-block;width:16px;border-top:2px dashed var(--warning)}
+.pct-row{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px}
+.pct-chip{font-size:11px;color:var(--text-main);background:var(--bg-surface-2);border:1px solid var(--border-color);padding:4px 10px;border-radius:6px;font-family:"JetBrains Mono",Consolas,monospace}
+.detail-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media(max-width:800px){.detail-grid{grid-template-columns:1fr}}
+.hist-wrap{position:relative;height:126px;margin-top:8px}
+.hist{display:flex;align-items:flex-end;gap:3px;height:126px;padding:16px 2px 0;position:relative}
+.hist-ref{position:absolute;top:2px;bottom:0;left:50%;width:0;border-left:1px dashed var(--warning);opacity:.75;z-index:2}
+.hist-ref span{position:absolute;top:-2px;left:6px;font-size:9px;color:var(--warning);white-space:nowrap;background:var(--bg-surface)}
+.hist-col{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:3px;min-width:0}
+.hist-bar{width:100%;border-radius:3px 3px 0 0;min-height:2px;transition:height .3s}
+.hist-bar.good{background:var(--success)}
+.hist-bar.mid{background:var(--primary)}
+.hist-bar.bad{background:var(--danger)}
+.hist-value{font-size:10px;font-weight:600;color:var(--text-main)}
+.hist-label{font-size:9px;color:var(--text-muted);text-align:center}
+.hist-legend{display:flex;gap:14px;margin-top:10px;font-size:11px;color:var(--text-muted)}
+.kv-table{width:100%;border-collapse:collapse}
+.kv-table td{padding:6px 0;font-size:13px;border-bottom:1px solid var(--border-color)}
+.kv-table tr:last-child td{border-bottom:none}
+.kv-table td:first-child{color:var(--text-muted)}
+.kv-table td:last-child{text-align:right;font-family:"JetBrains Mono",Consolas,monospace;font-size:12px}
+.warn-box{background:rgba(232,163,61,.1);border-left:3px solid var(--warning);padding:10px 14px;border-radius:4px;font-size:12px;margin-top:10px}
+.warn-box strong{color:var(--warning)}
+.info-box{background:rgba(58,168,201,.1);border-left:3px solid var(--info);padding:10px 14px;border-radius:4px;font-size:12px;margin-top:10px}
+.info-box strong{color:var(--info)}
+.alert-box{background:rgba(214,69,69,.1);border-left:3px solid var(--danger);padding:10px 14px;border-radius:4px;font-size:12px;margin-top:10px}
+.alert-box strong{color:var(--danger)}
+.improve-ctl{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.improve-ctl input[type=range]{flex:1;min-width:160px;accent-color:var(--primary)}
+.improve-ctl .imp-val{font-size:14px;font-weight:700;color:var(--primary);min-width:44px;text-align:center}
+.btn{padding:6px 14px;border-radius:6px;border:1px solid var(--border-color);background:var(--bg-surface);color:var(--text-main);cursor:pointer;font-size:12px;font-weight:600;font-family:inherit}
+.btn:hover{background:var(--bg-surface-2);border-color:var(--primary)}
+.btn-primary{background:var(--primary);color:#fff;border-color:var(--primary)}
+.btn-primary:hover{background:var(--primary-hover)}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.improve-result{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:14px}
+@media(max-width:800px){.improve-result{grid-template-columns:1fr}}
+.loading{text-align:center;padding:60px 0;color:var(--text-muted)}
+.spinner{display:inline-block;width:24px;height:24px;border:3px solid var(--border-color);border-top-color:var(--primary);border-radius:50%;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.sub-title{font-size:11px;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px}
+.table-scroll{overflow-x:auto;border:1px solid var(--border-color);border-radius:6px}
+.data-table{width:100%;border-collapse:collapse;font-size:11px}
+.data-table th{background:var(--bg-surface-2);text-align:left;padding:6px 8px;border-bottom:1px solid var(--border-color);font-size:10px;text-transform:uppercase;letter-spacing:.4px;color:var(--text-muted);font-weight:700}
+.data-table td{padding:5px 8px;border-bottom:1px solid var(--border-color);font-family:"JetBrains Mono",Consolas,monospace;font-size:11px;white-space:nowrap}
+.data-table tr:last-child td{border-bottom:none}
+.data-table tr:hover td{background:rgba(51,122,183,.06)}
+.mini-bar{display:inline-flex;align-items:center;gap:6px;width:90px;flex-shrink:0}
+.mini-fill{height:8px;border-radius:4px;min-width:2px}
+.time-wrap{position:relative;height:240px;background:var(--bg-surface-2);border:1px solid var(--border-color);border-radius:8px}
+.time-svg{width:100%;height:100%;display:block}
+.time-legend{display:flex;gap:14px;margin-top:10px;font-size:11px;color:var(--text-muted);flex-wrap:wrap}
+.time-line{display:inline-block;width:16px;height:2px;vertical-align:middle}
+.disclaimer{margin-top:20px;padding-top:15px;border-top:1px solid var(--border-color);font-size:11px;color:var(--text-muted);line-height:1.5;text-align:justify;flex-shrink:0;padding-bottom:12px}
 </style>
 </head>
 <body>
 <div id="app">
-<!-- Plugin Info Banner -->
-<div class="section" style="margin-bottom:14px;padding:12px 16px;background:linear-gradient(135deg,var(--primary),var(--primary-hover));color:white;border-radius:6px;border:none;box-shadow:0 2px 8px rgba(51,122,183,0.3);">
-  <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
-    <span style="font-size:24px;">⏱</span>
-    <div style="flex:1;min-width:200px;">
-      <h3 style="margin:0 0 6px 0;font-size:15px;font-weight:600;">Trade Timing MAE/MFE</h3>
-      <p style="margin:0;font-size:12px;opacity:0.95;line-height:1.5;">
-        <strong>Analiza la calidad del timing de entrada y salida</strong> usando MAE (Maximum Adverse Excursion) y MFE (Maximum Favorable Excursion). 
-        4 KPIs: Entry Efficiency (1−MAE/(MAE+MFE)), Exit Efficiency (PnL/MFE), MFE Capture %, Avg MAE. 
-        Scatter plot MAE×MFE con medianas, histogramas de eficiencia, diagnósticos automáticos y simulador de mejora de salida.
-      </p>
-    </div>
-    <span style="font-size:11px;opacity:0.8;padding:4px 10px;background:rgba(255,255,255,0.2);border-radius:12px;">Requiere MAE/MFE en databank</span>
-  </div>
-</div>
-
 <div class="header">
-<h2>⏱ Trade Timing MAE/MFE <span class="strategy-name" v-if="strategy?.strategyName">— {{ strategy.strategyName }}</span></h2>
+<div class="header-top">
+<h2>⏱ Trade Timing MAE/MFE</h2>
+<div class="strategy-chip" v-if="strategy?.strategyName">{{ strategy.strategyName }}</div>
+</div>
+<div class="header-meta" v-if="strategy?.projectName">
+<span>{{ strategy.projectName }}</span><span>·</span><span>{{ strategy.databankName }}</span>
+</div>
 </div>
 <div class="main-content">
 <div v-if="!strategy?.projectName" class="empty-state"><div class="empty-state-icon">🎯</div><p>{{ t('selectStrategy') }}</p></div>
-<div v-else-if="loading" class="loading"><div class="spinner"></div><p style="margin-top:10px">{{ t('loading') }}</p></div>
-<div v-else-if="!analysis" class="empty-state"><div class="empty-state-icon">📊</div><p>{{ t('noData') }}</p></div>
 <template v-else>
 
-<!-- Direction filter -->
+<!-- Controls (always visible so the filter can be changed) -->
 <div class="controls">
-<div class="group" style="display:flex;gap:6px;align-items:center">
-<label>{{ t('direction') }}:</label>
-<select v-model="directionFilter">
-<option value="all">{{ t('dirAll') }}</option>
-<option value="1">{{ t('dirLong') }}</option>
-<option value="-1">{{ t('dirShort') }}</option>
-</select>
+<div class="ctl-group">
+<span class="ctl-label">{{ t('direction') }}</span>
+<div class="seg">
+<button :class="{active:directionFilter==='all'}" @click="directionFilter='all'">{{ t('dirAll') }}</button>
+<button :class="{active:directionFilter==='1'}" @click="directionFilter='1'">{{ t('dirLong') }}</button>
+<button :class="{active:directionFilter==='-1'}" @click="directionFilter='-1'">{{ t('dirShort') }}</button>
 </div>
-<span style="font-size:11px;color:var(--text-muted)">{{ t('showingN').replace('{n}', analysis.totalTrades) }}</span>
 </div>
+<div class="ctl-group">
+<span class="ctl-label">{{ t('unit') }}</span>
+<div class="seg">
+<button :class="{active:unitMode==='money'}" @click="unitMode='money'">{{ t('unitMoney') }}</button>
+<button :class="{active:unitMode==='pips'}" @click="unitMode='pips'">{{ t('unitPips') }}</button>
+</div>
+</div>
+<span class="trade-chip">{{ t('showingN').replace('{n}', analysis?.totalTrades ?? 0) }}</span>
+</div>
+<div v-if="analysis && analysis.pipsRequested && !analysis.usePips" class="warn-box"><strong>⚠️</strong> {{ t('pipsFallback') }}</div>
+
+<div v-if="loading" class="loading"><div class="spinner"></div><p style="margin-top:10px">{{ t('loading') }}</p></div>
+<div v-else-if="!analysis" class="empty-state"><div class="empty-state-icon">📊</div><p>{{ filterEmpty ? t('noFilterTrades') : t('noData') }}</p></div>
+<template v-else>
 
 <!-- KPIs -->
 <div class="kpi-grid">
-<div class="kpi"><div class="kpi-label">{{ t('kpiEntryEff') }}</div><div class="kpi-value" :class="entryEffClass">{{ (analysis.avgEntryEff*100).toFixed(1) }}%</div><div class="kpi-sub">1 − MAE/(MAE+MFE)</div></div>
-<div class="kpi"><div class="kpi-label">{{ t('kpiExitEff') }}</div><div class="kpi-value" :class="exitEffClass">{{ (analysis.avgExitEff*100).toFixed(1) }}%</div><div class="kpi-sub">PnL/MFE</div></div>
-<div class="kpi"><div class="kpi-label">{{ t('kpiMfeCapture') }}</div><div class="kpi-value" :class="analysis.avgMfeCapturePct<50?'value-bad':analysis.avgMfeCapturePct<70?'value-mid':'value-good'">{{ analysis.avgMfeCapturePct.toFixed(1) }}%</div><div class="kpi-sub">{{ t('kpiMfeCaptureSub') }}</div></div>
-<div class="kpi"><div class="kpi-label">{{ t('kpiMaeAvg') }}</div><div class="kpi-value">{{ formatMoney(analysis.avgMAE) }}</div><div class="kpi-sub">{{ t('kpiMaeAvgSub') }}</div></div>
+<div class="kpi"><div class="kpi-label metric-name" :data-tip="t('kpiEntryEffTip')">{{ t('kpiEntryEff') }}</div><div class="kpi-value" :class="entryEffClass">{{ (analysis.avgEntryEff*100).toFixed(1) }}%</div><div class="kpi-sub">1 − MAE/(MAE+MFE)</div></div>
+<div class="kpi"><div class="kpi-label metric-name" :data-tip="t('kpiExitEffTip')">{{ t('kpiExitEff') }}</div><div class="kpi-value" :class="exitEffClass">{{ (analysis.avgExitEff*100).toFixed(1) }}%</div><div class="kpi-sub">PnL/MFE</div></div>
+<div class="kpi"><div class="kpi-label metric-name" :data-tip="t('kpiMfeCaptureTip')">{{ t('kpiMfeCapture') }}</div><div class="kpi-value" :class="analysis.avgMfeCapturePct<50?'value-bad':analysis.avgMfeCapturePct<70?'value-mid':'value-good'">{{ analysis.avgMfeCapturePct.toFixed(1) }}%</div><div class="kpi-sub">{{ t('kpiMfeCaptureSub') }}</div></div>
+<div class="kpi"><div class="kpi-label metric-name" :data-tip="t('kpiMaeAvgTip')">{{ t('kpiMaeAvg') }}</div><div class="kpi-value">{{ formatMoney(analysis.avgMAE) }}</div><div class="kpi-sub">{{ t('kpiMaeAvgSub') }}</div></div>
 </div>
 
-<!-- Scatter plot MAE vs MFE -->
+<!-- Scatter plot -->
 <div class="section">
-<h4 class="section-title">{{ t('scatterTitle') }} <span class="metric-name" :data-tip="t('scatterTip')" style="font-size:13px;color:var(--info);border:none;margin-left:4px">ⓘ</span></h4>
-<div class="scatter-wrap">
-<svg class="scatter-svg" :viewBox="'0 0 '+plotW+' '+plotH" preserveAspectRatio="xMidYMid meet">
-<!-- Axes -->
-<line :x1="plotPadding" :y1="plotH-plotPadding" :x2="plotW-plotPadding" :y2="plotH-plotPadding" stroke="currentColor" stroke-width="1" style="color:var(--border-color)"/>
-<line :x1="plotPadding" :y1="plotPadding" :x2="plotPadding" :y2="plotH-plotPadding" stroke="currentColor" stroke-width="1" style="color:var(--border-color)"/>
-<!-- Median lines -->
-<line v-if="analysis.medMAE>0" :x1="plotPadding+analysis.medMAE/analysis.maxMAE*(plotW-2*plotPadding)" :y1="plotPadding" :x2="plotPadding+analysis.medMAE/analysis.maxMAE*(plotW-2*plotPadding)" :y2="plotH-plotPadding" stroke="var(--warning)" stroke-width="1" stroke-dasharray="3,3" opacity="0.5"/>
-<line v-if="analysis.medMFE>0" :x1="plotPadding" :y1="plotH-plotPadding-analysis.medMFE/analysis.maxMFE*(plotH-2*plotPadding)" :x2="plotW-plotPadding" :y2="plotH-plotPadding-analysis.medMFE/analysis.maxMFE*(plotH-2*plotPadding)" stroke="var(--warning)" stroke-width="1" stroke-dasharray="3,3" opacity="0.5"/>
-<!-- Dots -->
-<circle v-for="(d,idx) in analysis.plotPoints" :key="'sd'+idx" class="scatter-dot" :cx="plotPadding+d.mae/analysis.maxMAE*(plotW-2*plotPadding)" :cy="plotH-plotPadding-d.mfe/analysis.maxMFE*(plotH-2*plotPadding)" :r="d.isWin?4:3" :fill="d.isWin?'var(--success)':'var(--danger)'" :opacity="0.6"><title>{{ d.label }}</title></circle>
-<!-- Axis labels -->
-<text :x="plotW/2" :y="plotH-5" text-anchor="middle" class="scatter-axis-label">{{ t('axisMAE') }} →</text>
-<text :x="15" :y="plotH/2" text-anchor="middle" class="scatter-axis-label" :transform="'rotate(-90 15 '+plotH/2+')'">{{ t('axisMFE') }} →</text>
+<div class="section-head">
+<h4 class="section-title">{{ t('scatterTitle') }}</h4>
+<span class="hint metric-name" :data-tip="t('scatterTip')">ⓘ</span>
+</div>
+<div class="scatter-wrap" ref="scatterWrap">
+<svg class="scatter-svg" :viewBox="'0 0 '+plotW+' '+plotH">
+<rect v-if="analysis.medMAE>0&&analysis.medMFE>0" :x="g.pad.l" :y="g.pad.t" :width="Math.max(0,medX-g.pad.l)" :height="Math.max(0,medY-g.pad.t)" fill="var(--success)" opacity="0.07"/>
+<rect v-if="analysis.medMAE>0&&analysis.medMFE>0" :x="medX" :y="medY" :width="Math.max(0,g.pad.l+g.cw-medX)" :height="Math.max(0,g.pad.t+g.ch-medY)" fill="var(--danger)" opacity="0.05"/>
+<line v-for="t in xTicks" :key="'xg'+t.v" :x1="t.px" :y1="g.pad.t" :x2="t.px" :y2="g.pad.t+g.ch" stroke="var(--border-color)" stroke-width="0.5" opacity="0.6"/>
+<line v-for="t in yTicks" :key="'yg'+t.v" :x1="g.pad.l" :y1="t.py" :x2="g.pad.l+g.cw" :y2="t.py" stroke="var(--border-color)" stroke-width="0.5" opacity="0.6"/>
+<line :x1="g.pad.l" :y1="g.pad.t+g.ch" :x2="g.pad.l+g.cw" :y2="g.pad.t+g.ch" stroke="var(--text-muted)" stroke-width="1"/>
+<line :x1="g.pad.l" :y1="g.pad.t" :x2="g.pad.l" :y2="g.pad.t+g.ch" stroke="var(--text-muted)" stroke-width="1"/>
+<text v-for="t in xTicks" :key="'xl'+t.v" :x="t.px" :y="plotH-13" text-anchor="middle" class="scatter-axis-label">{{ t.label }}</text>
+<text v-for="t in yTicks" :key="'yl'+t.v" :x="g.pad.l-7" :y="t.py+3" text-anchor="end" class="scatter-axis-label">{{ t.label }}</text>
+<line v-if="analysis.medMAE>0" :x1="medX" :y1="g.pad.t" :x2="medX" :y2="g.pad.t+g.ch" stroke="var(--warning)" stroke-width="1" stroke-dasharray="4,4" opacity="0.55"/>
+<line v-if="analysis.medMFE>0" :x1="g.pad.l" :y1="medY" :x2="g.pad.l+g.cw" :y2="medY" stroke="var(--warning)" stroke-width="1" stroke-dasharray="4,4" opacity="0.55"/>
+<circle v-for="d in analysis.plotPoints" :key="'p'+d.idx" class="scatter-dot" :cx="g.pad.l+(d.mae/analysis.maxMAE)*g.cw+d.jx*g.cw*0.02" :cy="g.pad.t+g.ch-(d.mfe/analysis.maxMFE)*g.ch+d.jy*g.ch*0.02" :r="d.isWin?4.5:d.isLoss?4:3.5" :fill="d.isWin?'var(--success)':d.isLoss?'var(--danger)':'var(--text-muted)'" :opacity="0.55" stroke="var(--bg-body)" stroke-width="1" @mousemove="showTip($event,d)" @mouseleave="hideTip"/>
+<text :x="g.pad.l+g.cw/2" :y="plotH-1" text-anchor="middle" class="scatter-axis-label">{{ t('axisMAE') }} →</text>
+<text :x="9" :y="g.pad.t+g.ch/2" text-anchor="middle" class="scatter-axis-label" :transform="'rotate(-90 9 '+((g.pad.t+g.ch/2))+')'">{{ t('axisMFE') }} ↑</text>
 </svg>
+<div v-if="hover" class="scatter-tip" :style="{left:hover.x+'px',top:hover.y+'px'}">
+<div class="st-title" :class="hover.d.isWin?'value-good':hover.d.isLoss?'value-bad':''">{{ t('tipPnL') }}: {{ formatMoney(hover.d.pl) }}</div>
+<div class="st-row"><span class="k">{{ t('tipEntry') }}</span><span>{{ (hover.d.entryEff*100).toFixed(0) }}%</span></div>
+<div class="st-row"><span class="k">{{ t('tipExit') }}</span><span>{{ (hover.d.exitEff*100).toFixed(0) }}%</span></div>
+<div class="st-row"><span class="k">{{ t('tipMAE') }}</span><span>{{ formatMoney(hover.d.mae) }}</span></div>
+<div class="st-row"><span class="k">{{ t('tipMFE') }}</span><span>{{ formatMoney(hover.d.mfe) }}</span></div>
+<div class="st-row"><span class="k">{{ t('tipType') }}</span><span>{{ typeName(hover.d.type) }}</span></div>
+<div class="st-row"><span class="k">{{ t('tipDate') }}</span><span>{{ fmtDate(hover.d.date) }}</span></div>
+</div>
+<div class="quad-label gl">✓ {{ t('quadrantGood') }}</div>
+<div class="quad-label br">✗ {{ t('quadrantBad') }}</div>
 </div>
 <div class="legend">
-<div class="legend-item"><span class="legend-swatch" style="background:var(--success)"></span>{{ t('winTrade') }}</div>
-<div class="legend-item"><span class="legend-swatch" style="background:var(--danger)"></span>{{ t('lossTrade') }}</div>
-<div class="legend-item" style="color:var(--warning)">- - {{ t('medianLine') }}</div>
+<div class="legend-item"><span class="legend-swatch" style="background:var(--success)"></span>{{ t('winTrade') }} ({{ analysis.winCount }})</div>
+<div class="legend-item"><span class="legend-swatch" style="background:var(--danger)"></span>{{ t('lossTrade') }} ({{ analysis.lossCount }})</div>
+<div class="legend-item"><span class="legend-swatch" style="background:var(--text-muted)"></span>{{ t('beTrade') }}</div>
+<div class="legend-item"><span class="legend-dash"></span>{{ t('medianLine') }}</div>
+</div>
+<div class="pct-row">
+<span class="pct-chip">{{ t('pctlMAE') }}: P50 {{ fmt(analysis.maePcts.p50) }} · P75 {{ fmt(analysis.maePcts.p75) }} · P90 {{ fmt(analysis.maePcts.p90) }}</span>
+<span class="pct-chip">{{ t('pctlMFE') }}: P50 {{ fmt(analysis.mfePcts.p50) }} · P75 {{ fmt(analysis.mfePcts.p75) }} · P90 {{ fmt(analysis.mfePcts.p90) }}</span>
+</div>
+</div>
+
+<!-- Timing over time -->
+<div class="section" v-if="analysis.timeSeries.length">
+<div class="section-head">
+<h4 class="section-title">{{ t('timeTitle') }}</h4>
+<span class="hint metric-name" :data-tip="t('timeTip')">ⓘ</span>
+</div>
+<div class="time-wrap" ref="timeWrap">
+<svg class="time-svg" :viewBox="'0 0 '+twW+' '+timeH">
+<line v-for="v in [0,25,50,75,100]" :key="'tg'+v" :x1="timeG.pad.l" :y1="tY(v)" :x2="timeG.pad.l+timeG.cw" :y2="tY(v)" stroke="var(--border-color)" stroke-width="0.5" opacity="0.6"/>
+<line :x1="timeG.pad.l" :y1="timeG.pad.t+timeG.ch" :x2="timeG.pad.l+timeG.cw" :y2="timeG.pad.t+timeG.ch" stroke="var(--text-muted)" stroke-width="1"/>
+<line :x1="timeG.pad.l" :y1="timeG.pad.t" :x2="timeG.pad.l" :y2="timeG.pad.t+timeG.ch" stroke="var(--text-muted)" stroke-width="1"/>
+<text v-for="v in [0,25,50,75,100]" :key="'tl'+v" :x="timeG.pad.l-6" :y="tY(v)+3" text-anchor="end" class="scatter-axis-label">{{ v }}</text>
+<path :d="timeLines.entry" fill="none" stroke="var(--success)" stroke-width="2"/>
+<path :d="timeLines.exit" fill="none" stroke="var(--info)" stroke-width="2"/>
+<path :d="timeLines.mfe" fill="none" stroke="var(--warning)" stroke-width="1.5" stroke-dasharray="4,3"/>
+<g v-for="(p,i) in analysis.timeSeries" :key="'tp'+i">
+<circle :cx="tX(i,analysis.timeSeries.length)" :cy="tY(p.entryEff*100)" r="3" fill="var(--success)" opacity="0.9"><title>{{ p.label }} · {{ t('timeEntry') }} {{ (p.entryEff*100).toFixed(0) }}% · {{ p.count }} {{ t('timeCount') }}</title></circle>
+<circle :cx="tX(i,analysis.timeSeries.length)" :cy="tY(p.exitEff*100)" r="3" fill="var(--info)" opacity="0.9"><title>{{ p.label }} · {{ t('timeExit') }} {{ (p.exitEff*100).toFixed(0) }}%</title></circle>
+<circle :cx="tX(i,analysis.timeSeries.length)" :cy="tY(p.mfeCapture)" r="3" fill="var(--warning)" opacity="0.9"><title>{{ p.label }} · {{ t('timeMfe') }} {{ p.mfeCapture.toFixed(0) }}%</title></circle>
+<text v-if="tLabelShow(i,analysis.timeSeries.length)" :x="tX(i,analysis.timeSeries.length)" :y="timeH-8" text-anchor="middle" class="scatter-axis-label">{{ p.label }}</text>
+</g>
+</svg>
+</div>
+<div class="time-legend">
+<span class="legend-item"><span class="time-line" style="background:var(--success)"></span>{{ t('timeEntry') }}</span>
+<span class="legend-item"><span class="time-line" style="background:var(--info)"></span>{{ t('timeExit') }}</span>
+<span class="legend-item"><span class="time-line" style="background:var(--warning)"></span>{{ t('timeMfe') }}</span>
 </div>
 </div>
 
 <!-- Diagnostics -->
 <div v-if="analysis.diagnostics.length" class="section">
-<h4 class="section-title">{{ t('diagTitle') }}</h4>
+<div class="section-head"><h4 class="section-title">{{ t('diagTitle') }}</h4></div>
 <div v-for="(d,idx) in analysis.diagnostics" :key="'d'+idx" :class="d.level==='danger'?'alert-box':d.level==='warn'?'warn-box':'info-box'" style="margin-top:8px">
 <strong>{{ d.icon }}</strong> {{ d.text }}
 </div>
 </div>
 
-<!-- Efficiencies distributions -->
+<!-- Efficiency distributions -->
 <div class="detail-grid">
 <div class="section">
+<div class="section-head">
 <h4 class="section-title">{{ t('distEntry') }}</h4>
+<span class="hint metric-name" :data-tip="t('distEntryTip')">ⓘ</span>
+</div>
+<div class="hist-wrap">
 <div class="hist">
+<div class="hist-ref"><span>{{ t('refRandom') }}</span></div>
 <div class="hist-col" v-for="d in analysis.distEntry" :key="'e'+d.bin">
 <span class="hist-value">{{ d.count }}</span>
-<div class="hist-bar" :class="d.bin>=0.7?'win':d.bin>=0.5?'loss':''" :style="{height:histHeight(d.count, analysis.maxHistCount)+'px'}"></div>
-<span class="hist-label">{{ (d.bin*100).toFixed(0) }}%</span>
+<div class="hist-bar" :class="entryColor(d.bin)" :style="{height:histHeight(d.count,analysis.maxHistCount)+'px'}"></div>
+<span class="hist-label">{{ (d.bin*100).toFixed(0) }}</span>
 </div>
+</div>
+</div>
+<div class="hist-legend">
+<span class="legend-item"><span class="legend-swatch sq" style="background:var(--success)"></span>{{ t('legendGood') }}</span>
+<span class="legend-item"><span class="legend-swatch sq" style="background:var(--primary)"></span>{{ t('legendMid') }}</span>
+<span class="legend-item"><span class="legend-swatch sq" style="background:var(--danger)"></span>{{ t('legendBad') }}</span>
 </div>
 </div>
 <div class="section">
+<div class="section-head">
 <h4 class="section-title">{{ t('distExit') }}</h4>
+<span class="hint metric-name" :data-tip="t('distExitTip')">ⓘ</span>
+</div>
+<div class="hist-wrap">
 <div class="hist">
 <div class="hist-col" v-for="d in analysis.distExit" :key="'x'+d.bin">
 <span class="hist-value">{{ d.count }}</span>
-<div class="hist-bar" :class="d.bin>=0.7?'win':d.bin<0.3?'loss':''" :style="{height:histHeight(d.count, analysis.maxHistCount)+'px'}"></div>
-<span class="hist-label">{{ (d.bin*100).toFixed(0) }}%</span>
+<div class="hist-bar" :class="exitColor(d.bin)" :style="{height:histHeight(d.count,analysis.maxHistCount)+'px'}"></div>
+<span class="hist-label">{{ (d.bin*100).toFixed(0) }}</span>
 </div>
 </div>
+</div>
+<div class="hist-legend">
+<span class="legend-item"><span class="legend-swatch sq" style="background:var(--success)"></span>{{ t('legendGood') }}</span>
+<span class="legend-item"><span class="legend-swatch sq" style="background:var(--primary)"></span>{{ t('legendMid') }}</span>
+<span class="legend-item"><span class="legend-swatch sq" style="background:var(--danger)"></span>{{ t('legendBad') }}</span>
+</div>
+</div>
+</div>
+
+<!-- Extreme trades -->
+<div class="section">
+<div class="section-head"><h4 class="section-title">🔥 {{ t('worstTitle') }}</h4></div>
+<div class="detail-grid">
+<div>
+<div class="sub-title">{{ t('worstMae') }}</div>
+<div class="table-scroll">
+<table class="data-table">
+<thead><tr><th>{{ t('colDate') }}</th><th>{{ t('colType') }}</th><th>{{ t('colMae') }}</th><th>{{ t('colMfe') }}</th><th>{{ t('colPnL') }}</th><th>{{ t('colEE') }}</th><th>{{ t('colXE') }}</th></tr></thead>
+<tbody>
+<tr v-for="(d,i) in analysis.worstMae" :key="'wm'+i">
+<td>{{ fmtDate(d.date) }}</td><td>{{ typeName(d.type) }}</td>
+<td>{{ fmt(d.mae) }}</td><td>{{ fmt(d.mfe) }}</td>
+<td :class="d.pl>=0?'value-good':'value-bad'">{{ fmt(d.pl) }}</td>
+<td>{{ (d.entryEff*100).toFixed(0) }}%</td><td>{{ (d.exitEff*100).toFixed(0) }}%</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<div>
+<div class="sub-title">{{ t('worstCapture') }}</div>
+<div class="table-scroll">
+<table class="data-table">
+<thead><tr><th>{{ t('colDate') }}</th><th>{{ t('colType') }}</th><th>{{ t('colMae') }}</th><th>{{ t('colMfe') }}</th><th>{{ t('colPnL') }}</th><th>{{ t('colEE') }}</th><th>{{ t('colXE') }}</th></tr></thead>
+<tbody>
+<tr v-for="(d,i) in analysis.worstCapture" :key="'wc'+i">
+<td>{{ fmtDate(d.date) }}</td><td>{{ typeName(d.type) }}</td>
+<td>{{ fmt(d.mae) }}</td><td>{{ fmt(d.mfe) }}</td>
+<td :class="d.pl>=0?'value-good':'value-bad'">{{ fmt(d.pl) }}</td>
+<td>{{ (d.entryEff*100).toFixed(0) }}%</td><td>{{ (d.exitEff*100).toFixed(0) }}%</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+</div>
+</div>
+
+<!-- Win rate by MAE -->
+<div class="section">
+<div class="section-head">
+<h4 class="section-title">{{ t('maeBucketsTitle') }}</h4>
+<span class="hint metric-name" :data-tip="t('maeBucketsTip')">ⓘ</span>
+</div>
+<div class="table-scroll">
+<table class="data-table">
+<thead><tr><th>{{ t('bucket') }}</th><th>{{ t('maeRange') }}</th><th>#</th><th style="min-width:130px">{{ t('winRate') }}</th><th>{{ t('avgPnl') }}</th></tr></thead>
+<tbody>
+<tr v-for="b in analysis.maeBuckets" :key="b.label">
+<td>{{ b.label }}</td><td>{{ fmt(b.lo) }} – {{ fmt(b.hi) }}</td><td>{{ b.count }}</td>
+<td><div style="display:flex;align-items:center;gap:6px"><div class="mini-bar"><div class="mini-fill" :style="{width:Math.max(2,b.winRate)+'%',background:b.winRate>=50?'var(--success)':'var(--danger)'}"></div></div><span :class="b.winRate>=50?'value-good':'value-bad'">{{ b.winRate.toFixed(0) }}%</span></div></td>
+<td :class="b.avgPnl>=0?'value-good':'value-bad'">{{ fmt(b.avgPnl) }}</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+
+<!-- Long vs Short -->
+<div class="section">
+<div class="section-head">
+<h4 class="section-title">{{ t('dirTitle') }}</h4>
+<span class="hint metric-name" :data-tip="t('dirTip')">ⓘ</span>
+</div>
+<div class="table-scroll">
+<table class="data-table">
+<thead><tr><th>{{ t('colDirection') }}</th><th>#</th><th>{{ t('kpiEntryEff') }}</th><th>{{ t('kpiExitEff') }}</th><th>{{ t('kpiMfeCapture') }}</th><th>{{ t('kpiMaeAvg') }}</th><th>{{ t('netPnl') }}</th></tr></thead>
+<tbody>
+<tr v-if="analysis.dirCompare.long">
+<td>{{ t('dirLong') }}</td><td>{{ analysis.dirCompare.long.count }}</td>
+<td :class="dirEffClass(analysis.dirCompare.long.ee)">{{ (analysis.dirCompare.long.ee*100).toFixed(1) }}%</td>
+<td :class="dirEffClass(analysis.dirCompare.long.xe)">{{ (analysis.dirCompare.long.xe*100).toFixed(1) }}%</td>
+<td :class="analysis.dirCompare.long.mfe>=70?'value-good':analysis.dirCompare.long.mfe<50?'value-bad':'value-mid'">{{ analysis.dirCompare.long.mfe.toFixed(1) }}%</td>
+<td>{{ fmt(analysis.dirCompare.long.mae) }}</td>
+<td :class="analysis.dirCompare.long.pnl>=0?'value-good':'value-bad'">{{ fmt(analysis.dirCompare.long.pnl) }}</td>
+</tr>
+<tr v-else><td>{{ t('dirLong') }}</td><td colspan="6" style="color:var(--text-muted)">{{ t('dirMissing') }}</td></tr>
+<tr v-if="analysis.dirCompare.short">
+<td>{{ t('dirShort') }}</td><td>{{ analysis.dirCompare.short.count }}</td>
+<td :class="dirEffClass(analysis.dirCompare.short.ee)">{{ (analysis.dirCompare.short.ee*100).toFixed(1) }}%</td>
+<td :class="dirEffClass(analysis.dirCompare.short.xe)">{{ (analysis.dirCompare.short.xe*100).toFixed(1) }}%</td>
+<td :class="analysis.dirCompare.short.mfe>=70?'value-good':analysis.dirCompare.short.mfe<50?'value-bad':'value-mid'">{{ analysis.dirCompare.short.mfe.toFixed(1) }}%</td>
+<td>{{ fmt(analysis.dirCompare.short.mae) }}</td>
+<td :class="analysis.dirCompare.short.pnl>=0?'value-good':'value-bad'">{{ fmt(analysis.dirCompare.short.pnl) }}</td>
+</tr>
+<tr v-else><td>{{ t('dirShort') }}</td><td colspan="6" style="color:var(--text-muted)">{{ t('dirMissing') }}</td></tr>
+</tbody>
+</table>
 </div>
 </div>
 
 <!-- Improvement simulation -->
 <div class="section">
-<h4 class="section-title">🚀 {{ t('improveTitle') }} <span class="metric-name" :data-tip="t('improveTip')" style="font-size:13px;color:var(--info);border:none;margin-left:4px">ⓘ</span></h4>
-<div class="controls">
-<label>{{ t('improveExitPct') }}:</label>
-<input type="number" v-model.number="improveExitPct" min="0" max="100" step="5" style="width:60px">%
+<div class="section-head">
+<h4 class="section-title">🚀 {{ t('improveTitle') }}</h4>
+<span class="hint metric-name" :data-tip="t('improveTip')">ⓘ</span>
+</div>
+<div class="improve-ctl">
+<span class="ctl-label">{{ t('improveExitPct') }}</span>
+<input type="range" min="0" max="100" step="5" v-model.number="improveExitPct">
+<span class="imp-val">{{ improveExitPct }}%</span>
+</div>
+<div class="improve-ctl" style="margin-top:10px">
+<span class="ctl-label">{{ t('improveEntryPct') }}</span>
+<input type="range" min="0" max="50" step="5" v-model.number="improveEntryPct">
+<span class="imp-val">{{ improveEntryPct }}%</span>
 <button class="btn btn-primary" @click="runImproveSim">{{ t('improveRun') }}</button>
 </div>
-<div v-if="improveResult">
-<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:10px">
-<div class="kpi"><div class="kpi-label">{{ t('improveOrig') }}</div><div class="kpi-value">{{ formatMoney(improveResult.original) }}</div></div>
-<div class="kpi"><div class="kpi-label">{{ t('improveNew') }}</div><div class="kpi-value" :class="improveResult.newTotal>improveResult.original?'value-good':'value-bad'">{{ formatMoney(improveResult.newTotal) }}</div></div>
-<div class="kpi"><div class="kpi-label">{{ t('improveDelta') }}</div><div class="kpi-value" :class="improveResult.delta>=0?'value-good':'value-bad'">{{ (improveResult.delta>=0?'+':'')+formatMoney(improveResult.delta) }}<br><span style="font-size:14px;font-weight:400">({{ improveResult.deltaPct.toFixed(1) }}%)</span></div></div>
+<div v-if="improveResult" class="improve-result">
+<div class="kpi"><div class="kpi-label">{{ t('improveOrig') }}</div><div class="kpi-value" style="font-size:18px">{{ formatMoney(improveResult.original) }}</div></div>
+<div class="kpi"><div class="kpi-label">{{ t('improveNew') }}</div><div class="kpi-value" style="font-size:18px" :class="improveResult.newTotal>improveResult.original?'value-good':'value-bad'">{{ formatMoney(improveResult.newTotal) }}</div></div>
+<div class="kpi"><div class="kpi-label">{{ t('improveDelta') }}</div><div class="kpi-value" style="font-size:18px" :class="improveResult.delta>=0?'value-good':'value-bad'">{{ (improveResult.delta>=0?'+':'')+formatMoney(improveResult.delta) }}<br><span style="font-size:12px;font-weight:400">({{ improveResult.deltaPct.toFixed(1) }}%)</span></div></div>
 </div>
+<div v-if="improveResult" class="table-scroll" style="margin-top:12px">
+<table class="data-table">
+<thead><tr><th></th><th style="text-align:right">{{ t('improveDelta') }}</th><th style="text-align:right">Δ %</th></tr></thead>
+<tbody>
+<tr><td>{{ t('impExitOnly') }}</td><td :class="improveResult.exitOnly>=0?'value-good':'value-bad'" style="text-align:right">{{ (improveResult.exitOnly>=0?'+':'')+formatMoney(improveResult.exitOnly) }}</td><td style="text-align:right">{{ improveResult.exitOnlyPct.toFixed(1) }}%</td></tr>
+<tr><td>{{ t('impEntryOnly') }}</td><td :class="improveResult.entryOnly>=0?'value-good':'value-bad'" style="text-align:right">{{ (improveResult.entryOnly>=0?'+':'')+formatMoney(improveResult.entryOnly) }}</td><td style="text-align:right">{{ improveResult.entryOnlyPct.toFixed(1) }}%</td></tr>
+<tr><td>{{ t('impCombined') }}</td><td :class="improveResult.delta>=0?'value-good':'value-bad'" style="text-align:right">{{ (improveResult.delta>=0?'+':'')+formatMoney(improveResult.delta) }}</td><td style="text-align:right">{{ improveResult.deltaPct.toFixed(1) }}%</td></tr>
+</tbody>
+</table>
 </div>
 </div>
 
 </template>
-<div class="disclaimer" v-html="t('disclaimerHtml')"></div>
+</template>
 </div>
+<div class="disclaimer" v-html="t('disclaimerHtml')"></div>
 </div>
 <script>
 const{createApp,ref,computed,onMounted}=Vue;
 createApp({setup(){
 const strategy=ref(null),loading=ref(false),language=ref('en');
-const stats=ref(null),orders=ref([]);
+const orders=ref([]);
 const directionFilter=ref('all');
+const unitMode=ref('money');
+const filterEmpty=ref(false);
 const improveExitPct=ref(20);
+const improveEntryPct=ref(10);
 const improveResult=ref(null);
-const plotW=500,plotH=380,plotPadding=40;
+const scatterWrap=ref(null);
+const timeWrap=ref(null);
+const twW=ref(600),timeH=240;
+const hover=ref(null);
+const plotW=ref(700),plotH=420;
+const plotG=computed(()=>{
+const pad={l:54,r:14,t:14,b:34};
+const cw=Math.max(50,plotW.value-pad.l-pad.r);
+const ch=Math.max(50,plotH-pad.t-pad.b);
+return{pad,cw,ch};
+});
 
 const T={
 en:{
 selectStrategy:'Select a strategy from the databank to analyze MAE/MFE trade timing.',
 loading:'Loading strategy data...',
 noData:'Not enough trades with MAE/MFE data to analyze timing.',
-direction:'Direction filter',
-dirAll:'All',
-dirLong:'Long only',
-dirShort:'Short only',
+noFilterTrades:'No trades match the current direction filter — change it above to go back.',
+dirMissing:'no trades in this direction',
+direction:'Direction',
+dirAll:'All',dirLong:'Long',dirShort:'Short',
+unit:'Units',unitMoney:'Money',unitPips:'Pips',
+pipsFallback:'Pips data not available for these trades — showing values in money.',
 showingN:'Showing {n} trades',
 kpiEntryEff:'Entry efficiency',
+kpiEntryEffTip:'1 − MAE/(MAE+MFE).\nHow close the entry price was to the ideal point.\n0.50 = random entry · 0.55+ good · 0.65+ excellent.',
 kpiExitEff:'Exit efficiency',
+kpiExitEffTip:'PnL ÷ MFE.\nFraction of the best available favorable excursion that the exit captured.\n0.70+ good · 0.40–0.70 average · <0.40 weak.',
 kpiMfeCapture:'MFE capture %',
+kpiMfeCaptureTip:'% of available profit captured on winning trades.\nBelow 50% means the take-profit or trailing logic is leaving money on the table.',
 kpiMfeCaptureSub:'% of available profit captured',
 kpiMaeAvg:'Avg MAE',
-kpiMaeAvgSub:'avg drawdown in trade',
+kpiMaeAvgTip:'Average maximum adverse excursion per trade.\nHow deep trades go underwater before recovering.\nHigh values suggest a stop that is too wide.',
+kpiMaeAvgSub:'avg adverse excursion',
 scatterTitle:'MAE vs MFE scatter plot',
-scatterTip:'Each dot is one trade. X = MAE (max adverse excursion), Y = MFE (max favorable excursion). Winning trades green, losing red. Dashed lines are medians.',
-axisMAE:'MAE (adverse)',
-axisMFE:'MFE (favorable)',
-winTrade:'Winning trade',
-lossTrade:'Losing trade',
-medianLine:'Median',
+scatterTip:'Each dot is one trade. X = MAE (max adverse excursion), Y = MFE (max favorable excursion).\nWinners green, losers red, break-even gray.\nGreen zone (top-left) = good timing · Red zone (bottom-right) = poor timing.\nDashed lines are medians. Hover a dot for details.',
+axisMAE:'MAE (adverse)',axisMFE:'MFE (favorable)',
+winTrade:'Winning',lossTrade:'Losing',beTrade:'Break-even',medianLine:'Median',
+quadrantGood:'Good timing',quadrantBad:'Poor timing',
+pctlMAE:'MAE percentiles',pctlMFE:'MFE percentiles',
+tipPnL:'PnL',tipEntry:'Entry eff',tipExit:'Exit eff',tipMAE:'MAE',tipMFE:'MFE',tipType:'Type',tipDate:'Open',
 diagTitle:'Diagnostics',
 distEntry:'Entry efficiency distribution',
+distEntryTip:'1 − MAE/(MAE+MFE) per trade. Higher is better — the trade barely moves against you before running.\nGreen ≥70% · Blue 40–70% · Red <40%.\nDashed line marks 0.50 = random entry.',
 distExit:'Exit efficiency distribution',
+distExitTip:'PnL ÷ MFE per trade. Higher means the exit captured more of the best available move.\nGreen ≥70% · Blue 30–70% · Red <30%.',
+refRandom:'0.50 = random',
+legendGood:'Good',legendMid:'Average',legendBad:'Poor',
 improveTitle:'Improvement simulation',
-improveTip:'Simulates what would happen to PnL if you improved exit efficiency by X% — i.e. captured more of the MFE available in each trade. Naive scaling of the existing exit capture, conservative estimate.',
-improveExitPct:'Exit improvement',
-improveRun:'Simulate',
-improveOrig:'Original PnL',
-improveNew:'Improved PnL',
-improveDelta:'Δ PnL',
+improveTip:'Simulates the effect of two independent improvements:\n• Exit: capture X% more of the available MFE on winning trades (scale the existing capture, capped at 100%).\n• Entry: reduce MAE on losing trades by X% (better entry timing shortens the adverse excursion).\nLosers stay unchanged under exit improvement; winners stay unchanged under entry improvement.',
+improveExitPct:'Exit improvement (capture more MFE)',improveEntryPct:'Entry improvement (reduce MAE)',improveRun:'Simulate',
+improveOrig:'Original PnL',improveNew:'Improved PnL',improveDelta:'Δ PnL',
+impExitOnly:'Exit-only effect',impEntryOnly:'Entry-only effect',impCombined:'Combined',
+worstTitle:'Extreme trades',
+worstMae:'Worst entries by MAE',
+worstCapture:'Winners leaving most profit (lowest capture)',
+colDate:'Date',colType:'Type',colMae:'MAE',colMfe:'MFE',colPnL:'PnL',colEE:'Entry',colXE:'Exit',
+maeBucketsTitle:'Win rate by MAE level',
+maeBucketsTip:'Trades split into 4 equal groups (Q1 = lowest MAE, Q4 = highest).\nIf win rate collapses in the high-MAE groups, adverse excursion is a reliable killer — entries or stops need work.',
+bucket:'Group',maeRange:'MAE range',winRate:'Win rate',avgPnl:'Avg PnL',
+dirTitle:'Long vs Short comparison',
+dirTip:'Compares timing quality between long and short trades.\nOne-sided dependence is a risk — the strategy may rely on a single market regime.',
+colDirection:'Direction',netPnl:'Net PnL',
+timeTitle:'Timing over time',
+timeTip:'Rolling average entry efficiency, exit efficiency and MFE capture per quarter.\nShows whether timing quality is stable, improving or degrading over the sample.',
+timeEntry:'Entry eff',timeExit:'Exit eff',timeMfe:'MFE capture',timeCount:'trades',
 diagLowCapture:'Strategy captures only {pct}% of available MFE in winning trades. Consider reviewing take-profit or trailing stop logic — significant profit is being left on the table.',
 diagBadEntries:'Low entry efficiency ({pct}%). Strategy enters when most of the move is already against the trade. Review entry timing and trigger conditions.',
 diagLargeLosses:'Losing trades have average MAE of {mae} vs global average {avg}. Stop Loss is being skipped or volatility is much higher than expected.',
@@ -255,34 +515,55 @@ es:{
 selectStrategy:'Selecciona una estrategia del databank para analizar el timing MAE/MFE de los trades.',
 loading:'Cargando datos de la estrategia...',
 noData:'No hay suficientes trades con datos MAE/MFE para analizar el timing.',
-direction:'Filtro dirección',
-dirAll:'Todos',
-dirLong:'Solo largos',
-dirShort:'Solo cortos',
+noFilterTrades:'No hay trades que coincidan con el filtro de dirección actual — cámbialo arriba para volver.',
+dirMissing:'sin trades en esta dirección',
+direction:'Dirección',
+dirAll:'Todos',dirLong:'Largos',dirShort:'Cortos',
+unit:'Unidades',unitMoney:'Dinero',unitPips:'Pips',
+pipsFallback:'No hay datos de pips para estos trades — mostrando valores en dinero.',
 showingN:'Mostrando {n} trades',
 kpiEntryEff:'Eficiencia de entrada',
+kpiEntryEffTip:'1 − MAE/(MAE+MFE).\nQué tan cerca está el precio de entrada del punto óptimo.\n0.50 = entrada aleatoria · 0.55+ bueno · 0.65+ excelente.',
 kpiExitEff:'Eficiencia de salida',
+kpiExitEffTip:'PnL ÷ MFE.\nFracción de la mejor excursión favorable disponible que la salida capturó.\n0.70+ bueno · 0.40–0.70 promedio · <0.40 débil.',
 kpiMfeCapture:'% captura MFE',
+kpiMfeCaptureTip:'% del profit disponible capturado en trades ganadores.\nMenos del 50% significa que el take-profit o trailing está dejando dinero sobre la mesa.',
 kpiMfeCaptureSub:'% del profit disponible capturado',
 kpiMaeAvg:'MAE promedio',
-kpiMaeAvgSub:'drawdown promedio en trade',
+kpiMaeAvgTip:'Excursión adversa máxima promedio por trade.\nCuánto llegan a ir en contra los trades antes de recuperarse.\nValores altos sugieren un stop demasiado amplio.',
+kpiMaeAvgSub:'excursión adversa promedio',
 scatterTitle:'Scatter plot MAE vs MFE',
-scatterTip:'Cada punto es un trade. X = MAE (máxima excursión adversa), Y = MFE (máxima excursión favorable). Ganadores verdes, perdedores rojos. Líneas discontinuas son medianas.',
-axisMAE:'MAE (adverso)',
-axisMFE:'MFE (favorable)',
-winTrade:'Trade ganador',
-lossTrade:'Trade perdedor',
-medianLine:'Mediana',
+scatterTip:'Cada punto es un trade. X = MAE (excursión adversa máxima), Y = MFE (excursión favorable máxima).\nGanadores verdes, perdedores rojos, empates grises.\nZona verde (arriba-izquierda) = buen timing · Zona roja (abajo-derecha) = mal timing.\nLíneas discontinuas son medianas. Pasa el cursor por un punto para ver detalles.',
+axisMAE:'MAE (adverso)',axisMFE:'MFE (favorable)',
+winTrade:'Ganador',lossTrade:'Perdedor',beTrade:'Empate',medianLine:'Mediana',
+quadrantGood:'Buen timing',quadrantBad:'Mal timing',
+pctlMAE:'Percentiles MAE',pctlMFE:'Percentiles MFE',
+tipPnL:'PnL',tipEntry:'Eff entrada',tipExit:'Eff salida',tipMAE:'MAE',tipMFE:'MFE',tipType:'Tipo',tipDate:'Apertura',
 diagTitle:'Diagnósticos',
 distEntry:'Distribución de eficiencia de entrada',
+distEntryTip:'1 − MAE/(MAE+MFE) por trade. Mientras más alto, mejor — el trade apenas va en contra antes de correr.\nVerde ≥70% · Azul 40–70% · Rojo <40%.\nLa línea discontinua marca 0.50 = entrada aleatoria.',
 distExit:'Distribución de eficiencia de salida',
+distExitTip:'PnL ÷ MFE por trade. Más alto significa que la salida capturó más del movimiento favorable disponible.\nVerde ≥70% · Azul 30–70% · Rojo <30%.',
+refRandom:'0.50 = aleatorio',
+legendGood:'Bueno',legendMid:'Promedio',legendBad:'Pobre',
 improveTitle:'Simulación de mejora',
-improveTip:'Simula qué pasaría con el PnL si mejoraras la eficiencia de salida en X% — es decir, capturaras más del MFE disponible en cada trade. Escalado naive de la captura actual, estimación conservadora.',
-improveExitPct:'Mejora de salida',
-improveRun:'Simular',
-improveOrig:'PnL original',
-improveNew:'PnL mejorado',
-improveDelta:'Δ PnL',
+improveTip:'Simula el efecto de dos mejoras independientes:\n• Salida: capturar X% más del MFE disponible en trades ganadores (escala la captura actual, tope 100%).\n• Entrada: reducir el MAE en trades perdedores en X% (mejor timing de entrada acorta la excursión adversa).\nLos perdedores no cambian con la mejora de salida; los ganadores no cambian con la mejora de entrada.',
+improveExitPct:'Mejora de salida (capturar más MFE)',improveEntryPct:'Mejora de entrada (reducir MAE)',improveRun:'Simular',
+improveOrig:'PnL original',improveNew:'PnL mejorado',improveDelta:'Δ PnL',
+impExitOnly:'Efecto solo salida',impEntryOnly:'Efecto solo entrada',impCombined:'Combinado',
+worstTitle:'Trades extremos',
+worstMae:'Peores entradas por MAE',
+worstCapture:'Ganadores que dejan más profit (menor captura)',
+colDate:'Fecha',colType:'Tipo',colMae:'MAE',colMfe:'MFE',colPnL:'PnL',colEE:'Entrada',colXE:'Salida',
+maeBucketsTitle:'Win rate por nivel de MAE',
+maeBucketsTip:'Trades divididos en 4 grupos iguales (Q1 = MAE más bajo, Q4 = más alto).\nSi el win rate colapsa en los grupos de MAE alto, la excursión adversa es un asesino fiable — hay que trabajar entradas o stops.',
+bucket:'Grupo',maeRange:'Rango MAE',winRate:'Win rate',avgPnl:'PnL prom.',
+dirTitle:'Comparación Long vs Short',
+dirTip:'Compara la calidad del timing entre trades long y short.\nLa dependencia de un solo lado es un riesgo — la estrategia puede depender de un solo régimen de mercado.',
+colDirection:'Dirección',netPnl:'PnL neto',
+timeTitle:'Timing a lo largo del tiempo',
+timeTip:'Promedios móviles de eficiencia de entrada, eficiencia de salida y captura MFE por trimestre.\nMuestra si la calidad del timing es estable, mejora o degrada durante la muestra.',
+timeEntry:'Eff entrada',timeExit:'Eff salida',timeMfe:'Captura MFE',timeCount:'trades',
 diagLowCapture:'La estrategia captura solo el {pct}% del MFE disponible en trades ganadores. Considera revisar la lógica de take-profit o trailing stop — estás dejando beneficio significativo sobre la mesa.',
 diagBadEntries:'Eficiencia de entrada baja ({pct}%). La estrategia entra cuando la mayor parte del movimiento ya está en contra del trade. Revisa el timing de entrada y las condiciones del trigger.',
 diagLargeLosses:'Los trades perdedores tienen un MAE promedio de {mae} vs media global {avg}. El Stop Loss se está saltando o la volatilidad es mucho mayor de lo esperado.',
@@ -294,75 +575,79 @@ function t(k){return T[language.value]?.[k]||T.en[k]||k;}
 function isValid(d){return d?.projectName?.trim()&&d?.databankName?.trim()&&d?.strategyName?.trim();}
 function parsePL(o){return parseFloat(o.ProfitLoss||o['Profit/Loss'])||0;}
 function formatMoney(v){if(v==null||!isFinite(v))return'—';const sign=v<0?'-':'';const abs=Math.abs(v);if(abs>=1000)return sign+abs.toLocaleString(undefined,{maximumFractionDigits:0});return sign+abs.toFixed(2);}
-function histHeight(count,max){if(!max||max<=0)return 2;return Math.max(2,(count/max)*90);}
+function fmt(v){return formatMoney(v);}
+function fmtDate(ts){if(!ts)return'—';const d=new Date(ts);if(isNaN(d))return'—';return d.toLocaleDateString(undefined,{day:'2-digit',month:'short',year:'2-digit'});}
+function histHeight(count,max){if(!max||max<=0)return 2;return Math.max(2,(count/max)*80);}
 function median(arr){if(!arr.length)return 0;const s=[...arr].sort((a,b)=>a-b);const n=s.length;return n%2===0?(s[n/2-1]+s[n/2])/2:s[Math.floor(n/2)];}
+function pctiles(arr,ps){const s=[...arr].sort((a,b)=>a-b);const out={};for(const p of ps){const i=Math.min(s.length-1,Math.max(0,Math.ceil((p/100)*s.length)-1));out['p'+p]=s[i];}return out;}
+function niceNum(x){if(!isFinite(x)||x<=0)return 1;const exp=Math.floor(Math.log10(x));const f=x/Math.pow(10,exp);const nf=f<1.5?1:f<3?2:f<7?5:10;return nf*Math.pow(10,exp);}
+function fmtTick(v){const abs=Math.abs(v);if(abs>=1000)return Math.round(v).toLocaleString();return abs>=10?v.toFixed(0):v.toFixed(1);}
+function jitter(i,s){const x=Math.sin(i*127.1+s*311.7)*43758.5453;return (x-Math.floor(x))-0.5;}
+function buildDist(vals){const counts=new Array(10).fill(0);for(const v of vals){let b=Math.floor(v*10);if(b>9)b=9;if(b<0)b=0;counts[b]++;}return counts.map((c,i)=>({bin:i/10,count:c}));}
+function typeName(t){const m={1:'Buy',2:'Sell',3:'Buy Limit',4:'Sell Limit',5:'Buy Stop',6:'Sell Stop',7:'Buy StopLimit',8:'Sell StopLimit',9:'Deposit',10:'Withdrawal',11:'Balance'};return m[t]||('#'+t);}
+function entryColor(bin){return bin>=0.7?'good':bin>=0.4?'mid':'bad';}
+function exitColor(bin){return bin>=0.7?'good':bin>=0.3?'mid':'bad';}
+function showTip(ev,d){const r=scatterWrap.value.getBoundingClientRect();let x=ev.clientX-r.left,y=ev.clientY-r.top;x=Math.max(80,Math.min(r.width-80,x));y=Math.max(80,Math.min(r.height-40,y));hover.value={d,x,y};}
+function hideTip(){hover.value=null;}
+function parseTS(ts){const d=new Date(ts);return isNaN(d)?0:d.getTime();}
+function quarterKey(ts){const d=new Date(ts);return d.getFullYear()+'-Q'+Math.floor(d.getMonth()/3+1);}
+function shortQuarter(k){const m=k.split('-Q');return m[1]+' '+String(m[0]).slice(-2);}
+function aggDir(arr){if(!arr.length)return null;const w=arr.filter(d=>d.isWin);return{count:arr.length,ee:arr.reduce((s,d)=>s+d.entryEff,0)/arr.length,xe:arr.reduce((s,d)=>s+d.exitEff,0)/arr.length,mfe:w.length?w.reduce((s,d)=>s+d.exitEff,0)/w.length*100:0,mae:arr.reduce((s,d)=>s+d.mae,0)/arr.length,pnl:arr.reduce((s,d)=>s+d.pl,0)};}
+const timeG=computed(()=>{const pad={l:34,r:12,t:12,b:24};const cw=Math.max(50,twW.value-pad.l-pad.r);const ch=Math.max(50,timeH-pad.t-pad.b);return{pad,cw,ch};});
+function tX(i,len){const g=timeG.value;if(len<=1)return g.pad.l+g.cw/2;return g.pad.l+(i/(len-1))*g.cw;}
+function tY(v){const g=timeG.value;return g.pad.t+g.ch-(v/100)*g.ch;}
+function tLabelShow(i,len){const step=Math.max(1,Math.ceil(len/8));return i%step===0||i===len-1;}
+const timeLines=computed(()=>{const ts=analysis.value?.timeSeries||[];const mk=sel=>{if(ts.length<2)return'';let d='';ts.forEach((p,i)=>{const x=tX(i,ts.length);const y=tY(sel(p));d+=(i===0?'M':'L')+x.toFixed(1)+' '+y.toFixed(1);});return d;};return{entry:mk(p=>p.entryEff*100),exit:mk(p=>p.exitEff*100),mfe:mk(p=>p.mfeCapture)};});
+function dirEffClass(v){return v>=0.55?'value-good':v>=0.45?'value-mid':'value-bad';}
+
+const xTicks=computed(()=>{if(!analysis.value)return[];const g=plotG.value,m=analysis.value.maxMAE;const step=niceNum(m/5);const out=[];for(let v=0;v<=m+1e-9;v+=step){out.push({v,px:g.pad.l+(v/m)*g.cw,label:fmtTick(v)});}return out;});
+const yTicks=computed(()=>{if(!analysis.value)return[];const g=plotG.value,m=analysis.value.maxMFE;const step=niceNum(m/5);const out=[];for(let v=0;v<=m+1e-9;v+=step){out.push({v,py:g.pad.t+g.ch-(v/m)*g.ch,label:fmtTick(v)});}return out;});
+const medX=computed(()=>{if(!analysis.value)return 0;const g=plotG.value;return g.pad.l+(analysis.value.medMAE/analysis.value.maxMAE)*g.cw;});
+const medY=computed(()=>{if(!analysis.value)return 0;const g=plotG.value;return g.pad.t+g.ch-(analysis.value.medMFE/analysis.value.maxMFE)*g.ch;});
 
 const analysis=computed(()=>{
 if(!orders.value?.length)return null;
 let trades=orders.value.filter(o=>o.MAE!=null&&o.MFE!=null);
-if(directionFilter.value!=='all'){
-const targetDir=parseInt(directionFilter.value);
-trades=trades.filter(o=>{
-const t=parseInt(o.Type);
-return t===targetDir||t===Math.abs(targetDir);
-});
-}
-if(trades.length<5)return null;
-// Compute per-trade efficiencies
+trades=trades.filter(o=>Math.abs(parseFloat(o.MAE)||0)<1e7&&Math.abs(parseFloat(o.MFE)||0)<1e7);
+const hasBaseTrades=trades.length>=5;
+if(directionFilter.value==='1')trades=trades.filter(o=>parseInt(o.Type)===1);
+else if(directionFilter.value==='-1')trades=trades.filter(o=>parseInt(o.Type)===2);
+if(trades.length<5){filterEmpty.value=hasBaseTrades;return null;}
+filterEmpty.value=false;
+const usePips=unitMode.value==='pips';
+const pipsOk=trades.some(o=>(parseFloat(o.MAEPips)||0)!==0||(parseFloat(o.MFEPips)||0)!==0);
+const effectivePips=usePips&&pipsOk;
 const data=trades.map(o=>{
-const mae=Math.abs(parseFloat(o.MAE)||0);
-const mfe=Math.abs(parseFloat(o.MFE)||0);
+const mae=Math.abs(parseFloat(effectivePips?o.MAEPips:o.MAE)||0);
+const mfe=Math.abs(parseFloat(effectivePips?o.MFEPips:o.MFE)||0);
 const pl=parsePL(o);
 const entryEff=mfe+mae>0?1-mae/(mae+mfe):0.5;
 const exitEff=mfe>0?Math.max(0,Math.min(1,pl/mfe)):0;
 return{mae,mfe,pl,entryEff,exitEff,isWin:pl>0,isLoss:pl<0,date:o.OpenTime,type:o.Type};
 });
-const avgEntryEff=data.reduce((a,b)=>a+b.entryEff,0)/data.length;
-const avgExitEff=data.reduce((a,b)=>a+b.exitEff,0)/data.length;
-// MFE capture: only over winning trades (where MFE was actually realized profit)
+const n=data.length;
+const avgEntryEff=data.reduce((a,b)=>a+b.entryEff,0)/n;
+const avgExitEff=data.reduce((a,b)=>a+b.exitEff,0)/n;
 const winners=data.filter(d=>d.isWin);
+const losers=data.filter(d=>d.isLoss);
 const avgMfeCapturePct=winners.length?(winners.reduce((a,b)=>a+b.exitEff,0)/winners.length*100):0;
-const avgMAE=data.reduce((a,b)=>a+b.mae,0)/data.length;
+const avgMAE=data.reduce((a,b)=>a+b.mae,0)/n;
 const maxMAE=Math.max(1,...data.map(d=>d.mae));
 const maxMFE=Math.max(1,...data.map(d=>d.mfe));
 const medMAE=median(data.map(d=>d.mae));
 const medMFE=median(data.map(d=>d.mfe));
-const totalTrades=data.length;
-// Plot points (sample 200 for perf)
-const sample=data.length>200?data.filter((_,i)=>i%(Math.ceil(data.length/200))===0):data;
-const plotPoints=sample.map(d=>({
-mae:d.mae,mfe:d.mfe,isWin:d.isWin,
-label:`MAE ${d.mae.toFixed(2)} MFE ${d.mfe.toFixed(2)} PnL ${formatMoney(d.pl)} ${d.date}`
-}));
-// Distributions
-const distEntry=(()=>{
-const bins=[0,0.2,0.3,0.4,0.5,0.6,0.7,0.8,0.9,1.0];
-const dist=bins.map(b=>({bin:b,count:0}));
-for(const d of data){
-const e=d.entryEff;
-for(let i=0;i<bins.length-1;i++){
-if(e>=bins[i]&&e<bins[i+1]){dist[i].count++;break;}
+const maePcts=pctiles(data.map(d=>d.mae),[50,75,90]);
+const mfePcts=pctiles(data.map(d=>d.mfe),[50,75,90]);
+const stride=Math.max(1,Math.ceil(n/300));
+const plotPoints=[];
+for(let i=0;i<n;i+=stride){
+const d=data[i];
+plotPoints.push({mae:d.mae,mfe:d.mfe,pl:d.pl,entryEff:d.entryEff,exitEff:d.exitEff,isWin:d.isWin,isLoss:d.isLoss,type:d.type,date:d.date,jx:jitter(i,1),jy:jitter(i,2),idx:i});
 }
-if(e>=1.0)dist[dist.length-1].count++;
-}
-return dist.filter(d=>d.count>0);
-})();
-const distExit=(()=>{
-const bins=[0,0.2,0.4,0.6,0.8,1.0];
-const dist=bins.map(b=>({bin:b,count:0}));
-for(const d of data){
-const e=d.exitEff;
-for(let i=0;i<bins.length-1;i++){
-if(e>=bins[i]&&e<bins[i+1]){dist[i].count++;break;}
-}
-if(e>=1.0)dist[dist.length-1].count++;
-}
-return dist.filter(d=>d.count>0);
-})();
+const distEntry=buildDist(data.map(d=>d.entryEff));
+const distExit=buildDist(data.map(d=>d.exitEff));
 const maxHistCount=Math.max(1,...[...distEntry,...distExit].map(d=>d.count));
-// Diagnostics
 const diagnostics=[];
-const losers=data.filter(d=>d.isLoss);
 const avgLossMae=losers.length?losers.reduce((a,b)=>a+b.mae,0)/losers.length:0;
 if(avgMfeCapturePct<50){
 diagnostics.push({level:'warn',icon:'⚠️',text:t('diagLowCapture').replace('{pct}',avgMfeCapturePct.toFixed(0))});
@@ -370,35 +655,68 @@ diagnostics.push({level:'warn',icon:'⚠️',text:t('diagLowCapture').replace('{
 if(avgEntryEff<0.45){
 diagnostics.push({level:'warn',icon:'⚠️',text:t('diagBadEntries').replace('{pct}',(avgEntryEff*100).toFixed(0))});
 }
-if(avgLossMae>avgMAE*1.5){
+if(avgLossMae>avgMAE*1.5&&losers.length){
 diagnostics.push({level:'danger',icon:'🚨',text:t('diagLargeLosses').replace('{mae}',formatMoney(avgLossMae)).replace('{avg}',formatMoney(avgMAE))});
 }
 if(avgEntryEff>=0.55&&avgMfeCapturePct>=60){
 diagnostics.push({level:'success',icon:'✓',text:t('diagGoodTiming').replace('{ee}',(avgEntryEff*100).toFixed(0)).replace('{xe}',avgMfeCapturePct.toFixed(0))});
 }
-return{totalTrades,avgEntryEff,avgExitEff,avgMfeCapturePct,avgMAE,maxMAE,maxMFE,medMAE,medMFE,plotPoints,distEntry,distExit,maxHistCount,diagnostics,data};
+const worstMae=[...data].sort((a,b)=>b.mae-a.mae).slice(0,8);
+const worstCapture=[...data].filter(d=>d.isWin).sort((a,b)=>a.exitEff-b.exitEff).slice(0,8);
+const maeSorted=[...data].sort((a,b)=>a.mae-b.mae);
+const bucketSize=Math.max(1,Math.floor(n/4));
+const maeBuckets=[];
+for(let i=0;i<4;i++){
+const grp=i===3?maeSorted.slice(3*bucketSize):maeSorted.slice(i*bucketSize,(i+1)*bucketSize);
+if(!grp.length)continue;
+const wins=grp.filter(d=>d.isWin).length;
+maeBuckets.push({label:'Q'+(i+1),lo:grp[0].mae,hi:grp[grp.length-1].mae,count:grp.length,winRate:wins/grp.length*100,avgPnl:grp.reduce((s,d)=>s+d.pl,0)/grp.length});
+}
+const dirCompare={long:aggDir(data.filter(d=>parseInt(d.type)===1)),short:aggDir(data.filter(d=>parseInt(d.type)===2))};
+const sortedByTime=[...data].sort((a,b)=>parseTS(a.date)-parseTS(b.date));
+const timeSeries=[];
+let cur=null,curKey=null;
+for(const d of sortedByTime){
+const k=quarterKey(d.date);
+if(k!==curKey){cur={key:k,count:0,eeSum:0,xeSum:0,win:0,mfeWin:0};timeSeries.push(cur);curKey=k;}
+cur.count++;cur.eeSum+=d.entryEff;cur.xeSum+=d.exitEff;
+if(d.isWin){cur.win++;cur.mfeWin+=d.exitEff;}
+}
+const timeSeriesOut=timeSeries.map(p=>({key:p.key,label:shortQuarter(p.key),count:p.count,entryEff:p.eeSum/p.count,exitEff:p.xeSum/p.count,mfeCapture:p.win?p.mfeWin/p.win*100:0}));
+return{totalTrades:n,winCount:winners.length,lossCount:losers.length,avgEntryEff,avgExitEff,avgMfeCapturePct,avgMAE,maxMAE,maxMFE,medMAE,medMFE,maePcts,mfePcts,plotPoints,distEntry,distExit,maxHistCount,diagnostics,data,usePips:effectivePips,pipsRequested:usePips,worstMae,worstCapture,maeBuckets,dirCompare,timeSeries:timeSeriesOut};
 });
 const entryEffClass=computed(()=>!analysis.value?'':analysis.value.avgEntryEff>=0.55?'value-good':analysis.value.avgEntryEff>=0.45?'value-mid':'value-bad');
 const exitEffClass=computed(()=>!analysis.value?'':analysis.value.avgExitEff>=0.7?'value-good':analysis.value.avgExitEff>=0.4?'value-mid':'value-bad');
 
 function runImproveSim(){
 if(!analysis.value)return;
-const factor=1+improveExitPct.value/100;
-const original=analysis.value.data.reduce((a,b)=>a+b.pl,0);
-const newTotal=analysis.value.data.reduce((a,b)=>{
-if(b.mfe<=0)return a+b.pl;
-const newExitEff=Math.min(1,b.exitEff*factor);
-return a+b.mfe*newExitEff;
+const fExit=1+improveExitPct.value/100;
+const fEntry=1-improveEntryPct.value/100;
+const data=analysis.value.data;
+const original=data.reduce((a,b)=>a+b.pl,0);
+const exitOnly=data.reduce((a,b)=>{
+if(b.isWin&&b.mfe>0)return a+b.mfe*Math.min(1,b.exitEff*fExit);
+return a+b.pl;
 },0);
-improveResult.value={original,newTotal,delta:newTotal-original,deltaPct:original!==0?((newTotal-original)/Math.abs(original))*100:0};
+const entryOnly=data.reduce((a,b)=>{
+if(b.isLoss&&fEntry<1)return a+b.pl*fEntry;
+return a+b.pl;
+},0);
+const newTotal=data.reduce((a,b)=>{
+let p=b.pl;
+if(b.isWin&&b.mfe>0)p=b.mfe*Math.min(1,b.exitEff*fExit);
+if(b.isLoss&&fEntry<1)p=b.pl*fEntry;
+return a+p;
+},0);
+const pct=(v)=>(original!==0?((v-original)/Math.abs(original))*100:0);
+improveResult.value={original,newTotal,delta:newTotal-original,deltaPct:pct(newTotal),exitOnly:exitOnly-original,exitOnlyPct:pct(exitOnly),entryOnly:entryOnly-original,entryOnlyPct:pct(entryOnly)};
 }
 
 let loadRid=0;
 function requestAll(){
 if(!isValid(strategy.value))return;
 loadRid++;const rid=loadRid;
-loading.value=true;stats.value=null;orders.value=[];
-improveResult.value=null;
+loading.value=true;orders.value=[];improveResult.value=null;hover.value=null;
 setTimeout(()=>{
 if(rid!==loadRid)return;
 window.parent.postMessage({type:'GET_STATS',params:{resultKey:'Portfolio',direction:'0',sampleType:'127',plType:'10'}},'*');
@@ -412,7 +730,6 @@ const{type,data,theme}=e.data;
 if(type==='SET_THEME'){document.documentElement.setAttribute('data-theme',theme);return;}
 if(type==='SET_LANGUAGE'){if(data&&T[data])language.value=data;else if(typeof data==='string')language.value=data.startsWith('es')?'es':'en';return;}
 if(type==='STRATEGY_DATA'){strategy.value=data;if(isValid(data))requestAll();return;}
-if(type==='STATS_RESPONSE'){const st=data?.stats;if(st)stats.value=st;return;}
 if(type==='ORDERS_RESPONSE'){orders.value=data?.orders||[];loading.value=false;return;}
 }
 
@@ -420,9 +737,19 @@ onMounted(()=>{
 const pd=window.matchMedia('(prefers-color-scheme: dark)').matches;
 document.documentElement.setAttribute('data-theme',pd?'dark':'light');
 window.addEventListener('message',handleMessage);
+const ro=new ResizeObserver(entries=>{
+const w=entries[0]?.contentRect?.width;
+if(w>0)plotW.value=Math.round(w);
+});
+if(scatterWrap.value)ro.observe(scatterWrap.value);
+const ro2=new ResizeObserver(entries=>{
+const w=entries[0]?.contentRect?.width;
+if(w>0)twW.value=Math.round(w);
+});
+if(timeWrap.value)ro2.observe(timeWrap.value);
 });
 
-return{strategy,loading,analysis,t,directionFilter,entryEffClass,exitEffClass,plotW,plotH,plotPadding,improveExitPct,improveResult,runImproveSim,formatMoney,histHeight};
+return{strategy,loading,analysis,filterEmpty,t,directionFilter,unitMode,plotW,plotH,g:plotG,xTicks,yTicks,medX,medY,hover,showTip,hideTip,entryEffClass,exitEffClass,entryColor,exitColor,improveExitPct,improveEntryPct,improveResult,runImproveSim,formatMoney,fmt,fmtDate,histHeight,typeName,twW,timeH,timeG,tX,tY,tLabelShow,timeLines,dirEffClass};
 }}).mount('#app');
 </script>
 </body>

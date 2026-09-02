@@ -5,99 +5,118 @@
 <title>Edge Decay Analyzer v2</title>
 <script src="vue.global.prod.js"></script>
 <style>
-:root{--bg-body:#fff;--bg-surface:#f8f8f8;--bg-surface-2:#f0f0f0;--text-main:#333;--text-muted:#777;--border-color:#ddd;--primary:#337ab7;--primary-hover:#286090;--success:#5cb85c;--warning:#f0ad4e;--danger:#d9534f;--info:#5bc0de}
-[data-theme="dark"]{--bg-body:#1e1e1e;--bg-surface:#2d2d2d;--bg-surface-2:#383838;--text-main:#e0e0e0;--text-muted:#aaa;--border-color:#444;--primary:#4090d0;--primary-hover:#5aa5d0;--success:#5cb85c;--warning:#f0ad4e;--danger:#d9534f;--info:#5bc0de}
+:root{--bg-body:#fff;--bg-surface:#ffffff;--bg-surface-2:#f4f5f7;--text-main:#2d333b;--text-muted:#8b949e;--border-color:#e2e4e8;--primary:#337ab7;--primary-hover:#286090;--success:#2e9e5b;--warning:#e8a33d;--danger:#d64545;--info:#3aa8c9;--shadow:0 1px 3px rgba(0,0,0,.08)}
+[data-theme="dark"]{--bg-body:#14161a;--bg-surface:#1d2026;--bg-surface-2:#262a31;--text-main:#e3e6ea;--text-muted:#9aa3ad;--border-color:#33383f;--primary:#4a90c9;--primary-hover:#66a4d4;--success:#3fae6e;--warning:#e8a33d;--danger:#e06c6c;--info:#45b2d4;--shadow:0 1px 3px rgba(0,0,0,.4)}
 *,*::before,*::after{box-sizing:border-box}
-body{margin:0;padding:20px;background:var(--bg-body);color:var(--text-main);font-family:"Open Sans",Helvetica,Arial,sans-serif;font-size:14px;height:100vh;overflow:hidden;display:flex;flex-direction:column}
-#app{display:flex;flex-direction:column;height:100%}
-.header{flex-shrink:0;padding-bottom:10px;border-bottom:1px solid var(--border-color);margin-bottom:14px}
-.header h2{margin:0;font-size:16px;font-weight:600}
-.strategy-name{color:var(--text-muted);font-weight:400;font-size:13px;margin-left:8px}
-.main-content{flex:1;overflow-y:auto;padding-right:8px}
-.empty-state{display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;color:var(--text-muted)}
-.empty-state-icon{font-size:48px;margin-bottom:12px;opacity:.5}
-.controls{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:14px;padding:10px 12px;background:var(--bg-surface-2);border-radius:6px}
-.controls label{font-size:12px;font-weight:600}
-.controls select,.controls input{background:var(--bg-body);color:var(--text-main);border:1px solid var(--border-color);border-radius:4px;padding:4px 8px;font-size:12px;font-family:inherit}
-.kpi-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:14px}
-.kpi{background:var(--bg-surface);border:1px solid var(--border-color);border-radius:6px;padding:12px 14px;text-align:center}
-.kpi-label{font-size:11px;color:var(--text-muted);margin-bottom:4px;text-transform:uppercase;letter-spacing:.5px;font-weight:600}
-.kpi-value{font-size:22px;font-weight:700;line-height:1}
-.kpi-sub{font-size:11px;color:var(--text-muted);margin-top:4px}
-.section{background:var(--bg-surface);border:1px solid var(--border-color);border-radius:6px;padding:14px 16px;margin-bottom:14px}
-.section-title{margin:0 0 12px;font-size:13px;font-weight:600;color:var(--text-main);text-transform:uppercase;letter-spacing:.5px}
-.section-title.danger{color:var(--danger)}
-.section-title.success{color:var(--success)}
-.section-title.warn{color:var(--warning)}
-.metric-name{cursor:help;border-bottom:1px dotted var(--text-muted);position:relative}
-.metric-name:hover::after{content:attr(data-tip);position:absolute;left:0;top:100%;margin-top:6px;white-space:pre-line;background:var(--bg-surface-2);color:var(--text-main);border:1px solid var(--border-color);padding:12px 16px;border-radius:6px;font-size:12px;line-height:1.6;width:max-content;max-width:500px;min-width:240px;z-index:100;box-shadow:0 4px 12px rgba(0,0,0,.25);pointer-events:none;font-weight:400;text-transform:none;letter-spacing:0}
-.value-good{color:var(--success);font-weight:600}
-.value-mid{color:var(--warning);font-weight:600}
-.value-bad{color:var(--danger);font-weight:600}
-.line-chart{width:100%;height:180px;background:var(--bg-surface-2);border-radius:6px;margin-top:6px}
-.line-chart polyline{fill:none;stroke-width:2}
-.line-chart .threshold{stroke:var(--danger);stroke-dasharray:4,4;stroke-width:1}
-.line-chart .regression{stroke:var(--warning);stroke-width:1.5;stroke-dasharray:5,3}
-.line-chart .point{fill:var(--primary);stroke:#fff;stroke-width:1}
-.detail-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
-.kv-table{width:100%;border-collapse:collapse}
-.kv-table td{padding:6px 0;font-size:13px;border-bottom:1px solid var(--border-color)}
-.kv-table tr:last-child td{border-bottom:none}
-.kv-table td:first-child{color:var(--text-muted)}
-.kv-table td:last-child{text-align:right;font-family:"JetBrains Mono",monospace;font-size:12px}
-.warn-box{background:rgba(240,173,78,.1);border-left:3px solid var(--warning);padding:10px 14px;border-radius:4px;font-size:12px;margin-top:10px}
-.warn-box strong{color:var(--warning)}
-.info-box{background:rgba(91,192,222,.1);border-left:3px solid var(--info);padding:10px 14px;border-radius:4px;font-size:12px;margin-top:10px}
-.info-box strong{color:var(--info)}
-.alert-box{background:rgba(217,83,79,.1);border-left:3px solid var(--danger);padding:10px 14px;border-radius:4px;font-size:12px;margin-top:10px}
-.alert-box strong{color:var(--danger)}
-.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:11px;color:var(--text-muted);margin-top:8px}
-.legend-item{display:flex;align-items:center;gap:5px}
-.legend-swatch{display:inline-block;width:14px;height:2px}
-.legend-swatch.dashed{height:0;border-top:2px dashed var(--text-muted)}
-.legend-swatch.dashed-red{border-color:var(--danger)}
-.loading{text-align:center;padding:40px;color:var(--text-muted)}
-.spinner{display:inline-block;width:24px;height:24px;border:3px solid var(--border-color);border-top-color:var(--primary);border-radius:50%;animation:spin .8s linear infinite}
-@keyframes spin{to{transform:rotate(360deg)}}
-.disclaimer{margin-top:20px;padding-top:15px;border-top:1px solid var(--border-color);font-size:11px;color:var(--text-muted);line-height:1.5;text-align:justify;flex-shrink:0}
+body{margin:0;padding:0;background:var(--bg-body);color:var(--text-main);font-family:"Open Sans",Helvetica,Arial,sans-serif;font-size:14px;height:100vh;overflow:hidden;display:flex;flex-direction:column}
+#app{display:flex;flex-direction:column;height:100%;width:100%}
+.header{flex-shrink:0;padding:14px 20px 12px;border-bottom:1px solid var(--border-color);background:var(--bg-surface)}
+.header-top{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.header-top h2{margin:0;font-size:16px;font-weight:700}
+.strategy-chip{font-size:12px;font-weight:600;color:var(--primary);background:rgba(51,122,183,.12);border:1px solid rgba(51,122,183,.3);padding:3px 10px;border-radius:12px}
+.header-meta{margin-top:4px;display:flex;gap:8px;font-size:11px;color:var(--text-muted);flex-wrap:wrap}
+.main-content{flex:1;overflow-y:auto;padding:16px 20px 8px}
 .main-content::-webkit-scrollbar{width:8px}
 .main-content::-webkit-scrollbar-track{background:transparent}
 .main-content::-webkit-scrollbar-thumb{background:var(--border-color);border-radius:4px}
 .main-content::-webkit-scrollbar-thumb:hover{background:var(--text-muted)}
+.empty-state{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:36vh;color:var(--text-muted);text-align:center;padding:24px 0}
+.empty-state-icon{font-size:48px;margin-bottom:12px;opacity:.5}
+.controls{display:flex;gap:18px;align-items:center;flex-wrap:wrap;margin-bottom:16px;padding:10px 14px;background:var(--bg-surface);border:1px solid var(--border-color);border-radius:8px;box-shadow:var(--shadow)}
+.ctl-group{display:flex;gap:8px;align-items:center}
+.ctl-label{font-size:11px;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:.5px}
+.seg{display:inline-flex;border:1px solid var(--border-color);border-radius:6px;overflow:hidden;background:var(--bg-surface-2)}
+.seg button{padding:5px 12px;font-size:12px;background:transparent;border:none;cursor:pointer;color:var(--text-muted);font-family:inherit;transition:background .15s}
+.seg button:hover{background:var(--bg-surface-2)}
+.seg button.active{background:var(--primary);color:#fff}
+.ctl-group select,.ctl-group input{background:var(--bg-body);color:var(--text-main);border:1px solid var(--border-color);border-radius:5px;padding:5px 8px;font-size:12px;font-family:inherit}
+.trade-chip{font-size:11px;color:var(--text-muted);background:var(--bg-surface-2);border:1px solid var(--border-color);padding:4px 10px;border-radius:12px;font-weight:600}
+.kpi-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px}
+@media(max-width:800px){.kpi-grid{grid-template-columns:repeat(2,1fr)}}
+.kpi{background:var(--bg-surface);border:1px solid var(--border-color);border-radius:8px;padding:14px 16px;text-align:center;box-shadow:var(--shadow)}
+.kpi-label{font-size:11px;color:var(--text-muted);margin-bottom:6px;text-transform:uppercase;letter-spacing:.5px;font-weight:600}
+.kpi-value{font-size:22px;font-weight:700;line-height:1.1}
+.kpi-sub{font-size:11px;color:var(--text-muted);margin-top:5px}
+.section{background:var(--bg-surface);border:1px solid var(--border-color);border-radius:8px;padding:16px;margin-bottom:16px;box-shadow:var(--shadow)}
+.section-head{display:flex;align-items:center;gap:6px;margin-bottom:12px}
+.section-title{margin:0;font-size:12px;font-weight:700;color:var(--text-main);text-transform:uppercase;letter-spacing:.5px}
+.section-title.danger{color:var(--danger)}
+.section-title.success{color:var(--success)}
+.section-title.warn{color:var(--warning)}
+.metric-name{cursor:help;border-bottom:1px dotted var(--text-muted);position:relative}
+.metric-name:hover::after{content:attr(data-tip);position:absolute;left:0;top:100%;margin-top:6px;white-space:pre-line;background:var(--bg-surface-2);color:var(--text-main);border:1px solid var(--border-color);padding:12px 16px;border-radius:6px;font-size:12px;line-height:1.6;width:max-content;max-width:320px;min-width:220px;z-index:100;box-shadow:0 4px 12px rgba(0,0,0,.25);pointer-events:none;font-weight:400;text-transform:none;letter-spacing:0}
+.hint{font-size:13px;color:var(--info);cursor:help}
+.value-good{color:var(--success);font-weight:600}
+.value-mid{color:var(--warning);font-weight:600}
+.value-bad{color:var(--danger);font-weight:600}
+.verdict-badge{display:inline-block;padding:2px 8px;border-radius:4px;font-size:11px;font-weight:600}
+.verdict-good{background:rgba(46,158,91,.15);color:var(--success)}
+.verdict-warn{background:rgba(232,163,61,.15);color:var(--warning)}
+.verdict-bad{background:rgba(214,69,69,.15);color:var(--danger)}
+.detail-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media(max-width:800px){.detail-grid{grid-template-columns:1fr}}
+.kv-table{width:100%;border-collapse:collapse}
+.kv-table td{padding:6px 0;font-size:13px;border-bottom:1px solid var(--border-color)}
+.kv-table tr:last-child td{border-bottom:none}
+.kv-table td:first-child{color:var(--text-muted)}
+.kv-table td:last-child{text-align:right;font-family:"JetBrains Mono",Consolas,monospace;font-size:12px}
+.table-scroll{overflow-x:auto;border:1px solid var(--border-color);border-radius:6px}
+.data-table{width:100%;border-collapse:collapse;font-size:11px}
+.data-table th{background:var(--bg-surface-2);text-align:left;padding:6px 8px;border-bottom:1px solid var(--border-color);font-size:10px;text-transform:uppercase;letter-spacing:.4px;color:var(--text-muted);font-weight:700}
+.data-table td{padding:5px 8px;border-bottom:1px solid var(--border-color);font-family:"JetBrains Mono",Consolas,monospace;font-size:11px;white-space:nowrap}
+.data-table tr:last-child td{border-bottom:none}
+.data-table tr:hover td{background:rgba(51,122,183,.06)}
+.chart-wrap{position:relative;width:100%;height:200px;background:var(--bg-surface-2);border:1px solid var(--border-color);border-radius:8px}
+.line-chart{width:100%;height:200px;display:block}
+.line-chart polyline{fill:none;stroke-width:2}
+.line-chart .threshold{stroke:var(--danger);stroke-dasharray:4,4;stroke-width:1}
+.line-chart .regression{stroke:var(--warning);stroke-width:1.5;stroke-dasharray:5,3}
+.line-chart .point{fill:var(--primary);stroke:var(--bg-body);stroke-width:1}
+.chart-label{fill:var(--text-muted);font-size:9px;font-family:inherit}
+.warn-box{background:rgba(232,163,61,.1);border-left:3px solid var(--warning);padding:10px 14px;border-radius:4px;font-size:12px;margin-top:10px}
+.warn-box strong{color:var(--warning)}
+.info-box{background:rgba(58,168,201,.1);border-left:3px solid var(--info);padding:10px 14px;border-radius:4px;font-size:12px;margin-top:10px}
+.info-box strong{color:var(--info)}
+.alert-box{background:rgba(214,69,69,.1);border-left:3px solid var(--danger);padding:10px 14px;border-radius:4px;font-size:12px;margin-top:10px}
+.alert-box strong{color:var(--danger)}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:11px;color:var(--text-muted);margin-top:8px;align-items:center}
+.legend-item{display:flex;align-items:center;gap:5px}
+.legend-swatch{display:inline-block;width:14px;height:2px}
+.legend-swatch.dashed{height:0;border-top:2px dashed var(--warning)}
+.legend-swatch.dashed-red{height:0;border-top:2px dashed var(--danger)}
+.loading{text-align:center;padding:40px;color:var(--text-muted)}
+.spinner{display:inline-block;width:24px;height:24px;border:3px solid var(--border-color);border-top-color:var(--primary);border-radius:50%;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.disclaimer{margin-top:20px;padding-top:15px;border-top:1px solid var(--border-color);font-size:11px;color:var(--text-muted);line-height:1.5;text-align:justify;flex-shrink:0;padding-bottom:12px}
 </style>
 </head>
 <body>
 <div id="app">
-<!-- Plugin Info Banner -->
-<div class="section" style="margin-bottom:14px;padding:12px 16px;background:linear-gradient(135deg,var(--primary),var(--primary-hover));color:white;border-radius:6px;border:none;box-shadow:0 2px 8px rgba(51,122,183,0.3);">
-  <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
-    <span style="font-size:24px;">📉</span>
-    <div style="flex:1;min-width:200px;">
-      <h3 style="margin:0 0 6px 0;font-size:15px;font-weight:600;">Edge Decay Analyzer v2</h3>
-      <p style="margin:0;font-size:12px;opacity:0.95;line-height:1.5;">
-        <strong>Monitoriza la evolución temporal del edge</strong> con ventanas rolling, Mann-Kendall y proyecciones lineales. 
-        Selector window size (semanal/mensual/trimestral/semestral/anual) + overlap configurable. 
-        4 KPIs: # ventanas, tendencia general (STABLE/IMPROVING/DECAYING), # structural breaks, estimación tiempo hasta PF=1.0. 
-        3 alertas: edge decay ≥2 métricas, structural break, caída PF>20%. 
-        Comparativa IS vs OOS, 4 line charts SVG (PF, Win Rate, Expectancy, AvgWin/Loss) con threshold break-even y regresión proyectada, Mann-Kendall por métrica.
-      </p>
-    </div>
-    <span style="font-size:11px;opacity:0.8;padding:4px 10px;background:rgba(255,255,255,0.2);border-radius:12px;">GET_ORDERS + GET_STATS (IS/OOS)</span>
-  </div>
-</div>
-
 <div class="header">
-<h2>📉 Edge Decay Analyzer v2 <span class="strategy-name" v-if="strategy?.strategyName">— {{ strategy.strategyName }}</span></h2>
+<div class="header-top">
+<h2>📉 Edge Decay Analyzer v2</h2>
+<div class="strategy-chip" v-if="strategy?.strategyName">{{ strategy.strategyName }}</div>
+</div>
+<div class="header-meta" v-if="strategy?.projectName">
+<span>{{ strategy.projectName }}</span><span>·</span><span>{{ strategy.databankName }}</span>
+</div>
 </div>
 <div class="main-content">
 <div v-if="!strategy?.projectName" class="empty-state"><div class="empty-state-icon">🎯</div><p>{{ t('selectStrategy') }}</p></div>
-<div v-else-if="loading" class="loading"><div class="spinner"></div><p style="margin-top:10px">{{ t('loading') }}</p></div>
-<div v-else-if="!analysis" class="empty-state"><div class="empty-state-icon">📊</div><p>{{ t('noData') }}</p></div>
 <template v-else>
 
-<!-- Window config -->
+<!-- Controls (always visible so the configuration can be changed) -->
 <div class="controls">
-<label>{{ t('windowSize') }}:</label>
+<div class="ctl-group">
+<span class="ctl-label">{{ t('direction') }}</span>
+<div class="seg">
+<button :class="{active:directionFilter==='all'}" @click="directionFilter='all'">{{ t('dirAll') }}</button>
+<button :class="{active:directionFilter==='1'}" @click="directionFilter='1'">{{ t('dirLong') }}</button>
+<button :class="{active:directionFilter==='-1'}" @click="directionFilter='-1'">{{ t('dirShort') }}</button>
+</div>
+</div>
+<div class="ctl-group">
+<span class="ctl-label">{{ t('windowSize') }}</span>
 <select v-model.number="windowDays">
 <option :value="7">{{ t('windowWeekly') }}</option>
 <option :value="30">{{ t('windowMonthly') }}</option>
@@ -105,67 +124,86 @@ body{margin:0;padding:20px;background:var(--bg-body);color:var(--text-main);font
 <option :value="180">{{ t('windowHalfYear') }}</option>
 <option :value="365">{{ t('windowYearly') }}</option>
 </select>
-<label>{{ t('overlap') }}:</label>
-<input type="number" v-model.number="overlapPct" min="0" max="90" step="10" style="width:50px">%
 </div>
+<div class="ctl-group">
+<span class="ctl-label">{{ t('overlap') }}</span>
+<input type="number" v-model.number="overlapPct" min="0" max="90" step="10" style="width:60px"><span style="font-size:12px">%</span>
+</div>
+<span class="trade-chip">{{ t('showingN').replace('{n}', analysis?.totalTrades ?? 0) }}</span>
+</div>
+
+<div v-if="loading" class="loading"><div class="spinner"></div><p style="margin-top:10px">{{ t('loading') }}</p></div>
+<div v-else-if="!analysis" class="empty-state"><div class="empty-state-icon">📊</div><p>{{ configError ? t('configErrorMsg') : (filterEmpty ? t('noFilterTrades') : t('noData')) }}</p></div>
+<template v-else>
 
 <!-- KPIs -->
 <div class="kpi-grid">
-<div class="kpi"><div class="kpi-label">{{ t('kpiWindows') }}</div><div class="kpi-value">{{ analysis.windows.length }}</div></div>
-<div class="kpi"><div class="kpi-label">{{ t('kpiTrend') }}</div><div class="kpi-value" :class="analysis.overallTrendClass">{{ analysis.overallTrendLabel }}</div><div class="kpi-sub">{{ t('kpiBasedOn') }}</div></div>
-<div class="kpi"><div class="kpi-label">{{ t('kpiBreaks') }}</div><div class="kpi-value" :class="analysis.breaks.length>0?'value-bad':'value-good'">{{ analysis.breaks.length }}</div><div class="kpi-sub">{{ t('kpiDetected') }}</div></div>
-<div class="kpi"><div class="kpi-label">{{ t('kpiBreakeven') }}</div><div class="kpi-value" :class="analysis.breakevenWindows>0?'value-mid':'value-good'">{{ analysis.breakevenWindows>0?analysis.breakevenWindows+'w':t('never') }}</div><div class="kpi-sub">{{ t('kpiPF1Estimate') }}</div></div>
+<div class="kpi"><div class="kpi-label metric-name" :data-tip="t('kpiWindowsTip')">{{ t('kpiWindows') }}</div><div class="kpi-value">{{ analysis.windows.length }}</div><div class="kpi-sub">{{ t('kpiWindowSub').replace('{d}',windowDays) }}</div></div>
+<div class="kpi"><div class="kpi-label metric-name" :data-tip="t('kpiTrendTip')">{{ t('kpiTrend') }}</div><div class="kpi-value" :class="analysis.overallTrendClass" style="font-size:18px">{{ analysis.overallTrendLabel }}</div><div class="kpi-sub">{{ t('kpiBasedOn') }}</div></div>
+<div class="kpi"><div class="kpi-label metric-name" :data-tip="t('kpiBreaksTip')">{{ t('kpiBreaks') }}</div><div class="kpi-value" :class="analysis.breaks.length>0?'value-bad':'value-good'">{{ analysis.breaks.length }}</div><div class="kpi-sub">{{ t('kpiDetected') }}</div></div>
+<div class="kpi"><div class="kpi-label metric-name" :data-tip="t('kpiBreakevenTip')">{{ t('kpiBreakeven') }}</div><div class="kpi-value" :class="analysis.breakevenWindows>0?'value-mid':'value-good'" style="font-size:18px">{{ analysis.breakevenWindows>0?analysis.breakevenWindows+'w':t('never') }}</div><div class="kpi-sub">{{ t('kpiPF1Estimate') }}</div></div>
 </div>
 
 <!-- Alerts -->
 <div v-if="analysis.alerts.length" class="section">
-<h4 class="section-title danger">⚠️ {{ t('alertsTitle') }}</h4>
+<div class="section-head"><h4 class="section-title danger">⚠️ {{ t('alertsTitle') }}</h4></div>
 <div v-for="(a,idx) in analysis.alerts" :key="'a'+idx" :class="a.level==='danger'?'alert-box':'warn-box'" style="margin-top:8px">
 <strong>{{ a.icon }}</strong> {{ a.text }}
 </div>
 </div>
 
-<!-- IS vs OOS comparison -->
-<div v-if="statsIS&&statsOOS" class="section">
+<!-- IS vs OOS -->
+<div v-if="analysis.isStats && analysis.oosStats" class="section">
+<div class="section-head">
 <h4 class="section-title">{{ t('isOosTitle') }}</h4>
-<table class="kv-table">
-<tr><td>{{ t('m_pf') }}</td>
-<td>{{ statsIS.ProfitFactor?.toFixed(2) }}</td>
-<td>{{ statsOOS.ProfitFactor?.toFixed(2) }}</td>
-<td :class="(statsOOS.ProfitFactor-statsIS.ProfitFactor)<0?'value-bad':'value-good'">
-{{ statsOOS.ProfitFactor>=statsIS.ProfitFactor?'+':'' }}{{ ((statsOOS.ProfitFactor-statsIS.ProfitFactor)/statsIS.ProfitFactor*100).toFixed(1) }}%
-</td></tr>
-<tr><td>{{ t('m_winrate') }}</td>
-<td>{{ statsIS.WinningPct?.toFixed(1) }}%</td>
-<td>{{ statsOOS.WinningPct?.toFixed(1) }}%</td>
-<td :class="statsOOS.WinningPct>=statsIS.WinningPct?'value-good':'value-bad'">
-{{ (statsOOS.WinningPct-statsIS.WinningPct).toFixed(1) }}pp
-</td></tr>
-<tr><td>{{ t('m_sharpe') }}</td>
-<td>{{ statsIS.SharpeRatio?.toFixed(2) }}</td>
-<td>{{ statsOOS.SharpeRatio?.toFixed(2) }}</td>
-<td :class="statsOOS.SharpeRatio>=statsIS.SharpeRatio?'value-good':'value-bad'">
-{{ statsOOS.SharpeRatio>=statsIS.SharpeRatio?'+':'' }}{{ ((statsOOS.SharpeRatio-statsIS.SharpeRatio)/Math.abs(statsIS.SharpeRatio||1)*100).toFixed(1) }}%
-</td></tr>
-<tr><td>{{ t('m_trades') }}</td>
-<td>{{ statsIS.NumberOfTrades }}</td>
-<td>{{ statsOOS.NumberOfTrades }}</td>
-<td></td></tr>
+<span class="hint metric-name" :data-tip="t('isOosTip')">ⓘ</span>
+</div>
+<div class="table-scroll">
+<table class="data-table">
+<thead><tr><th>{{ t('metricCol') }}</th><th>{{ t('isLabel') }}</th><th>{{ t('oosLabel') }}</th><th>{{ t('deltaCol') }}</th></tr></thead>
+<tbody>
+<tr>
+<td>{{ t('m_pf') }}</td><td>{{ analysis.isStats.pf.toFixed(2) }}</td><td>{{ analysis.oosStats.pf.toFixed(2) }}</td>
+<td :class="analysis.isStats.pf>0 ? (analysis.oosStats.pf>=analysis.isStats.pf?'value-good':'value-bad') : ''">{{ analysis.isStats.pf>0 ? ((analysis.oosStats.pf-analysis.isStats.pf)/analysis.isStats.pf*100>=0?'+':'')+((analysis.oosStats.pf-analysis.isStats.pf)/analysis.isStats.pf*100).toFixed(1)+'%' : '—' }}</td>
+</tr>
+<tr>
+<td>{{ t('m_winrate') }}</td><td>{{ (analysis.isStats.winRate*100).toFixed(1) }}%</td><td>{{ (analysis.oosStats.winRate*100).toFixed(1) }}%</td>
+<td :class="analysis.oosStats.winRate>=analysis.isStats.winRate?'value-good':'value-bad'">{{ ((analysis.oosStats.winRate-analysis.isStats.winRate)*100>=0?'+':'')+((analysis.oosStats.winRate-analysis.isStats.winRate)*100).toFixed(1)+'pp' }}</td>
+</tr>
+<tr>
+<td>{{ t('m_sharpe') }}</td><td>{{ analysis.isStats.sharpe.toFixed(2) }}</td><td>{{ analysis.oosStats.sharpe.toFixed(2) }}</td>
+<td :class="analysis.oosStats.sharpe>=analysis.isStats.sharpe?'value-good':'value-bad'">{{ (analysis.isStats.sharpe||0)!==0 ? ((analysis.oosStats.sharpe-analysis.isStats.sharpe)/Math.abs(analysis.isStats.sharpe)*100>=0?'+':'')+((analysis.oosStats.sharpe-analysis.isStats.sharpe)/Math.abs(analysis.isStats.sharpe)*100).toFixed(1)+'%' : '—' }}</td>
+</tr>
+<tr>
+<td>{{ t('m_trades') }}</td><td>{{ analysis.isStats.trades }}</td><td>{{ analysis.oosStats.trades }}</td><td>{{ analysis.oosStats.trades-analysis.isStats.trades }}</td>
+</tr>
+</tbody>
 </table>
+</div>
 </div>
 
 <!-- Rolling metric charts -->
-<div v-for="metric in analysis.metrics" :key="metric.key" class="section">
-<h4 class="section-title">{{ metric.label }} <span class="metric-name" :data-tip="metric.tip" style="font-size:13px;color:var(--info);border:none;margin-left:4px">ⓘ</span></h4>
+<div ref="chartGrid">
+<div v-for="metric in metrics" :key="metric.key" class="section">
+<div class="section-head">
+<h4 class="section-title">{{ metric.label }}</h4>
+<span class="hint metric-name" :data-tip="metric.tip">ⓘ</span>
+</div>
+<div class="chart-wrap">
 <svg class="line-chart" :viewBox="'0 0 '+chartW+' '+chartH" preserveAspectRatio="none">
-<polyline :points="metric.points" :stroke="metric.color"/>
+<line v-for="(g,i) in metric.gridLines" :key="'g'+i" :x1="metric.pad.l" :y1="g.y" :x2="metric.pad.l+metric.cw" :y2="g.y" stroke="var(--border-color)" stroke-width="0.5" opacity="0.6"/>
+<text v-for="(g,i) in metric.gridLines" :key="'gl'+i" :x="metric.pad.l-4" :y="g.y+3" text-anchor="end" class="chart-label">{{ fmtVal(metric.unit,g.val) }}</text>
+<text :x="metric.pad.l+metric.cw/2" :y="chartH-7" text-anchor="middle" class="chart-label">{{ metric.firstDate }} → {{ metric.lastDate }}</text>
+<line :x1="metric.pad.l" :y1="metric.pad.t+metric.ch" :x2="metric.pad.l+metric.cw" :y2="metric.pad.t+metric.ch" stroke="var(--text-muted)" stroke-width="1"/>
 <polyline v-if="metric.thresholdLine" class="threshold" :points="metric.thresholdLine"/>
+<polyline :points="metric.points" :stroke="metric.color"/>
 <polyline v-if="metric.regressionLine" class="regression" :points="metric.regressionLine"/>
 <circle v-for="(p,idx) in metric.dotPoints" :key="'d'+metric.key+idx" class="point" :cx="p.cx" :cy="p.cy" r="3"/>
 </svg>
+</div>
 <table class="kv-table" style="margin-top:8px">
-<tr><td>{{ t('firstHalf') }}</td><td>{{ metric.firstHalfMean.toFixed(2) }}</td></tr>
-<tr><td>{{ t('secondHalf') }}</td><td>{{ metric.secondHalfMean.toFixed(2) }}</td></tr>
+<tr><td>{{ t('firstHalf') }}</td><td>{{ fmtVal(metric.unit,metric.firstHalfMean) }}</td></tr>
+<tr><td>{{ t('secondHalf') }}</td><td>{{ fmtVal(metric.unit,metric.secondHalfMean) }}</td></tr>
 <tr><td>{{ t('mkTrend') }}</td><td>
 <span class="verdict-badge" :class="mkVerdictClass(metric)">{{ mkVerdictLabel(metric) }}</span>
 <span style="margin-left:8px">p={{ metric.mkPvalue.toFixed(4) }} · τ={{ metric.mkTau.toFixed(2) }}</span>
@@ -173,101 +211,117 @@ body{margin:0;padding:20px;background:var(--bg-body);color:var(--text-main);font
 <tr><td>{{ t('projection') }}</td><td>{{ metric.projectionText }}</td></tr>
 </table>
 </div>
+</div>
+</div>
 
 <div class="legend">
 <div class="legend-item"><span class="legend-swatch" style="background:var(--primary)"></span>{{ t('legendActual') }}</div>
-<div class="legend-item"><span class="legend-swatch dashed" style="background:var(--warning)"></span>{{ t('legendTrend') }}</div>
-<div class="legend-item"><span class="legend-swatch dashed-red" style="background:var(--danger)"></span>{{ t('legendBreakEven') }}</div>
+<div class="legend-item"><span class="legend-swatch dashed"></span>{{ t('legendTrend') }}</div>
+<div class="legend-item"><span class="legend-swatch dashed-red"></span>{{ t('legendBreakEven') }}</div>
 </div>
 
 </template>
-<div class="disclaimer" v-html="t('disclaimerHtml')"></div>
+</template>
 </div>
+<div class="disclaimer" v-html="t('disclaimerHtml')"></div>
 </div>
 <script>
 const{createApp,ref,computed,onMounted}=Vue;
 createApp({setup(){
 const strategy=ref(null),loading=ref(false),language=ref('en');
-const stats=ref(null),statsIS=ref(null),statsOOS=ref(null),orders=ref([]);
+const orders=ref([]);
+const directionFilter=ref('all');
+const filterEmpty=ref(false);
+const configError=ref(false);
 const windowDays=ref(90);
 const overlapPct=ref(50);
-const chartW=500,chartH=180;
+const chartW=ref(700),chartH=200;
+const chartGrid=ref(null);
 
 const T={
 en:{
 selectStrategy:'Select a strategy from the databank to analyze edge decay via rolling windows.',
 loading:'Loading strategy data...',
 noData:'Not enough trades to compute rolling windows.',
+noFilterTrades:'No trades match the current direction filter — change it above to go back.',
+configErrorMsg:'Not enough data for this window size. Increase the tested period, use a smaller window, or lower the overlap.',
+direction:'Direction',dirAll:'All',dirLong:'Long',dirShort:'Short',dirOther:'Other',
+showingN:'Showing {n} trades',
 windowSize:'Window size',
-windowWeekly:'Weekly (7 days)',
-windowMonthly:'Monthly (30 days)',
-windowQuarterly:'Quarterly (90 days)',
-windowHalfYear:'Half-year (180 days)',
-windowYearly:'Yearly (365 days)',
+windowWeekly:'Weekly (7 days)',windowMonthly:'Monthly (30 days)',windowQuarterly:'Quarterly (90 days)',windowHalfYear:'Half-year (180 days)',windowYearly:'Yearly (365 days)',
 overlap:'Overlap',
 kpiWindows:'Windows',
+kpiWindowsTip:'Number of rolling windows computed from the trade history.\nMore windows = more robust trend statistics.',
+kpiWindowSub:'windows of {d} days',
 kpiTrend:'Overall trend',
+kpiTrendTip:'Aggregate trend across the 4 metrics using Mann-Kendall.\nDECAYING = 2+ metrics with significant negative trend · IMPROVING = 2+ with significant positive trend.',
 kpiBasedOn:'across metrics',
 kpiBreaks:'Structural breaks',
+kpiBreaksTip:'Abrupt level shifts in a metric (half-vs-half t-test).\nMay indicate a permanent regime change rather than gradual decay.',
 kpiDetected:'detected',
 kpiBreakeven:'PF→1.0',
+kpiBreakevenTip:'Estimated number of windows until the Profit Factor regression crosses 1.0, if the current decay continues.',
 kpiPF1Estimate:'estimated time to break-even',
 never:'never',
 alertsTitle:'Edge decay alerts',
 isOosTitle:'In-Sample vs Out-of-Sample',
-m_pf:'Profit Factor',
-m_winrate:'Win Rate',
-m_sharpe:'Sharpe Ratio',
-m_trades:'N trades',
-firstHalf:'First half mean',
-secondHalf:'Second half mean',
-mkTrend:'Mann-Kendall trend',
-projection:'Projection',
-legendActual:'Actual values',
-legendTrend:'Linear regression',
-legendBreakEven:'Break-even threshold',
+isOosTip:'Metrics computed directly from the per-trade SampleType of the orders.\nShows how much of the edge survives on unseen data.',
+isLabel:'In-Sample',oosLabel:'Out-of-Sample',deltaCol:'Δ',metricCol:'Metric',
+m_pf:'Profit Factor',m_winrate:'Win Rate',m_sharpe:'Sharpe Ratio',m_trades:'N trades',
+firstHalf:'First half mean',secondHalf:'Second half mean',
+mkTrend:'Mann-Kendall trend',projection:'Projection',
+projText:'Trend projects it to cross break-even in ~{w} windows (~{d} days).',
+alertDecay:'Edge decay detected in {n} metrics: {m}. Strategy profitability is deteriorating over time.',
+alertBreak:'Structural breaks detected in {n} metric(s). Possible regime change — investigate whether the strategy needs re-optimization.',
+alertPfDrop:'Profit Factor dropped {p}% from early windows to recent ones ({a} → {b}).',
+legendActual:'Actual values',legendTrend:'Linear regression',legendBreakEven:'Break-even threshold',
 disclaimerHtml:'<strong>This analysis is provided strictly for informational and educational purposes within StrategyQuant X.</strong> It does not constitute financial, investment, or trading advice. All results, including backtests and simulations, are based on historical data and hypothetical performance, which may not reflect future market conditions. Past performance is not indicative of future results. Trading involves substantial risk, and you should perform your own independent research and consult with a qualified financial advisor before making any investment decisions. <strong>This tool uses statistical mathematics based on historical sequences; actual market execution may vary significantly.</strong>'
 },
 es:{
 selectStrategy:'Selecciona una estrategia del databank para analizar la degradación del edge vía ventanas rolling.',
 loading:'Cargando datos de la estrategia...',
 noData:'No hay suficientes trades para calcular ventanas rolling.',
+noFilterTrades:'No hay trades que coincidan con el filtro de dirección actual — cámbialo arriba para volver.',
+configErrorMsg:'No hay suficientes datos para este tamaño de ventana. Aumenta el periodo probado, usa una ventana más pequeña o reduce el solapamiento.',
+direction:'Dirección',dirAll:'Todos',dirLong:'Largos',dirShort:'Cortos',dirOther:'Otro',
+showingN:'Mostrando {n} trades',
 windowSize:'Tamaño de ventana',
-windowWeekly:'Semanal (7 días)',
-windowMonthly:'Mensual (30 días)',
-windowQuarterly:'Trimestral (90 días)',
-windowHalfYear:'Semestral (180 días)',
-windowYearly:'Anual (365 días)',
+windowWeekly:'Semanal (7 días)',windowMonthly:'Mensual (30 días)',windowQuarterly:'Trimestral (90 días)',windowHalfYear:'Semestral (180 días)',windowYearly:'Anual (365 días)',
 overlap:'Solapamiento',
 kpiWindows:'Ventanas',
+kpiWindowsTip:'Número de ventanas rolling calculadas del historial de trades.\nMás ventanas = estadística de tendencia más robusta.',
+kpiWindowSub:'ventanas de {d} días',
 kpiTrend:'Tendencia general',
+kpiTrendTip:'Tendencia agregada de las 4 métricas con Mann-Kendall.\nDECAYING = 2+ métricas con tendencia negativa significativa · IMPROVING = 2+ con tendencia positiva significativa.',
 kpiBasedOn:'entre métricas',
 kpiBreaks:'Rupturas estructurales',
+kpiBreaksTip:'Cambios abruptos de nivel en una métrica (t-test entre mitades).\nPuede indicar un cambio permanente de régimen en lugar de degradación gradual.',
 kpiDetected:'detectadas',
 kpiBreakeven:'PF→1.0',
+kpiBreakevenTip:'Número estimado de ventanas hasta que la regresión del Profit Factor cruce 1.0, si continúa la degradación actual.',
 kpiPF1Estimate:'tiempo estimado a break-even',
 never:'nunca',
 alertsTitle:'Alertas de degradación del edge',
 isOosTitle:'In-Sample vs Out-of-Sample',
-m_pf:'Profit Factor',
-m_winrate:'Win Rate',
-m_sharpe:'Sharpe Ratio',
-m_trades:'N trades',
-firstHalf:'Media primera mitad',
-secondHalf:'Media segunda mitad',
-mkTrend:'Tendencia Mann-Kendall',
-projection:'Proyección',
-legendActual:'Valores reales',
-legendTrend:'Regresión lineal',
-legendBreakEven:'Umbral break-even',
+isOosTip:'Métricas calculadas directamente del SampleType por trade.\nMuestra cuánto edge sobrevive en datos no vistos.',
+isLabel:'In-Sample',oosLabel:'Out-of-Sample',deltaCol:'Δ',metricCol:'Métrica',
+m_pf:'Profit Factor',m_winrate:'Win Rate',m_sharpe:'Sharpe Ratio',m_trades:'N trades',
+firstHalf:'Media primera mitad',secondHalf:'Media segunda mitad',
+mkTrend:'Tendencia Mann-Kendall',projection:'Proyección',
+projText:'La tendencia proyecta que cruza break-even en ~{w} ventanas (~{d} días).',
+alertDecay:'Degradación del edge detectada en {n} métricas: {m}. La rentabilidad de la estrategia se deteriora con el tiempo.',
+alertBreak:'Rupturas estructurales detectadas en {n} métrica(s). Posible cambio de régimen — investiga si la estrategia necesita re-optimización.',
+alertPfDrop:'El Profit Factor cayó {p}% de las primeras ventanas a las recientes ({a} → {b}).',
+legendActual:'Valores reales',legendTrend:'Regresión lineal',legendBreakEven:'Umbral break-even',
 disclaimerHtml:'<strong>Este análisis se proporciona estrictamente con fines informativos y educativos dentro de StrategyQuant X.</strong> No constituye asesoramiento financiero, de inversión o de trading. Todos los resultados, incluidos backtests y simulaciones, se basan en datos históricos y rendimiento hipotético, que pueden no reflejar las condiciones futuras del mercado. El rendimiento pasado no es indicativo de resultados futuros. El trading implica un riesgo sustancial, y debes realizar tu propia investigación independiente y consultar a un asesor financiero autorizado antes de tomar decisiones de inversión o trading. <strong>Esta herramienta utiliza matemática estadística basada en secuencias históricas; la ejecución real del mercado puede variar significativamente.</strong>'
 }
 };
 function t(k){return T[language.value]?.[k]||T.en[k]||k;}
 function isValid(d){return d?.projectName?.trim()&&d?.databankName?.trim()&&d?.strategyName?.trim();}
 function parsePL(o){return parseFloat(o.ProfitLoss||o['Profit/Loss'])||0;}
+function formatMoney(v){if(v==null||!isFinite(v))return'—';const sign=v<0?'-':'';const abs=Math.abs(v);if(abs>=1000)return sign+abs.toLocaleString(undefined,{maximumFractionDigits:0});return sign+abs.toFixed(2);}
+function dirKey(t){const n=parseInt(t);if(n===1||n===3||n===5||n===7)return'long';if(n===2||n===4||n===6||n===8)return'short';return'other';}
 
-// Mann-Kendall test for monotonic trend
 function mannKendall(arr){
 const n=arr.length;
 if(n<4)return{tau:0,p:1,trend:'insufficient'};
@@ -278,21 +332,15 @@ const diff=arr[j]-arr[i];
 S+=diff>0?1:diff<0?-1:0;
 }
 }
-// Handle ties (simple variance correction)
 const varS=n*(n-1)*(2*n+5)/18;
 const z=S>0?(S-1)/Math.sqrt(varS):S<0?(S+1)/Math.sqrt(varS):0;
 const p=2*(1-normalCdf(Math.abs(z)));
 const tau=S/(0.5*n*(n-1));
 let trend='stable';
-if(p<0.05){
-if(tau>0)trend='increasing';
-else trend='decreasing';
-}
+if(p<0.05){if(tau>0)trend='increasing';else trend='decreasing';}
 return{tau,p,trend,S,z};
 }
 function normalCdf(z){const t=1/(1+0.2316419*Math.abs(z));const d=0.3989422804014327*Math.exp(-z*z/2);const p=d*t*(0.3193815+t*(-0.3565638+t*(1.781478+t*(-1.821256+t*1.330274))));return z>0?1-p:p;}
-
-// Linear regression for projection
 function linearRegression(y){
 const n=y.length;
 if(n<2)return{slope:0,intercept:y[0]||0};
@@ -308,8 +356,6 @@ const slope=den===0?0:num/den;
 const intercept=meanY-slope*meanX;
 return{slope,intercept};
 }
-
-// CUSUM-style structural break detection
 function detectBreaks(arr){
 if(arr.length<6)return[];
 const breaks=[];
@@ -319,24 +365,40 @@ const secondMean=arr.slice(halfLen).reduce((a,b)=>a+b,0)/(arr.length-halfLen);
 const overallMean=arr.reduce((a,b)=>a+b,0)/arr.length;
 const variance=arr.reduce((a,b)=>a+(b-overallMean)**2,0)/arr.length;
 const std=Math.sqrt(variance);
-// Simple t-test approximation between two halves
 const pooled=Math.sqrt(variance*(1/halfLen+1/(arr.length-halfLen)));
 const tStat=Math.abs(secondMean-firstMean)/Math.max(pooled,0.0001);
 if(tStat>2.0)breaks.push({index:halfLen,drop:firstMean-secondMean});
 return breaks;
 }
+function fmtVal(unit,v){if(unit==='pct')return (v*100).toFixed(0)+'%';if(unit==='money')return formatMoney(v);return v.toFixed(2);}
+function groupStats(arr){
+const pls=arr.map(parsePL);
+const n=pls.length;
+if(!n)return null;
+const w=pls.filter(p=>p>0),l=pls.filter(p=>p<0);
+const gp=w.reduce((a,b)=>a+b,0),gl=Math.abs(l.reduce((a,b)=>a+b,0));
+const pf=gl>0?gp/gl:(gp>0?999:0);
+const mean=pls.reduce((a,b)=>a+b,0)/n;
+const std=Math.sqrt(pls.reduce((a,b)=>a+(b-mean)**2,0)/n)||1;
+const sharpe=(mean/std)*Math.sqrt(n);
+return{pf,winRate:n?w.length/n:0,sharpe,trades:n};
+}
 
 const analysis=computed(()=>{
 if(!orders.value?.length)return null;
-const valid=orders.value.filter(o=>o.OpenTime);
-if(valid.length<20)return null;
-const sorted=[...valid].sort((a,b)=>new Date(a.OpenTime)-new Date(b.OpenTime));
+const valid=orders.value.filter(o=>o.OpenTime&&Math.abs(parsePL(o))<1e7);
+const hasBase=valid.length>=20;
+let filtered=valid;
+if(directionFilter.value==='1')filtered=valid.filter(o=>dirKey(o.Type)==='long');
+else if(directionFilter.value==='-1')filtered=valid.filter(o=>dirKey(o.Type)==='short');
+if(filtered.length<20){filterEmpty.value=hasBase;configError.value=false;return null;}
+filterEmpty.value=false;
+const sorted=[...filtered].sort((a,b)=>new Date(a.OpenTime)-new Date(b.OpenTime));
 const startTime=new Date(sorted[0].OpenTime).getTime();
 const endTime=new Date(sorted[sorted.length-1].OpenTime).getTime();
 const totalDays=(endTime-startTime)/(1000*60*60*24);
-if(totalDays<windowDays.value*2)return null;
+if(totalDays<windowDays.value*2){configError.value=true;return null;}
 const stepDays=Math.max(1,windowDays.value*(1-overlapPct.value/100));
-// Build windows
 const windows=[];
 let wStart=startTime;
 while(wStart+windowDays.value*24*60*60*1000<=endTime){
@@ -357,19 +419,17 @@ const winRate=wins.length/pls.length;
 const avgWin=wins.length?grossP/wins.length:0;
 const avgLoss=losses.length?grossL/losses.length:0;
 const avgWinLoss=avgLoss>0?avgWin/avgLoss:0;
-const expectancy=pls.reduce((a,b)=>a+b,0)/pls.length;
+const expectancy=netProfit/pls.length;
 const mean=expectancy;
 const std=Math.sqrt(pls.reduce((a,b)=>a+(b-mean)**2,0)/pls.length);
 const sharpe=std>0?(mean/std)*Math.sqrt(pls.length):0;
-let bal=0,peak=0,maxDD=0;
-for(const p of pls){bal+=p;if(bal>peak)peak=bal;const dd=peak>0?((peak-bal)/peak)*100:0;if(dd>maxDD)maxDD=dd;}
-windows.push({startTime:wStart,endTime:wEnd,startDate:new Date(wStart).toISOString().split('T')[0],trades:pls.length,pf,winRate,expectancy,sharpe,avgWinLoss,maxDDPct:maxDD,netProfit});
+windows.push({startTime:wStart,endTime:wEnd,startDate:new Date(wStart).toISOString().split('T')[0],trades:pls.length,pf,winRate,expectancy,sharpe,avgWinLoss,netProfit});
 }
 wStart+=stepDays*24*60*60*1000;
 }
-if(windows.length<4)return null;
-// For each metric, compute Mann-Kendall, regression, points
-function buildMetric(key,label,tip,color,threshold,fn){
+if(windows.length<4){configError.value=true;return null;}
+configError.value=false;
+function buildMetricData(key,label,tip,color,threshold,unit,fn){
 const ys=windows.map(fn);
 const mk=mannKendall(ys);
 const lr=linearRegression(ys);
@@ -378,94 +438,77 @@ const firstHalf=ys.slice(0,halfLen);
 const secondHalf=ys.slice(halfLen);
 const firstHalfMean=firstHalf.reduce((a,b)=>a+b,0)/firstHalf.length;
 const secondHalfMean=secondHalf.reduce((a,b)=>a+b,0)/secondHalf.length;
-const minV=Math.min(...ys,threshold);
-const maxV=Math.max(...ys,threshold);
-const range=maxV-minV||1;
-const points=ys.map((y,i)=>{
-const cx=(i/(ys.length-1||1))*chartW;
-const cy=chartH-((y-minV)/range)*(chartH-20)-10;
-return `${cx.toFixed(1)},${cy.toFixed(1)}`;
-}).join(' ');
-// Threshold line (break-even)
-const thresholdLine=(threshold>=minV&&threshold<=maxV)?`0,${(chartH-((threshold-minV)/range)*(chartH-20)-10).toFixed(1)} ${chartW},${(chartH-((threshold-minV)/range)*(chartH-20)-10).toFixed(1)}`:null;
-// Regression line: project from window 0 to last + projection windows
-const projWindows=Math.ceil((chartW/((1/(ys.length-1||1))*chartW))*-1); // dummy
-const lastX=(ys.length-1)/(ys.length-1||1)*chartW;
-const firstY=lr.intercept;
-const lastY=lr.intercept+lr.slope*(ys.length-1);
-const projEndX=chartW;
-const projSteps=Math.max(ys.length*2,20);
-const projEndStep=projSteps-1;
-const projEndY=lr.intercept+lr.slope*projEndStep;
-const fitY0=chartH-((firstY-minV)/range)*(chartH-20)-10;
-const fitY1=chartH-((lastY-minV)/range)*(chartH-20)-10;
-const fitYProj=chartH-((Math.max(minV,Math.min(maxV,projEndY))-minV)/range)*(chartH-20)-10;
-const regressionLine=`0,${fitY0.toFixed(1)} ${lastX.toFixed(1)},${fitY1.toFixed(1)} ${projEndX.toFixed(1)},${fitYProj.toFixed(1)}`;
-// Dot points
-const dotPoints=ys.map((y,i)=>({
-cx:(i/(ys.length-1||1))*chartW,
-cy:chartH-((y-minV)/range)*(chartH-20)-10
-}));
-// Projection text
 let projectionText='—';
-if(lr.slope!==0){
-if(key==='pf'||key==='winRate'||key==='avgWinLoss'||key==='sharpe'){
 if(lr.slope<0){
-const stepsToZero=lr.intercept/lr.slope*-1;
-if(stepsToZero>0&&stepsToZero<ys.length*5){
-const windowsToZero=Math.ceil(stepsToZero);
-projectionText='PF→1.0 en ~'+windowsToZero+' ventanas (~'+(windowsToZero*windowDays.value*~0.5)+' días)';
+const stepsToZero=(threshold-lr.intercept)/lr.slope;
+if(stepsToZero>0&&isFinite(stepsToZero)&&stepsToZero<ys.length*8){
+const w=Math.ceil(stepsToZero);
+projectionText=t('projText').replace('{w}',w).replace('{d}',Math.round(w*stepDays));
 }
 }
+return{key,label,tip,color,threshold,unit,ys,firstHalfMean,secondHalfMean,mkPvalue:mk.p,mkTau:mk.tau,mkTrend:mk.trend,projectionText};
 }
-}
-// Breaks
-const breaks=detectBreaks(ys);
-return{key,label,tip,color,ys,points,thresholdLine,regressionLine,dotPoints,mkPvalue:mk.p,mkTau:mk.tau,mkTrend:mk.trend,firstHalfMean,secondHalfMean,projectionText,maxV,minV};
-}
-const metrics=[
-buildMetric('pf','Profit Factor (rolling)','Profit Factor per rolling window. Mann-Kendall tests for monotonic trend. Negative τ with p<0.05 = significant decay.', 'var(--primary)', 1, w=>w.pf),
-buildMetric('winRate','Win Rate (rolling)','Win rate per rolling window.','var(--info)',0.5,w=>w.winRate),
-buildMetric('expectancy','Expectancy per trade','Average P&L per trade per window.','var(--primary)',0,w=>w.expectancy),
-buildMetric('avgWinLoss','Avg Win/Loss ratio','Ratio of average win to average loss per window.','var(--success)',1,w=>w.avgWinLoss),
+const metricsData=[
+buildMetricData('pf','Profit Factor (rolling)','Profit Factor per rolling window. Mann-Kendall tests for monotonic trend. Negative τ with p<0.05 = significant decay.','var(--primary)',1,'ratio',w=>w.pf),
+buildMetricData('winRate','Win Rate (rolling)','Win rate per rolling window. Break-even threshold at 50%.','var(--info)',0.5,'pct',w=>w.winRate),
+buildMetricData('expectancy','Expectancy per trade','Average P&L per trade per window. Break-even threshold at 0.','var(--primary)',0,'money',w=>w.expectancy),
+buildMetricData('avgWinLoss','Avg Win/Loss ratio','Ratio of average win to average loss per window. Break-even threshold at 1.','var(--success)',1,'ratio',w=>w.avgWinLoss),
 ];
-// Overall trend
-const trending=metrics.filter(m=>m.mkTrend==='decreasing'&&m.mkPvalue<0.05).length;
-const increasing=metrics.filter(m=>m.mkTrend==='increasing'&&m.mkPvalue<0.05).length;
+const trending=metricsData.filter(m=>m.mkTrend==='decreasing'&&m.mkPvalue<0.05).length;
+const increasing=metricsData.filter(m=>m.mkTrend==='increasing'&&m.mkPvalue<0.05).length;
 let overallTrendLabel='STABLE';let overallTrendClass='value-mid';
 if(trending>=2){overallTrendLabel='DECAYING';overallTrendClass='value-bad';}
 else if(increasing>=2){overallTrendLabel='IMPROVING';overallTrendClass='value-good';}
-// Breaks (across all metrics)
 const breaks=[];
-metrics.forEach(m=>m.ys.forEach((_,idx)=>{
-if(detectBreaks(m.ys).some(b=>b.index===idx)){
-breaks.push({metric:m.key,index:idx});
-}
-}));
-// Breakeven estimate (from PF metric)
-const pfMetric=metrics[0];
+metricsData.forEach(m=>{detectBreaks(m.ys).forEach(b=>breaks.push({metric:m.key,index:b.index}));});
+const pfMetric=metricsData[0];
 let breakevenWindows=-1;
 if(pfMetric.mkTrend==='decreasing'&&pfMetric.mkPvalue<0.05){
 const lr=linearRegression(pfMetric.ys);
-if(lr.slope<0){
-const steps=(1-lr.intercept)/lr.slope*-1;
-if(steps>0)breakevenWindows=Math.ceil(steps);
+if(lr.slope<0){const steps=(1-lr.intercept)/lr.slope;if(steps>0)breakevenWindows=Math.ceil(steps);}
 }
-}
-// Alerts
 const alerts=[];
 if(trending>=2){
-alerts.push({level:'danger',icon:'🚨',text:'Edge decay detected in '+trending+' metrics: '+metrics.filter(m=>m.mkTrend==='decreasing'&&m.mkPvalue<0.05).map(m=>m.key.toUpperCase()).join(', ')+'. Strategy profitability is deteriorating over time.'});
+alerts.push({level:'danger',icon:'🚨',text:t('alertDecay').replace('{n}',trending).replace('{m}',metricsData.filter(m=>m.mkTrend==='decreasing'&&m.mkPvalue<0.05).map(m=>m.label).join(', '))});
 }
 if(breaks.length>0){
-alerts.push({level:'warn',icon:'⚠️',text:'Structural breaks detected in '+breaks.length+' metric(s). Possible regime change — investigate whether the strategy needs re-optimization.'});
+alerts.push({level:'warn',icon:'⚠️',text:t('alertBreak').replace('{n}',breaks.length)});
 }
 const recentPF=pfMetric.ys.slice(-3).reduce((a,b)=>a+b,0)/Math.min(3,pfMetric.ys.length);
 const earlierPF=pfMetric.ys.slice(0,3).reduce((a,b)=>a+b,0)/Math.min(3,pfMetric.ys.length);
 if(recentPF<earlierPF*0.8){
-alerts.push({level:'warn',icon:'⚠️',text:'Profit Factor dropped '+(100*(1-recentPF/earlierPF)).toFixed(0)+'% from early windows to recent ones ('+earlierPF.toFixed(2)+' → '+recentPF.toFixed(2)+').'});
+alerts.push({level:'warn',icon:'⚠️',text:t('alertPfDrop').replace('{p}',(100*(1-recentPF/earlierPF)).toFixed(0)).replace('{a}',earlierPF.toFixed(2)).replace('{b}',recentPF.toFixed(2))});
 }
-return{windows,metrics,overallTrendLabel,overallTrendClass,trending,increasing,breaks:breaks.slice(0,5),breakevenWindows,alerts};
+const isStats=groupStats(sorted.filter(o=>parseInt(o.SampleType)===10));
+const oosStats=groupStats(sorted.filter(o=>parseInt(o.SampleType)===20));
+return{windows,metricsData,totalTrades:sorted.length,overallTrendLabel,overallTrendClass,trending,increasing,breaks:breaks.slice(0,5),breakevenWindows,alerts,isStats,oosStats,firstDate:windows[0].startDate,lastDate:windows[windows.length-1].startDate};
+});
+
+const metrics=computed(()=>{
+if(!analysis.value)return[];
+const pad={l:38,r:10,t:12,b:26};
+const cw=Math.max(50,chartW.value-pad.l-pad.r);
+const ch=Math.max(40,chartH-pad.t-pad.b);
+return analysis.value.metricsData.map(m=>{
+const ys=m.ys;
+const n=ys.length;
+const minV=Math.min(...ys,m.threshold);
+const maxV=Math.max(...ys,m.threshold);
+const range=maxV-minV||1;
+const X=i=>pad.l+(n<=1?0.5:(i/(n-1)))*cw;
+const Y=v=>pad.t+ch-((v-minV)/range)*ch;
+const points=ys.map((y,i)=>X(i).toFixed(1)+','+Y(y).toFixed(1)).join(' ');
+const ty=Y(m.threshold);
+const thresholdLine=(m.threshold>=minV&&m.threshold<=maxV)?`${pad.l},${ty.toFixed(1)} ${pad.l+cw},${ty.toFixed(1)}`:null;
+const lr=linearRegression(ys);
+const firstY=Y(lr.intercept);
+const lastY=Y(lr.intercept+lr.slope*(n-1));
+const projY=Y(Math.max(minV,Math.min(maxV,lr.intercept+lr.slope*Math.max(n*2,20))));
+const regressionLine=`${pad.l},${firstY.toFixed(1)} ${(pad.l+cw).toFixed(1)},${lastY.toFixed(1)} ${(pad.l+cw).toFixed(1)},${projY.toFixed(1)}`;
+const dotPoints=ys.map((y,i)=>({cx:X(i),cy:Y(y)}));
+const gridLines=[0.25,0.5,0.75].map(f=>({y:pad.t+ch-f*ch,val:minV+f*range}));
+return{...m,points,thresholdLine,regressionLine,dotPoints,gridLines,minV,maxV,firstDate:analysis.value.firstDate,lastDate:analysis.value.lastDate,pad,cw,ch};
+});
 });
 
 function mkVerdictClass(m){if(m.mkPvalue>=0.05)return'verdict-warn';return m.mkTau>0?'verdict-good':'verdict-bad';}
@@ -475,37 +518,19 @@ let loadRid=0;
 function requestAll(){
 if(!isValid(strategy.value))return;
 loadRid++;const rid=loadRid;
-loading.value=true;stats.value=null;statsIS.value=null;statsOOS.value=null;orders.value=[];
+loading.value=true;orders.value=[];filterEmpty.value=false;configError.value=false;
 setTimeout(()=>{
 if(rid!==loadRid)return;
-window.parent.postMessage({type:'GET_STATS',params:{resultKey:'Portfolio',direction:'0',sampleType:'10',plType:'10'}},'*'); // IS
-},120);
-setTimeout(()=>{
-if(loadRid!==rid)return;
-window.parent.postMessage({type:'GET_STATS',params:{resultKey:'Portfolio',direction:'0',sampleType:'20',plType:'10'}},'*'); // OOS
-},240);
-setTimeout(()=>{
-if(loadRid!==rid)return;
-window.parent.postMessage({type:'GET_STATS',params:{resultKey:'Portfolio',direction:'0',sampleType:'127',plType:'10'}},'*'); // Full
 window.parent.postMessage({type:'GET_ORDERS',params:{resultKey:'Portfolio',direction:'0',sampleType:'127'}},'*');
-},360);
+},120);
 setTimeout(()=>{if(rid===loadRid){loading.value=false;}},9000);
 }
 
 function handleMessage(e){
-console.log('[SQX PLUGIN]',e.data?.type,e.data);
 const{type,data,theme}=e.data;
 if(type==='SET_THEME'){document.documentElement.setAttribute('data-theme',theme);return;}
 if(type==='SET_LANGUAGE'){if(data&&T[data])language.value=data;else if(typeof data==='string')language.value=data.startsWith('es')?'es':'en';return;}
 if(type==='STRATEGY_DATA'){strategy.value=data;if(isValid(data))requestAll();return;}
-if(type==='STATS_RESPONSE'){
-const st=data?.stats;if(!st)return;
-const r=data?.sampleType||data?.sample||(st.SampleType);
-if(r==='10'||r===10)statsIS.value=st;
-else if(r==='20'||r===20)statsOOS.value=st;
-else stats.value=st;
-return;
-}
 if(type==='ORDERS_RESPONSE'){orders.value=data?.orders||[];loading.value=false;return;}
 }
 
@@ -513,9 +538,14 @@ onMounted(()=>{
 const pd=window.matchMedia('(prefers-color-scheme: dark)').matches;
 document.documentElement.setAttribute('data-theme',pd?'dark':'light');
 window.addEventListener('message',handleMessage);
+const ro=new ResizeObserver(entries=>{
+const w=entries[0]?.contentRect?.width;
+if(w>0)chartW.value=Math.round(w);
+});
+if(chartGrid.value)ro.observe(chartGrid.value);
 });
 
-return{strategy,loading,analysis,t,statsIS,statsOOS,windowDays,overlapPct,chartW,chartH,mkVerdictClass,mkVerdictLabel};
+return{strategy,loading,analysis,metrics,filterEmpty,configError,t,directionFilter,windowDays,overlapPct,chartW,chartH,mkVerdictClass,mkVerdictLabel,fmtVal};
 }}).mount('#app');
 </script>
 </body>

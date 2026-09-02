@@ -5,231 +5,293 @@
 <title>EGT — Edge Genuineness Tester</title>
 <script src="vue.global.prod.js"></script>
 <style>
-:root{--bg-body:#fff;--bg-surface:#f8f8f8;--bg-surface-2:#f0f0f0;--text-main:#333;--text-muted:#777;--border-color:#ddd;--primary:#337ab7;--primary-hover:#286090;--success:#5cb85c;--warning:#f0ad4e;--danger:#d9534f;--info:#5bc0de}
-[data-theme="dark"]{--bg-body:#1e1e1e;--bg-surface:#2d2d2d;--bg-surface-2:#383838;--text-main:#e0e0e0;--text-muted:#aaa;--border-color:#444;--primary:#4090d0;--primary-hover:#5aa5d0;--success:#5cb85c;--warning:#f0ad4e;--danger:#d9534f;--info:#5bc0de}
+:root{--bg-body:#fff;--bg-surface:#ffffff;--bg-surface-2:#f4f5f7;--text-main:#2d333b;--text-muted:#8b949e;--border-color:#e2e4e8;--primary:#337ab7;--primary-hover:#286090;--success:#2e9e5b;--warning:#e8a33d;--danger:#d64545;--info:#3aa8c9;--shadow:0 1px 3px rgba(0,0,0,.08)}
+[data-theme="dark"]{--bg-body:#14161a;--bg-surface:#1d2026;--bg-surface-2:#262a31;--text-main:#e3e6ea;--text-muted:#9aa3ad;--border-color:#33383f;--primary:#4a90c9;--primary-hover:#66a4d4;--success:#3fae6e;--warning:#e8a33d;--danger:#e06c6c;--info:#45b2d4;--shadow:0 1px 3px rgba(0,0,0,.4)}
 *,*::before,*::after{box-sizing:border-box}
-body{margin:0;padding:20px;background:var(--bg-body);color:var(--text-main);font-family:"Open Sans",Helvetica,Arial,sans-serif;font-size:14px;height:100vh;overflow:hidden;display:flex;flex-direction:column}
-#app{display:flex;flex-direction:column;height:100%}
-.header{flex-shrink:0;padding-bottom:10px;border-bottom:1px solid var(--border-color);margin-bottom:14px}
-.header h2{margin:0;font-size:16px;font-weight:600}
-.strategy-name{color:var(--text-muted);font-weight:400;font-size:13px;margin-left:8px}
-.main-content{flex:1;overflow-y:auto;padding-right:8px}
-.empty-state{display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;color:var(--text-muted)}
-.empty-state-icon{font-size:48px;margin-bottom:12px;opacity:.5}
-.controls{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:14px;padding:10px 12px;background:var(--bg-surface-2);border-radius:6px}
-.controls label{font-size:12px;font-weight:600}
-.controls select,.controls input{background:var(--bg-body);color:var(--text-main);border:1px solid var(--border-color);border-radius:4px;padding:4px 8px;font-size:12px;font-family:inherit}
-.btn{padding:6px 12px;border-radius:5px;border:1px solid var(--border-color);background:var(--bg-surface);color:var(--text-main);cursor:pointer;font-size:12px;font-weight:600}
-.btn:hover{background:var(--bg-surface-2);border-color:var(--primary)}
-.btn-primary{background:var(--primary);color:#fff;border-color:var(--primary)}
-.btn-primary:hover{background:var(--primary-hover)}
-.btn:disabled{opacity:.5;cursor:not-allowed}
-.kpi-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:14px}
-.kpi{background:var(--bg-surface);border:1px solid var(--border-color);border-radius:6px;padding:12px 14px;text-align:center}
-.kpi-label{font-size:11px;color:var(--text-muted);margin-bottom:4px;text-transform:uppercase;letter-spacing:.5px;font-weight:600}
-.kpi-value{font-size:22px;font-weight:700;line-height:1}
-.kpi-sub{font-size:11px;color:var(--text-muted);margin-top:4px}
-.section{background:var(--bg-surface);border:1px solid var(--border-color);border-radius:6px;padding:14px 16px;margin-bottom:14px}
-.section-title{margin:0 0 12px;font-size:13px;font-weight:600;color:var(--text-main);text-transform:uppercase;letter-spacing:.5px}
-.section-title.danger{color:var(--danger)}
-.section-title.success{color:var(--success)}
-.section-title.warn{color:var(--warning)}
-.metric-name{cursor:help;border-bottom:1px dotted var(--text-muted);position:relative}
-.metric-name:hover::after{content:attr(data-tip);position:absolute;left:0;top:100%;margin-top:6px;white-space:pre-line;background:var(--bg-surface-2);color:var(--text-main);border:1px solid var(--border-color);padding:12px 16px;border-radius:6px;font-size:12px;line-height:1.6;width:max-content;max-width:500px;min-width:240px;z-index:100;box-shadow:0 4px 12px rgba(0,0,0,.25);pointer-events:none;font-weight:400;text-transform:none;letter-spacing:0}
-.value-good{color:var(--success);font-weight:600}
-.value-mid{color:var(--warning);font-weight:600}
-.value-bad{color:var(--danger);font-weight:600}
-.verdict-badge{display:inline-block;padding:3px 10px;border-radius:4px;font-size:11px;font-weight:600}
-.verdict-good{background:rgba(92,184,92,.15);color:var(--success)}
-.verdict-warn{background:rgba(240,173,78,.15);color:var(--warning)}
-.verdict-bad{background:rgba(217,83,79,.15);color:var(--danger)}
-.hist{display:flex;align-items:flex-end;gap:1px;height:140px;padding:8px 4px}
-.hist-col{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;min-width:0;max-width:30px}
-.hist-bar{width:100%;border-radius:3px 3px 0 0;min-height:1px;transition:height .2s;background:var(--primary)}
-.hist-bar.marker{background:var(--danger)!important;outline:2px solid var(--danger);outline-offset:1px}
-.hist-value{font-size:9px;font-weight:600;color:var(--text-main);white-space:nowrap}
-.hist-label{font-size:9px;color:var(--text-muted);white-space:nowrap;text-align:center}
-.detail-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
-.kv-table{width:100%;border-collapse:collapse}
-.kv-table td{padding:6px 0;font-size:13px;border-bottom:1px solid var(--border-color)}
-.kv-table tr:last-child td{border-bottom:none}
-.kv-table td:first-child{color:var(--text-muted)}
-.kv-table td:last-child{text-align:right;font-family:"JetBrains Mono",monospace;font-size:12px}
-.progress-bar{height:10px;background:var(--bg-surface-2);border-radius:5px;overflow:hidden;margin:6px 0}
-.progress-fill{height:100%;background:var(--primary);transition:width .1s}
-.progress-text{font-size:11px;color:var(--text-muted);margin-top:4px;text-align:center}
-.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:11px;color:var(--text-muted);margin-top:8px}
-.legend-item{display:flex;align-items:center;gap:5px}
-.legend-swatch{display:inline-block;width:12px;height:12px;border-radius:2px}
-.warn-box{background:rgba(240,173,78,.1);border-left:3px solid var(--warning);padding:10px 14px;border-radius:4px;font-size:12px;margin-top:10px}
-.warn-box strong{color:var(--warning)}
-.info-box{background:rgba(91,192,222,.1);border-left:3px solid var(--info);padding:10px 14px;border-radius:4px;font-size:12px;margin-top:10px}
-.info-box strong{color:var(--info)}
-.alert-box{background:rgba(217,83,79,.1);border-left:3px solid var(--danger);padding:10px 14px;border-radius:4px;font-size:12px;margin-top:10px}
-.alert-box strong{color:var(--danger)}
-.loading{text-align:center;padding:40px;color:var(--text-muted)}
-.spinner{display:inline-block;width:24px;height:24px;border:3px solid var(--border-color);border-top-color:var(--primary);border-radius:50%;animation:spin .8s linear infinite}
-@keyframes spin{to{transform:rotate(360deg)}}
-.disclaimer{margin-top:20px;padding-top:15px;border-top:1px solid var(--border-color);font-size:11px;color:var(--text-muted);line-height:1.5;text-align:justify;flex-shrink:0}
+body{margin:0;padding:0;background:var(--bg-body);color:var(--text-main);font-family:"Open Sans",Helvetica,Arial,sans-serif;font-size:14px;height:100vh;overflow:hidden;display:flex;flex-direction:column}
+#app{display:flex;flex-direction:column;height:100%;width:100%}
+.header{flex-shrink:0;padding:14px 20px 12px;border-bottom:1px solid var(--border-color);background:var(--bg-surface)}
+.header-top{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.header-top h2{margin:0;font-size:16px;font-weight:700}
+.strategy-chip{font-size:12px;font-weight:600;color:var(--primary);background:rgba(51,122,183,.12);border:1px solid rgba(51,122,183,.3);padding:3px 10px;border-radius:12px}
+.header-meta{margin-top:4px;display:flex;gap:8px;font-size:11px;color:var(--text-muted);flex-wrap:wrap}
+.main-content{flex:1;overflow-y:auto;padding:16px 20px 8px}
 .main-content::-webkit-scrollbar{width:8px}
 .main-content::-webkit-scrollbar-track{background:transparent}
 .main-content::-webkit-scrollbar-thumb{background:var(--border-color);border-radius:4px}
 .main-content::-webkit-scrollbar-thumb:hover{background:var(--text-muted)}
+.empty-state{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:36vh;color:var(--text-muted);text-align:center;padding:24px 0}
+.empty-state-icon{font-size:48px;margin-bottom:12px;opacity:.5}
+.controls{display:flex;gap:18px;align-items:center;flex-wrap:wrap;margin-bottom:16px;padding:10px 14px;background:var(--bg-surface);border:1px solid var(--border-color);border-radius:8px;box-shadow:var(--shadow)}
+.ctl-group{display:flex;gap:8px;align-items:center}
+.ctl-label{font-size:11px;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:.5px}
+.seg{display:inline-flex;border:1px solid var(--border-color);border-radius:6px;overflow:hidden;background:var(--bg-surface-2)}
+.seg button{padding:5px 12px;font-size:12px;background:transparent;border:none;cursor:pointer;color:var(--text-muted);font-family:inherit;transition:background .15s}
+.seg button:hover{background:var(--bg-surface-2)}
+.seg button.active{background:var(--primary);color:#fff}
+.ctl-group select,.ctl-group input{background:var(--bg-body);color:var(--text-main);border:1px solid var(--border-color);border-radius:5px;padding:5px 8px;font-size:12px;font-family:inherit}
+.trade-chip{font-size:11px;color:var(--text-muted);background:var(--bg-surface-2);border:1px solid var(--border-color);padding:4px 10px;border-radius:12px;font-weight:600}
+.kpi-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px}
+@media(max-width:800px){.kpi-grid{grid-template-columns:repeat(2,1fr)}}
+.kpi{background:var(--bg-surface);border:1px solid var(--border-color);border-radius:8px;padding:14px 16px;text-align:center;box-shadow:var(--shadow)}
+.kpi-label{font-size:11px;color:var(--text-muted);margin-bottom:6px;text-transform:uppercase;letter-spacing:.5px;font-weight:600}
+.kpi-value{font-size:22px;font-weight:700;line-height:1.1}
+.kpi-sub{font-size:11px;color:var(--text-muted);margin-top:5px}
+.section{background:var(--bg-surface);border:1px solid var(--border-color);border-radius:8px;padding:16px;margin-bottom:16px;box-shadow:var(--shadow)}
+.section-head{display:flex;align-items:center;gap:6px;margin-bottom:12px}
+.section-title{margin:0;font-size:12px;font-weight:700;color:var(--text-main);text-transform:uppercase;letter-spacing:.5px}
+.section-title.danger{color:var(--danger)}
+.section-title.success{color:var(--success)}
+.section-title.warn{color:var(--warning)}
+.metric-name{cursor:help;border-bottom:1px dotted var(--text-muted);position:relative}
+.metric-name:hover::after{content:attr(data-tip);position:absolute;left:0;top:100%;margin-top:6px;white-space:pre-line;background:var(--bg-surface-2);color:var(--text-main);border:1px solid var(--border-color);padding:12px 16px;border-radius:6px;font-size:12px;line-height:1.6;width:max-content;max-width:320px;min-width:220px;z-index:100;box-shadow:0 4px 12px rgba(0,0,0,.25);pointer-events:none;font-weight:400;text-transform:none;letter-spacing:0}
+.hint{font-size:13px;color:var(--info);cursor:help}
+.value-good{color:var(--success);font-weight:600}
+.value-mid{color:var(--warning);font-weight:600}
+.value-bad{color:var(--danger);font-weight:600}
+.verdict-badge{display:inline-block;padding:3px 10px;border-radius:4px;font-size:11px;font-weight:600;margin-left:6px}
+.verdict-good{background:rgba(46,158,91,.15);color:var(--success)}
+.verdict-warn{background:rgba(232,163,61,.15);color:var(--warning)}
+.verdict-bad{background:rgba(214,69,69,.15);color:var(--danger)}
+.detail-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media(max-width:800px){.detail-grid{grid-template-columns:1fr}}
+.kv-table{width:100%;border-collapse:collapse}
+.kv-table td{padding:6px 0;font-size:13px;border-bottom:1px solid var(--border-color)}
+.kv-table tr:last-child td{border-bottom:none}
+.kv-table td:first-child{color:var(--text-muted)}
+.kv-table td:last-child{text-align:right;font-family:"JetBrains Mono",Consolas,monospace;font-size:12px}
+.table-scroll{overflow-x:auto;border:1px solid var(--border-color);border-radius:6px}
+.data-table{width:100%;border-collapse:collapse;font-size:11px}
+.data-table th{background:var(--bg-surface-2);text-align:left;padding:6px 8px;border-bottom:1px solid var(--border-color);font-size:10px;text-transform:uppercase;letter-spacing:.4px;color:var(--text-muted);font-weight:700}
+.data-table td{padding:5px 8px;border-bottom:1px solid var(--border-color);font-family:"JetBrains Mono",Consolas,monospace;font-size:11px;white-space:nowrap}
+.data-table tr:last-child td{border-bottom:none}
+.data-table tr:hover td{background:rgba(51,122,183,.06)}
+.hist-wrap{position:relative;height:130px;margin-top:8px}
+.hist{display:flex;align-items:flex-end;gap:2px;height:130px;padding:16px 2px 0;position:relative}
+.hist-col{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;min-width:0}
+.hist-bar{width:100%;border-radius:3px 3px 0 0;min-height:1px;transition:height .2s;background:var(--primary)}
+.hist-bar.marker{background:var(--danger)!important}
+.hist-value{font-size:9px;font-weight:600;color:var(--text-main);white-space:nowrap}
+.hist-label{font-size:9px;color:var(--text-muted);white-space:nowrap;text-align:center}
+.hist-legend{display:flex;gap:14px;margin-top:8px;font-size:11px;color:var(--text-muted)}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:11px;color:var(--text-muted);margin-top:8px;align-items:center}
+.legend-item{display:flex;align-items:center;gap:5px}
+.legend-swatch{display:inline-block;width:12px;height:12px;border-radius:2px}
+.progress-bar{height:10px;background:var(--bg-surface-2);border-radius:5px;overflow:hidden;margin:6px 0}
+.progress-fill{height:100%;background:var(--primary);transition:width .1s}
+.progress-text{font-size:11px;color:var(--text-muted);margin-top:4px;text-align:center}
+.warn-box{background:rgba(232,163,61,.1);border-left:3px solid var(--warning);padding:10px 14px;border-radius:4px;font-size:12px;margin-top:10px}
+.warn-box strong{color:var(--warning)}
+.info-box{background:rgba(58,168,201,.1);border-left:3px solid var(--info);padding:10px 14px;border-radius:4px;font-size:12px;margin-top:10px}
+.info-box strong{color:var(--info)}
+.alert-box{background:rgba(214,69,69,.1);border-left:3px solid var(--danger);padding:10px 14px;border-radius:4px;font-size:12px;margin-top:10px}
+.alert-box strong{color:var(--danger)}
+.btn{padding:6px 14px;border-radius:6px;border:1px solid var(--border-color);background:var(--bg-surface);color:var(--text-main);cursor:pointer;font-size:12px;font-weight:600;font-family:inherit}
+.btn:hover{background:var(--bg-surface-2);border-color:var(--primary)}
+.btn-primary{background:var(--primary);color:#fff;border-color:var(--primary)}
+.btn-primary:hover{background:var(--primary-hover)}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.loading{text-align:center;padding:40px;color:var(--text-muted)}
+.spinner{display:inline-block;width:24px;height:24px;border:3px solid var(--border-color);border-top-color:var(--primary);border-radius:50%;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.disclaimer{margin-top:20px;padding-top:15px;border-top:1px solid var(--border-color);font-size:11px;color:var(--text-muted);line-height:1.5;text-align:justify;flex-shrink:0;padding-bottom:12px}
 </style>
 </head>
 <body>
 <div id="app">
-<!-- Plugin Info Banner -->
-<div class="section" style="margin-bottom:14px;padding:12px 16px;background:linear-gradient(135deg,var(--primary),var(--primary-hover));color:white;border-radius:6px;border:none;box-shadow:0 2px 8px rgba(51,122,183,0.3);">
-  <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
-    <span style="font-size:24px;">🎲</span>
-    <div style="flex:1;min-width:200px;">
-      <h3 style="margin:0 0 6px 0;font-size:15px;font-weight:600;">EGT — Edge Genuineness Tester</h3>
-      <p style="margin:0;font-size:12px;opacity:0.95;line-height:1.5;">
-        <strong>Test de permutación estadística</strong> para determinar si el edge supera el azar puro. 
-        Toma la secuencia P&L por trade y ejecuta N permutaciones aleatorias (default 5.000). 
-        Recalcula Net Profit, Profit Factor, Sharpe Ratio, Max DD por permutación. 
-        Calcula p-value y percentil para cada métrica. Veredicto configurable (PASS si percentil ≥ 95). 
-        Histogramas de distribución permutada con métrica real marcada en rojo. Export CSV.
-      </p>
-    </div>
-    <span style="font-size:11px;opacity:0.8;padding:4px 10px;background:rgba(255,255,255,0.2);border-radius:12px;">GET_ORDERS + GET_STATS</span>
-  </div>
-</div>
-
 <div class="header">
-<h2>🎲 EGT — Edge Genuineness Tester <span class="strategy-name" v-if="strategy?.strategyName">— {{ strategy.strategyName }}</span></h2>
+<div class="header-top">
+<h2>🎲 EGT — Edge Genuineness Tester</h2>
+<div class="strategy-chip" v-if="strategy?.strategyName">{{ strategy.strategyName }}</div>
+</div>
+<div class="header-meta" v-if="strategy?.projectName">
+<span>{{ strategy.projectName }}</span><span>·</span><span>{{ strategy.databankName }}</span>
+</div>
 </div>
 <div class="main-content">
 <div v-if="!strategy?.projectName" class="empty-state"><div class="empty-state-icon">🎯</div><p>{{ t('selectStrategy') }}</p></div>
-<div v-else-if="loading" class="loading"><div class="spinner"></div><p style="margin-top:10px">{{ t('loading') }}</p></div>
-<div v-else-if="!analysis" class="empty-state"><div class="empty-state-icon">📊</div><p>{{ t('noData') }}</p></div>
 <template v-else>
 
-<!-- Controls -->
+<!-- Controls (always visible so the configuration can be changed) -->
 <div class="controls">
-<label>{{ t('sims') }}:</label>
+<div class="ctl-group">
+<span class="ctl-label">{{ t('direction') }}</span>
+<div class="seg">
+<button :class="{active:directionFilter==='all'}" @click="directionFilter='all'">{{ t('dirAll') }}</button>
+<button :class="{active:directionFilter==='1'}" @click="directionFilter='1'">{{ t('dirLong') }}</button>
+<button :class="{active:directionFilter==='-1'}" @click="directionFilter='-1'">{{ t('dirShort') }}</button>
+</div>
+</div>
+<div class="ctl-group">
+<span class="ctl-label">{{ t('sims') }}</span>
 <select v-model.number="nSims">
 <option :value="1000">1,000</option>
 <option :value="5000">5,000</option>
 <option :value="10000">10,000</option>
 </select>
-<label>{{ t('passPercentile') }}:</label>
-<input type="number" v-model.number="passPercentile" min="80" max="99" step="1" style="width:50px">%
-<button class="btn btn-primary" @click="runTest" :disabled="running">{{ running?t('running'):t('run') }}</button>
+</div>
+<div class="ctl-group">
+<span class="ctl-label">{{ t('passPercentile') }}</span>
+<input type="number" v-model.number="passPercentile" min="80" max="99" step="1" style="width:50px"><span style="font-size:12px">%</span>
+</div>
+<button class="btn btn-primary" @click="runTest" :disabled="running||!analysis">{{ running?t('running'):t('run') }}</button>
 <button class="btn" v-if="result" @click="exportCsv">{{ t('exportCsv') }}</button>
+<span class="trade-chip">{{ t('showingN').replace('{n}', analysis?.totalTrades ?? 0) }}</span>
 </div>
 
+<div v-if="loading" class="loading"><div class="spinner"></div><p style="margin-top:10px">{{ t('loading') }}</p></div>
+<div v-else-if="!analysis" class="empty-state"><div class="empty-state-icon">📊</div><p>{{ filterEmpty ? t('noFilterTrades') : t('noData') }}</p></div>
+<template v-else>
+
 <!-- Progress -->
-<div v-if="running">
+<div v-if="running" class="section">
 <div class="progress-bar"><div class="progress-fill" :style="{width:progress+'%'}"></div></div>
 <p class="progress-text">{{ t('progress') }}: {{ progress.toFixed(0) }}% ({{ currentSim.toLocaleString() }} / {{ nSims.toLocaleString() }})</p>
+</div>
+
+<!-- Real metrics KPIs -->
+<div class="kpi-grid">
+<div class="kpi"><div class="kpi-label metric-name" :data-tip="t('kpiRealPFTip')">{{ t('kpiRealPF') }}</div><div class="kpi-value">{{ analysis.realMetrics.pf.toFixed(2) }}</div><div class="kpi-sub">Gross P / Gross L</div></div>
+<div class="kpi"><div class="kpi-label metric-name" :data-tip="t('kpiRealNetProfitTip')">{{ t('kpiRealNetProfit') }}</div><div class="kpi-value" :class="analysis.realMetrics.netProfit>=0?'value-good':'value-bad'">{{ formatMoney(analysis.realMetrics.netProfit) }}</div><div class="kpi-sub">{{ t('kpiTrades') }} {{ analysis.totalTrades }}</div></div>
+<div class="kpi"><div class="kpi-label metric-name" :data-tip="t('kpiRealSharpeTip')">{{ t('kpiRealSharpe') }}</div><div class="kpi-value">{{ isFinite(analysis.realMetrics.sharpe)?analysis.realMetrics.sharpe.toFixed(2):'—' }}</div><div class="kpi-sub">risk-adjusted</div></div>
+<div class="kpi"><div class="kpi-label metric-name" :data-tip="t('kpiRealMaxDDTip')">{{ t('kpiRealMaxDD') }}</div><div class="kpi-value">{{ analysis.realMetrics.maxDD.toFixed(1) }}%</div><div class="kpi-sub">peak-to-valley</div></div>
 </div>
 
 <!-- Result -->
 <div v-if="result">
 <!-- Verdict -->
-<div :class="result.overallPass?'info-box':'alert-box'" style="margin-bottom:14px">
+<div :class="result.overallPass?'info-box':'alert-box'" style="margin-bottom:16px">
 <strong>{{ result.overallPass?'✓':'🚨' }} {{ t('verdictLabel') }}:</strong>
 <span class="verdict-badge" :class="result.overallPass?'verdict-good':'verdict-bad'">{{ result.overallPass?t('verdictPass'):t('verdictFail') }}</span>
 {{ result.overallPass?t('verdictPassDesc'):t('verdictFailDesc') }}
 </div>
 
-<!-- KPIs -->
-<div class="kpi-grid">
-<div class="kpi"><div class="kpi-label">{{ t('kpiRealPF') }}</div><div class="kpi-value">{{ analysis.realMetrics.pf.toFixed(2) }}</div></div>
-<div class="kpi"><div class="kpi-label">{{ t('kpiRealNetProfit') }}</div><div class="kpi-value" :class="analysis.realMetrics.netProfit>=0?'value-good':'value-bad'">{{ formatMoney(analysis.realMetrics.netProfit) }}</div></div>
-<div class="kpi"><div class="kpi-label">{{ t('kpiRealSharpe') }}</div><div class="kpi-value">{{ isFinite(analysis.realMetrics.sharpe)?analysis.realMetrics.sharpe.toFixed(2):'—' }}</div></div>
-<div class="kpi"><div class="kpi-label">{{ t('kpiRealMaxDD') }}</div><div class="kpi-value">{{ analysis.realMetrics.maxDD.toFixed(1) }}%</div></div>
-</div>
-
 <!-- Metrics results -->
 <div class="section">
-<h4 class="section-title">{{ t('metricsTitle') }} <span class="metric-name" :data-tip="t('metricsTip')" style="font-size:13px;color:var(--info);border:none;margin-left:4px">ⓘ</span></h4>
+<div class="section-head">
+<h4 class="section-title">{{ t('metricsTitle') }}</h4>
+<span class="hint metric-name" :data-tip="t('metricsTip')">ⓘ</span>
+</div>
 <table class="kv-table">
-<tr><td><strong>{{ t('m_netprofit') }}</strong></td>
-<td>{{ formatMoney(result.realMetrics.netProfit) }} <span style="color:var(--text-muted)">vs {{ result.distNetProfit.mean.toFixed(0) }} ± {{ result.distNetProfit.std.toFixed(0) }} random</span></td>
+<tr v-for="m in result.metrics" :key="m.key">
+<td><strong>{{ m.label }}</strong></td>
+<td>{{ m.realStr }} <span style="color:var(--text-muted)">vs {{ m.distStr }} random</span></td>
 <td>
-<span :class="result.pNetProfit<0.05?'value-bad':result.pNetProfit<0.20?'value-mid':'value-good'" style="font-weight:600">p={{ result.pNetProfit.toFixed(4) }}</span>
-<span class="verdict-badge" :class="result.pNetProfit<=(100-passPercentile)/100?'verdict-good':'verdict-bad'">pct {{ ((1-result.pNetProfit)*100).toFixed(0) }}%</span>
-</td></tr>
-<tr><td><strong>{{ t('m_pf') }}</strong></td>
-<td>{{ result.realMetrics.pf.toFixed(2) }} <span style="color:var(--text-muted)">vs {{ result.distPF.mean.toFixed(2) }} ± {{ result.distPF.std.toFixed(2) }} random</span></td>
-<td>
-<span :class="result.pPF<0.05?'value-bad':result.pPF<0.20?'value-mid':'value-good'" style="font-weight:600">p={{ result.pPF.toFixed(4) }}</span>
-<span class="verdict-badge" :class="result.pPF<=(100-passPercentile)/100?'verdict-good':'verdict-bad'">pct {{ ((1-result.pPF)*100).toFixed(0) }}%</span>
-</td></tr>
-<tr><td><strong>{{ t('m_sharpe') }}</strong></td>
-<td>{{ isFinite(result.realMetrics.sharpe)?result.realMetrics.sharpe.toFixed(2):'—' }} <span style="color:var(--text-muted)">vs {{ result.distSharpe.mean.toFixed(2) }} ± {{ result.distSharpe.std.toFixed(2) }} random</span></td>
-<td>
-<span :class="result.pSharpe<0.05?'value-bad':result.pSharpe<0.20?'value-mid':'value-good'" style="font-weight:600">p={{ result.pSharpe.toFixed(4) }}</span>
-<span class="verdict-badge" :class="result.pSharpe<=(100-passPercentile)/100?'verdict-good':'verdict-bad'">pct {{ ((1-result.pSharpe)*100).toFixed(0) }}%</span>
-</td></tr>
-<tr><td><strong>{{ t('m_maxdd') }}</strong></td>
-<td>{{ result.realMetrics.maxDD.toFixed(1) }}% <span style="color:var(--text-muted)">vs {{ result.distMaxDD.mean.toFixed(1) }}% ± {{ result.distMaxDD.std.toFixed(1) }}% random</span></td>
-<td>
-<span :class="result.pMaxDD<0.05?'value-bad':result.pMaxDD<0.20?'value-mid':'value-good'" style="font-weight:600">p={{ result.pMaxDD.toFixed(4) }}</span>
-<span class="verdict-badge" :class="result.pMaxDD<=(100-passPercentile)/100?'verdict-good':'verdict-bad'">pct {{ ((1-result.pMaxDD)*100).toFixed(0) }}%</span>
-</td></tr>
+<span :class="pClass(m)" style="font-weight:600">p={{ m.pStr }}</span>
+<span class="verdict-badge" :class="m.pass?'verdict-good':'verdict-bad'">pct {{ m.pctStr }}</span>
+</td>
+</tr>
 </table>
-</div>
-
-<!-- Histograms side by side -->
-<div class="detail-grid">
-<div class="section">
-<h4 class="section-title">{{ t('histoPF') }}</h4>
-<div class="hist">
-<div class="hist-col" v-for="(b,idx) in result.histPF.bins" :key="'hpf'+idx">
-<span class="hist-value">{{ b.count }}</span>
-<div class="hist-bar" :class="b.containsReal?'marker':''" :style="{height:histHeight(b.count, result.histPF.maxCount)+'px'}"></div>
-<span class="hist-label">{{ b.label }}</span>
-</div>
-</div>
-</div>
-<div class="section">
-<h4 class="section-title">{{ t('histoNetProfit') }}</h4>
-<div class="hist">
-<div class="hist-col" v-for="(b,idx) in result.histNP.bins" :key="'hnp'+idx">
-<span class="hist-value">{{ b.count }}</span>
-<div class="hist-bar" :class="b.containsReal?'marker':''" :style="{height:histHeight(b.count, result.histNP.maxCount)+'px'}"></div>
-<span class="hist-label">{{ b.label }}</span>
-</div>
-</div>
-</div>
-</div>
-
-<div class="section">
-<h4 class="section-title">{{ t('histoSharpe') }}</h4>
-<div class="hist">
-<div class="hist-col" v-for="(b,idx) in result.histSh.bins" :key="'hsh'+idx">
-<span class="hist-value">{{ b.count }}</span>
-<div class="hist-bar" :class="b.containsReal?'marker':''" :style="{height:histHeight(b.count, result.histSh.maxCount)+'px'}"></div>
-<span class="hist-label">{{ b.label }}</span>
-</div>
-</div>
-</div>
-
 <div class="legend">
 <div class="legend-item"><span class="legend-swatch" style="background:var(--primary)"></span>{{ t('legendRandom') }}</div>
 <div class="legend-item"><span class="legend-swatch" style="background:var(--danger)"></span>{{ t('legendReal') }}</div>
 </div>
+</div>
+
+<!-- Histograms 2x2 -->
+<div class="detail-grid">
+<div class="section">
+<div class="section-head"><h4 class="section-title">{{ t('histoWinStreak') }}</h4></div>
+<div class="hist-wrap">
+<div class="hist">
+<div class="hist-col" v-for="(b,idx) in result.histWS.bins" :key="'hws'+idx">
+<span class="hist-value">{{ b.count }}</span>
+<div class="hist-bar" :class="b.containsReal?'marker':''" :style="{height:histHeight(b.count, result.histWS.maxCount)+'px'}"></div>
+<span class="hist-label">{{ b.label }}</span>
+</div>
+</div>
+</div>
+</div>
+<div class="section">
+<div class="section-head"><h4 class="section-title">{{ t('histoLossStreak') }}</h4></div>
+<div class="hist-wrap">
+<div class="hist">
+<div class="hist-col" v-for="(b,idx) in result.histLS.bins" :key="'hls'+idx">
+<span class="hist-value">{{ b.count }}</span>
+<div class="hist-bar" :class="b.containsReal?'marker':''" :style="{height:histHeight(b.count, result.histLS.maxCount)+'px'}"></div>
+<span class="hist-label">{{ b.label }}</span>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="detail-grid">
+<div class="section">
+<div class="section-head"><h4 class="section-title">{{ t('histoMaxDD') }}</h4></div>
+<div class="hist-wrap">
+<div class="hist">
+<div class="hist-col" v-for="(b,idx) in result.histDD.bins" :key="'hdd'+idx">
+<span class="hist-value">{{ b.count }}</span>
+<div class="hist-bar" :class="b.containsReal?'marker':''" :style="{height:histHeight(b.count, result.histDD.maxCount)+'px'}"></div>
+<span class="hist-label">{{ b.label }}</span>
+</div>
+</div>
+</div>
+</div>
+<div class="section">
+<div class="section-head"><h4 class="section-title">{{ t('histoEquitySharpe') }}</h4></div>
+<div class="hist-wrap">
+<div class="hist">
+<div class="hist-col" v-for="(b,idx) in result.histEq.bins" :key="'heq'+idx">
+<span class="hist-value">{{ b.count }}</span>
+<div class="hist-bar" :class="b.containsReal?'marker':''" :style="{height:histHeight(b.count, result.histEq.maxCount)+'px'}"></div>
+<span class="hist-label">{{ b.label }}</span>
+</div>
+</div>
+</div>
+</div>
+</div>
 
 <!-- Interpretation -->
 <div class="section">
-<h4 class="section-title">{{ t('interpretTitle') }}</h4>
+<div class="section-head"><h4 class="section-title">{{ t('interpretTitle') }}</h4></div>
 <div class="info-box"><strong>💡</strong> {{ result.interpretation }}</div>
 </div>
 </div>
 
+<!-- Long vs Short real metrics -->
+<div class="section">
+<div class="section-head">
+<h4 class="section-title">{{ t('dirTitle') }}</h4>
+<span class="hint metric-name" :data-tip="t('dirTip')">ⓘ</span>
+</div>
+<div class="table-scroll">
+<table class="data-table">
+<thead><tr><th>{{ t('colDirection') }}</th><th>#</th><th>{{ t('m_pf') }}</th><th>{{ t('netProfit') }}</th><th>{{ t('m_sharpe') }}</th><th>{{ t('m_maxdd') }}</th></tr></thead>
+<tbody>
+<tr v-if="analysis.dirCompare.long">
+<td>{{ t('dirLong') }}</td><td>{{ analysis.dirCompare.long.count }}</td>
+<td :class="analysis.dirCompare.long.pf>=1.5?'value-good':analysis.dirCompare.long.pf>=1?'value-mid':'value-bad'">{{ analysis.dirCompare.long.pf.toFixed(2) }}</td>
+<td :class="analysis.dirCompare.long.netProfit>=0?'value-good':'value-bad'">{{ formatMoney(analysis.dirCompare.long.netProfit) }}</td>
+<td>{{ isFinite(analysis.dirCompare.long.sharpe)?analysis.dirCompare.long.sharpe.toFixed(2):'—' }}</td>
+<td :class="analysis.dirCompare.long.maxDD>=20?'value-bad':analysis.dirCompare.long.maxDD>=10?'value-mid':'value-good'">{{ analysis.dirCompare.long.maxDD.toFixed(1) }}%</td>
+</tr>
+<tr v-else><td>{{ t('dirLong') }}</td><td colspan="5" style="color:var(--text-muted)">{{ t('dirMissing') }}</td></tr>
+<tr v-if="analysis.dirCompare.short">
+<td>{{ t('dirShort') }}</td><td>{{ analysis.dirCompare.short.count }}</td>
+<td :class="analysis.dirCompare.short.pf>=1.5?'value-good':analysis.dirCompare.short.pf>=1?'value-mid':'value-bad'">{{ analysis.dirCompare.short.pf.toFixed(2) }}</td>
+<td :class="analysis.dirCompare.short.netProfit>=0?'value-good':'value-bad'">{{ formatMoney(analysis.dirCompare.short.netProfit) }}</td>
+<td>{{ isFinite(analysis.dirCompare.short.sharpe)?analysis.dirCompare.short.sharpe.toFixed(2):'—' }}</td>
+<td :class="analysis.dirCompare.short.maxDD>=20?'value-bad':analysis.dirCompare.short.maxDD>=10?'value-mid':'value-good'">{{ analysis.dirCompare.short.maxDD.toFixed(1) }}%</td>
+</tr>
+<tr v-else><td>{{ t('dirShort') }}</td><td colspan="5" style="color:var(--text-muted)">{{ t('dirMissing') }}</td></tr>
+</tbody>
+</table>
+</div>
+</div>
+
 </template>
+</template>
+</div>
 <div class="disclaimer" v-html="t('disclaimerHtml')"></div>
 </div>
-</div>
 <script>
-const{createApp,ref,computed,onMounted}=Vue;
+const{createApp,ref,computed,onMounted,watch}=Vue;
 createApp({setup(){
 const strategy=ref(null),loading=ref(false),language=ref('en');
-const stats=ref(null),orders=ref([]);
+const orders=ref([]);
+const directionFilter=ref('all');
+const filterEmpty=ref(false);
 const nSims=ref(5000),passPercentile=ref(95);
 const running=ref(false),progress=ref(0),currentSim=ref(0);
 const result=ref(null);
@@ -239,70 +301,72 @@ en:{
 selectStrategy:'Select a strategy from the databank to test if its edge is genuine.',
 loading:'Loading strategy data...',
 noData:'Not enough trades to run permutation test.',
-sims:'Simulations',
-passPercentile:'Pass percentile',
-run:'Run permutation test',
-running:'Running...',
-exportCsv:'Export CSV',
-progress:'Progress',
-verdictLabel:'Verdict',
-verdictPass:'PASS',
-verdictFail:'FAIL',
+noFilterTrades:'No trades match the current direction filter — change it above to go back.',
+direction:'Direction',dirAll:'All',dirLong:'Long',dirShort:'Short',dirOther:'Other',
+showingN:'Showing {n} trades',
+sims:'Simulations',passPercentile:'Pass percentile',
+run:'Run permutation test',running:'Running...',exportCsv:'Export CSV',progress:'Progress',
+verdictLabel:'Verdict',verdictPass:'PASS',verdictFail:'FAIL',
 verdictPassDesc:'Strategy metrics are statistically better than what random sequences with same PnL distribution would produce.',
 verdictFailDesc:'Strategy metrics are within the range of what random sequences would produce. Edge may not be genuine.',
 kpiRealPF:'Real PF',
+kpiRealPFTip:'Profit Factor of the real trade sequence (gross profit ÷ gross loss).\nThe reference value the permutation test compares against.',
 kpiRealNetProfit:'Real Net Profit',
+kpiRealNetProfitTip:'Sum of P&L across all trades in the tested direction.\nGreen = the strategy made money before any test is run.',
 kpiRealSharpe:'Real Sharpe',
+kpiRealSharpeTip:'Risk-adjusted return of the sequence (mean P&L / std × √n).\nHigher = more consistent returns.',
 kpiRealMaxDD:'Real Max DD',
+kpiRealMaxDDTip:'Worst peak-to-valley loss of the sequence.\nFor this metric, LOWER is better — the test checks whether the real DD is unusually small (good) or large (bad).',
+kpiTrades:'trades',
 metricsTitle:'Permutation test results',
-metricsTip:'Each row compares the real metric against the distribution from N random permutations. p-value = fraction of random sequences that equal or exceed the real value. Lower p-value = stronger evidence the edge is genuine.',
-m_netprofit:'Net Profit',
-m_pf:'Profit Factor',
-m_sharpe:'Sharpe Ratio',
-m_maxdd:'Max DD',
-histoPF:'PF distribution (random vs real)',
-histoNetProfit:'Net Profit distribution',
-histoSharpe:'Sharpe distribution',
-legendRandom:'Random permutation',
-legendReal:'Real strategy',
+metricsTip:'Each row compares the real metric against the distribution from N random permutations. p-value = fraction of random sequences that equal or exceed the real value.\nNet Profit, Profit Factor and per-trade Sharpe are INVARIANT under permutation (they only depend on the multiset of P&L), so the test uses order-dependent statistics: Max Win/Loss Streak, Max Drawdown and Equity Sharpe.\nFor "higher better" metrics (win streak, equity Sharpe) lower p = genuine edge. For "lower better" metrics (loss streak, Max DD) high p = the real value is unusually small (good).',
+m_netprofit:'Net Profit',m_pf:'Profit Factor',m_sharpe:'Sharpe Ratio',m_maxdd:'Max DD',
+m_winstreak:'Max win streak',m_lossstreak:'Max loss streak',m_equitysharpe:'Equity Sharpe',
+netProfit:'Net Profit',
+histoWinStreak:'Max win streak distribution',histoLossStreak:'Max loss streak distribution',histoMaxDD:'Max DD distribution',histoEquitySharpe:'Equity Sharpe distribution',
+legendRandom:'Random permutation',legendReal:'Real strategy',
 interpretTitle:'Interpretation',
 interpPass:'The strategy produces metrics that are statistically distinguishable from random sequences. The edge appears genuine — the pattern of wins and losses matters, not just the average. This is the strongest evidence of a real edge available from permutation testing.',
 interpFail:'The strategy metrics fall within the range of what random shuffling of the same P&L sequence would produce. This does NOT necessarily mean the strategy has no edge (the P&L distribution itself may be informative), but it suggests the edge may not be as strong as the raw metrics imply. Consider whether the entry logic adds value beyond what random trading would yield.',
+dirTitle:'Long vs Short real metrics',
+dirTip:'Real metrics computed separately for long and short trades (no permutation).\nOne-sided dependence is a risk — the strategy may rely on a single market regime.',
+colDirection:'Direction',dirMissing:'no trades in this direction',
 disclaimerHtml:'<strong>This analysis is provided strictly for informational and educational purposes within StrategyQuant X.</strong> It does not constitute financial, investment, or trading advice. All results, including backtests and simulations, are based on historical data and hypothetical performance, which may not reflect future market conditions. Past performance is not indicative of future results. Trading involves substantial risk, and you should perform your own independent research and consult with a qualified financial advisor before making any investment decisions. <strong>This tool uses statistical mathematics based on historical sequences; actual market execution may vary significantly.</strong>'
 },
 es:{
 selectStrategy:'Selecciona una estrategia del databank para probar si su edge es genuino.',
 loading:'Cargando datos de la estrategia...',
 noData:'No hay suficientes trades para ejecutar el test de permutación.',
-sims:'Simulaciones',
-passPercentile:'Percentil de aprobación',
-run:'Ejecutar test',
-running:'Ejecutando...',
-exportCsv:'Exportar CSV',
-progress:'Progreso',
-verdictLabel:'Veredicto',
-verdictPass:'PASA',
-verdictFail:'FALLA',
+noFilterTrades:'No hay trades que coincidan con el filtro de dirección actual — cámbialo arriba para volver.',
+direction:'Dirección',dirAll:'Todos',dirLong:'Largos',dirShort:'Cortos',dirOther:'Otro',
+showingN:'Mostrando {n} trades',
+sims:'Simulaciones',passPercentile:'Percentil de aprobación',
+run:'Ejecutar test',running:'Ejecutando...',exportCsv:'Exportar CSV',progress:'Progreso',
+verdictLabel:'Veredicto',verdictPass:'PASA',verdictFail:'FALLA',
 verdictPassDesc:'Las métricas de la estrategia son estadísticamente mejores que lo que producirían secuencias aleatorias con la misma distribución de PnL.',
 verdictFailDesc:'Las métricas están dentro del rango de lo que producirían secuencias aleatorias. El edge podría no ser genuino.',
 kpiRealPF:'PF real',
+kpiRealPFTip:'Profit Factor de la secuencia real de trades (ganancia bruta ÷ pérdida bruta).\nEl valor de referencia contra el que compara el test de permutación.',
 kpiRealNetProfit:'Net Profit real',
+kpiRealNetProfitTip:'Suma de P&L de todos los trades en la dirección probada.\nVerde = la estrategia ganó dinero antes de ejecutar ningún test.',
 kpiRealSharpe:'Sharpe real',
+kpiRealSharpeTip:'Retorno ajustado por riesgo de la secuencia (P&L medio / std × √n).\nMás alto = retornos más consistentes.',
 kpiRealMaxDD:'Max DD real',
+kpiRealMaxDDTip:'Peor pérdida pico-valle de la secuencia.\nPara esta métrica MENOS es mejor — el test comprueba si el DD real es inusualmente pequeño (bueno) o grande (malo).',
+kpiTrades:'trades',
 metricsTitle:'Resultados del test de permutación',
-metricsTip:'Cada fila compara la métrica real contra la distribución de N permutaciones aleatorias. p-value = fracción de secuencias aleatorias que igualan o superan el valor real. Menor p-value = evidencia más fuerte de que el edge es genuino.',
-m_netprofit:'Net Profit',
-m_pf:'Profit Factor',
-m_sharpe:'Sharpe Ratio',
-m_maxdd:'Max DD',
-histoPF:'Distribución de PF (aleatoria vs real)',
-histoNetProfit:'Distribución de Net Profit',
-histoSharpe:'Distribución de Sharpe',
-legendRandom:'Permutación aleatoria',
-legendReal:'Estrategia real',
+metricsTip:'Cada fila compara la métrica real contra la distribución de N permutaciones aleatorias. p-value = fracción de secuencias aleatorias que igualan o superan el valor real.\nNet Profit, Profit Factor y Sharpe por trade son INVARIANTES bajo permutación (solo dependen del multiset de P&L), así que el test usa estadísticas dependientes del orden: rachas máx de wins/losses, Max Drawdown y Equity Sharpe.\nPara métricas "más es mejor" (racha de wins, equity sharpe) p bajo = edge genuino. Para "menos es mejor" (racha de losses, Max DD) p alto = el valor real es inusualmente pequeño (bueno).',
+m_netprofit:'Net Profit',m_pf:'Profit Factor',m_sharpe:'Sharpe Ratio',m_maxdd:'Max DD',
+m_winstreak:'Racha máx de wins',m_lossstreak:'Racha máx de losses',m_equitysharpe:'Equity Sharpe',
+netProfit:'Net Profit',
+histoWinStreak:'Distribución de racha máx de wins',histoLossStreak:'Distribución de racha máx de losses',histoMaxDD:'Distribución de Max DD',histoEquitySharpe:'Distribución de Equity Sharpe',
+legendRandom:'Permutación aleatoria',legendReal:'Estrategia real',
 interpretTitle:'Interpretación',
 interpPass:'La estrategia produce métricas estadísticamente distinguibles de secuencias aleatorias. El edge parece genuino — el patrón de wins y losses importa, no solo la media. Esta es la evidencia más fuerte de un edge real disponible mediante permutation testing.',
 interpFail:'Las métricas de la estrategia caen dentro del rango de lo que produciría un shuffle aleatorio de la misma secuencia de P&L. Esto NO significa necesariamente que la estrategia no tenga edge (la propia distribución de P&L puede ser informativa), pero sugiere que el edge podría no ser tan fuerte como las métricas crudas implican. Considera si la lógica de entrada aporta valor más allá de lo que el trading aleatorio produciría.',
+dirTitle:'Métricas reales Long vs Short',
+dirTip:'Métricas reales calculadas por separado para trades long y short (sin permutación).\nLa dependencia de un solo lado es un riesgo — la estrategia puede depender de un solo régimen de mercado.',
+colDirection:'Dirección',dirMissing:'sin trades en esta dirección',
 disclaimerHtml:'<strong>Este análisis se proporciona estrictamente con fines informativos y educativos dentro de StrategyQuant X.</strong> No constituye asesoramiento financiero, de inversión o de trading. Todos los resultados, incluidos backtests y simulaciones, se basan en datos históricos y rendimiento hipotético, que pueden no reflejar las condiciones futuras del mercado. El rendimiento pasado no es indicativo de resultados futuros. El trading implica un riesgo sustancial, y debes realizar tu propia investigación independiente y consultar a un asesor financiero autorizado antes de tomar decisiones de inversión o trading. <strong>Esta herramienta utiliza matemática estadística basada en secuencias históricas; la ejecución real del mercado puede variar significativamente.</strong>'
 }
 };
@@ -310,10 +374,12 @@ function t(k){return T[language.value]?.[k]||T.en[k]||k;}
 function isValid(d){return d?.projectName?.trim()&&d?.databankName?.trim()&&d?.strategyName?.trim();}
 function parsePL(o){return parseFloat(o.ProfitLoss||o['Profit/Loss'])||0;}
 function formatMoney(v){if(v==null||!isFinite(v))return'—';const sign=v<0?'-':'';const abs=Math.abs(v);if(abs>=1000)return sign+abs.toLocaleString(undefined,{maximumFractionDigits:0});return sign+abs.toFixed(2);}
-function histHeight(count,max){if(!max||max<=0)return 2;return Math.max(2,(count/max)*130);}
+function histHeight(count,max){if(!max||max<=0)return 2;return Math.max(2,(count/max)*100);}
+function dirKey(t){const n=parseInt(t);if(n===1||n===3||n===5||n===7)return'long';if(n===2||n===4||n===6||n===8)return'short';return'other';}
 
 function computeMetrics(pnls){
 const n=pnls.length;
+if(!n)return{netProfit:0,pf:0,sharpe:0,maxDD:0};
 const wins=pnls.filter(p=>p>0);
 const losses=pnls.filter(p=>p<0);
 const grossP=wins.reduce((a,b)=>a+b,0);
@@ -324,18 +390,34 @@ const mean=netProfit/n;
 const variance=pnls.reduce((a,b)=>a+(b-mean)**2,0)/n;
 const std=Math.sqrt(variance);
 const sharpe=std>0?(mean/std)*Math.sqrt(n):0;
-// Max DD
 let bal=0,peak=0,maxDD=0;
 for(const p of pnls){bal+=p;if(bal>peak)peak=bal;const dd=peak>0?((peak-bal)/peak)*100:0;if(dd>maxDD)maxDD=dd;}
 return{netProfit,pf,sharpe,maxDD};
 }
-
 function shuffle(arr){
 const a=[...arr];
 for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}
 return a;
 }
-
+function maxStreaks(pnls){
+let cw=0,cl=0,mw=0,ml=0;
+for(const p of pnls){
+if(p>0){cw++;cl=0;if(cw>mw)mw=cw;}
+else if(p<0){cl++;cw=0;if(cl>ml)ml=cl;}
+else{cw=0;cl=0;}
+}
+return{mw,ml};
+}
+function equitySharpe(pnls){
+let eq=10000;
+const rets=[];
+for(const p of pnls){const prev=eq;eq+=p;if(prev>0)rets.push((eq-prev)/prev);}
+if(!rets.length)return 0;
+const n=rets.length;
+const mean=rets.reduce((a,b)=>a+b,0)/n;
+const std=Math.sqrt(rets.reduce((a,b)=>a+(b-mean)**2,0)/n);
+return std>0?(mean/std)*Math.sqrt(n):0;
+}
 function makeHistogram(values,realValue,nBins){
 const min=Math.min(...values,realValue);
 const max=Math.max(...values,realValue);
@@ -348,91 +430,103 @@ bins[idx].count++;
 }
 for(let i=0;i<bins.length;i++){
 const mid=(bins[i].min+bins[i].max)/2;
-bins[i].label=mid>=1000?(mid/1000).toFixed(1)+'k':mid.toFixed(2);
+bins[i].label=Math.abs(mid)>=1000?(mid/1000).toFixed(1)+'k':mid.toFixed(2);
 if(realValue>=bins[i].min&&realValue<bins[i].max)bins[i].containsReal=true;
 }
 const maxCount=Math.max(1,...bins.map(b=>b.count));
 return{bins,maxCount};
 }
+function pClass(m){return m.dir==='high'?(m.p<0.05?'value-good':m.p<0.20?'value-mid':'value-bad'):(m.p<0.05?'value-bad':m.p<0.20?'value-mid':'value-good');}
+function brief(arr){if(!arr.length)return null;return{count:arr.length,...computeMetrics(arr.map(parsePL))};}
 
 const analysis=computed(()=>{
 if(!orders.value?.length)return null;
-const pnls=orders.value.map(parsePL);
-if(pnls.length<10)return null;
+const valid=orders.value.filter(o=>Math.abs(parsePL(o))<1e7);
+const hasBase=valid.length>=10;
+let seq=valid;
+if(directionFilter.value==='1')seq=valid.filter(o=>dirKey(o.Type)==='long');
+else if(directionFilter.value==='-1')seq=valid.filter(o=>dirKey(o.Type)==='short');
+if(seq.length<10){filterEmpty.value=hasBase;return null;}
+filterEmpty.value=false;
+const pnls=seq.map(parsePL);
 const realMetrics=computeMetrics(pnls);
-return{realMetrics,totalTrades:pnls.length};
+const dirCompare={long:brief(seq.filter(o=>dirKey(o.Type)==='long')),short:brief(seq.filter(o=>dirKey(o.Type)==='short'))};
+return{realMetrics,totalTrades:seq.length,seq,dirCompare};
 });
 
 function runTest(){
 if(!analysis.value)return;
 running.value=true;progress.value=0;currentSim.value=0;result.value=null;
-const realPnls=orders.value.map(parsePL);
-const realMetrics=analysis.value.realMetrics;
+const realPnls=analysis.value.seq.map(parsePL);
 const N=nSims.value;
-const distNetProfit=[];const distPF=[];const distSharpe=[];const distMaxDD=[];
-// Run in chunks via setTimeout for responsiveness
+const distWS=[];const distLS=[];const distMaxDD=[];const distEqSh=[];
 let done=0;
 const CHUNK=200;
 function doChunk(){
 const end=Math.min(done+CHUNK,N);
 for(let i=done;i<end;i++){
 const sim=shuffle(realPnls);
+const st=maxStreaks(sim);
 const m=computeMetrics(sim);
-distNetProfit.push(m.netProfit);distPF.push(m.pf);distSharpe.push(m.sharpe);distMaxDD.push(m.maxDD);
+distWS.push(st.mw);distLS.push(st.ml);distMaxDD.push(m.maxDD);distEqSh.push(equitySharpe(sim));
 }
 done=end;currentSim.value=done;progress.value=(done/N)*100;
 if(done<N){setTimeout(doChunk,0);return;}
-// Compute stats
 const mean=a=>a.reduce((s,v)=>s+v,0)/a.length;
 const std=(a,m)=>Math.sqrt(a.reduce((s,v)=>s+(v-m)**2,0)/a.length);
-const meanNP=mean(distNetProfit),stdNP=std(distNetProfit,meanNP);
-const meanPF=mean(distPF),stdPF=std(distPF,meanPF);
-const meanSh=mean(distSharpe),stdSh=std(distSharpe,meanSh);
+const realWS=maxStreaks(realPnls).mw;
+const realLS=maxStreaks(realPnls).ml;
+const realDD=computeMetrics(realPnls).maxDD;
+const realEqSh=equitySharpe(realPnls);
+const meanWS=mean(distWS),stdWS=std(distWS,meanWS);
+const meanLS=mean(distLS),stdLS=std(distLS,meanLS);
 const meanDD=mean(distMaxDD),stdDD=std(distMaxDD,meanDD);
-const pNetProfit=distNetProfit.filter(v=>v>=realMetrics.netProfit).length/N;
-const pPF=distPF.filter(v=>v>=realMetrics.pf).length/N;
-const pSharpe=distSharpe.filter(v=>v>=realMetrics.sharpe).length/N;
-const pMaxDD=distMaxDD.filter(v=>v>=realMetrics.maxDD).length/N;
-const passThreshold=(100-passPercentile.value)/100;
-const overallPass=pPF<=passThreshold&&pNetProfit<=passThreshold;
-// Interpretation
-let interp='';
-if(overallPass){
-interp=t('interpPass');
-}else{
-interp=t('interpFail');
-}
-const histPF=makeHistogram(distPF,realMetrics.pf,30);
-const histNP=makeHistogram(distNetProfit,realMetrics.netProfit,30);
-const histSh=makeHistogram(distSharpe,realMetrics.sharpe,30);
-result.value={realMetrics,distNetProfit:{mean:meanNP,std:stdNP,values:distNetProfit},distPF:{mean:meanPF,std:stdPF,values:distPF},distSharpe:{mean:meanSh,std:stdSh,values:distSharpe},distMaxDD:{mean:meanDD,std:stdDD,values:distMaxDD},pNetProfit,pPF,pSharpe,pMaxDD,overallPass,interpretation:interp,histPF,histNP,histSh};
+const meanEq=mean(distEqSh),stdEq=std(distEqSh,meanEq);
+const pWS=distWS.filter(v=>v>=realWS).length/N;
+const pLS=distLS.filter(v=>v>=realLS).length/N;
+const pMaxDD=distMaxDD.filter(v=>v>=realDD).length/N;
+const pEq=distEqSh.filter(v=>v>=realEqSh).length/N;
+const th=(100-passPercentile.value)/100;
+const overallPass=pEq<=th&&pMaxDD>=1-th;
+const mk=(key,label,realStr,distStr,distMean,distStd,p,dir)=>({key,label,realStr,distStr,distMean,distStd,p,pStr:p.toFixed(4),dir,pctStr:(dir==='high'?(1-p)*100:p*100).toFixed(0)+'%',pass:dir==='high'?p<=th:p>=1-th});
+const metrics=[
+mk('ws',t('m_winstreak'),String(realWS),meanWS.toFixed(1)+' ± '+stdWS.toFixed(1),meanWS,stdWS,pWS,'high'),
+mk('ls',t('m_lossstreak'),String(realLS),meanLS.toFixed(1)+' ± '+stdLS.toFixed(1),meanLS,stdLS,pLS,'low'),
+mk('dd',t('m_maxdd'),realDD.toFixed(1)+'%',meanDD.toFixed(1)+'% ± '+stdDD.toFixed(1)+'%',meanDD,stdDD,pMaxDD,'low'),
+mk('eq',t('m_equitysharpe'),realEqSh.toFixed(2),meanEq.toFixed(2)+' ± '+stdEq.toFixed(2),meanEq,stdEq,pEq,'high')
+];
+const histWS=makeHistogram(distWS,realWS,30);
+const histLS=makeHistogram(distLS,realLS,30);
+const histDD=makeHistogram(distMaxDD,realDD,30);
+const histEq=makeHistogram(distEqSh,realEqSh,30);
+result.value={metrics,overallPass,histWS,histLS,histDD,histEq,interpretation:overallPass?t('interpPass'):t('interpFail')};
 running.value=false;
 }
 doChunk();
 }
 
 function exportCsv(){
-if(!result.value)return;
+const r=result.value;
+if(!r)return;
 const lines=['metric,real,random_mean,random_std,p_value,percentile'];
-lines.push('NetProfit,'+result.value.realMetrics.netProfit.toFixed(2)+','+result.value.distNetProfit.mean.toFixed(2)+','+result.value.distNetProfit.std.toFixed(2)+','+result.value.pNetProfit.toFixed(4)+','+((1-result.value.pNetProfit)*100).toFixed(2));
-lines.push('ProfitFactor,'+result.value.realMetrics.pf.toFixed(4)+','+result.value.distPF.mean.toFixed(4)+','+result.value.distPF.std.toFixed(4)+','+result.value.pPF.toFixed(4)+','+((1-result.value.pPF)*100).toFixed(2));
-lines.push('Sharpe,'+result.value.realMetrics.sharpe.toFixed(4)+','+result.value.distSharpe.mean.toFixed(4)+','+result.value.distSharpe.std.toFixed(4)+','+result.value.pSharpe.toFixed(4)+','+((1-result.value.pSharpe)*100).toFixed(2));
-lines.push('MaxDD,'+result.value.realMetrics.maxDD.toFixed(4)+','+result.value.distMaxDD.mean.toFixed(4)+','+result.value.distMaxDD.std.toFixed(4)+','+result.value.pMaxDD.toFixed(4)+','+((1-result.value.pMaxDD)*100).toFixed(2));
+for(const m of r.metrics){
+lines.push([m.label.replace(/,/g,' '),m.realStr.replace(/,/g,''),m.distMean.toFixed(4),m.distStd.toFixed(4),m.p.toFixed(4),m.pctStr.replace('%','')].join(','));
+}
 const blob=new Blob([lines.join('\n')],{type:'text/csv'});
 const url=URL.createObjectURL(blob);
 const a=document.createElement('a');a.href=url;a.download='egt_'+strategy.value.strategyName+'_'+Date.now()+'.csv';a.click();
 URL.revokeObjectURL(url);
 }
 
+watch(directionFilter,()=>{result.value=null;});
+
 let loadRid=0;
 function requestAll(){
 if(!isValid(strategy.value))return;
 loadRid++;const rid=loadRid;
-loading.value=true;stats.value=null;orders.value=[];
-result.value=null;
+loading.value=true;orders.value=[];result.value=null;filterEmpty.value=false;
 setTimeout(()=>{
 if(rid!==loadRid)return;
-window.parent.postMessage({type:'GET_STATS',params:{resultKey:'Portfolio',direction:'0',sampleType:'127',plType:'10'}},'*');
 window.parent.postMessage({type:'GET_ORDERS',params:{resultKey:'Portfolio',direction:'0',sampleType:'127'}},'*');
 },120);
 setTimeout(()=>{if(rid===loadRid){loading.value=false;}},9000);
@@ -443,7 +537,6 @@ const{type,data,theme}=e.data;
 if(type==='SET_THEME'){document.documentElement.setAttribute('data-theme',theme);return;}
 if(type==='SET_LANGUAGE'){if(data&&T[data])language.value=data;else if(typeof data==='string')language.value=data.startsWith('es')?'es':'en';return;}
 if(type==='STRATEGY_DATA'){strategy.value=data;if(isValid(data))requestAll();return;}
-if(type==='STATS_RESPONSE'){const st=data?.stats;if(st)stats.value=st;return;}
 if(type==='ORDERS_RESPONSE'){orders.value=data?.orders||[];loading.value=false;return;}
 }
 
@@ -453,7 +546,7 @@ document.documentElement.setAttribute('data-theme',pd?'dark':'light');
 window.addEventListener('message',handleMessage);
 });
 
-return{strategy,loading,analysis,t,nSims,passPercentile,running,progress,currentSim,result,runTest,exportCsv,formatMoney,histHeight};
+return{strategy,loading,analysis,filterEmpty,t,directionFilter,nSims,passPercentile,running,progress,currentSim,result,runTest,exportCsv,formatMoney,histHeight,pClass};
 }}).mount('#app');
 </script>
 </body>

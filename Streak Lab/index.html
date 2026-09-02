@@ -5,134 +5,160 @@
 <title>Streak Lab</title>
 <script src="vue.global.prod.js"></script>
 <style>
-:root{--bg-body:#fff;--bg-surface:#f8f8f8;--bg-surface-2:#f0f0f0;--text-main:#333;--text-muted:#777;--border-color:#ddd;--primary:#337ab7;--primary-hover:#286090;--success:#5cb85c;--warning:#f0ad4e;--danger:#d9534f;--info:#5bc0de}
-[data-theme="dark"]{--bg-body:#1e1e1e;--bg-surface:#2d2d2d;--bg-surface-2:#383838;--text-main:#e0e0e0;--text-muted:#aaa;--border-color:#444;--primary:#4090d0;--primary-hover:#5aa5d0;--success:#5cb85c;--warning:#f0ad4e;--danger:#d9534f;--info:#5bc0de}
+:root{--bg-body:#fff;--bg-surface:#ffffff;--bg-surface-2:#f4f5f7;--text-main:#2d333b;--text-muted:#8b949e;--border-color:#e2e4e8;--primary:#337ab7;--primary-hover:#286090;--success:#2e9e5b;--warning:#e8a33d;--danger:#d64545;--info:#3aa8c9;--shadow:0 1px 3px rgba(0,0,0,.08)}
+[data-theme="dark"]{--bg-body:#14161a;--bg-surface:#1d2026;--bg-surface-2:#262a31;--text-main:#e3e6ea;--text-muted:#9aa3ad;--border-color:#33383f;--primary:#4a90c9;--primary-hover:#66a4d4;--success:#3fae6e;--warning:#e8a33d;--danger:#e06c6c;--info:#45b2d4;--shadow:0 1px 3px rgba(0,0,0,.4)}
 *,*::before,*::after{box-sizing:border-box}
-body{margin:0;padding:20px;background:var(--bg-body);color:var(--text-main);font-family:"Open Sans",Helvetica,Arial,sans-serif;font-size:14px;height:100vh;overflow:hidden;display:flex;flex-direction:column}
-#app{display:flex;flex-direction:column;height:100%}
-.header{flex-shrink:0;padding-bottom:10px;border-bottom:1px solid var(--border-color);margin-bottom:14px}
-.header h2{margin:0;font-size:16px;font-weight:600}
-.strategy-name{color:var(--text-muted);font-weight:400;font-size:13px;margin-left:8px}
-.main-content{flex:1;overflow-y:auto;padding-right:8px}
-.empty-state{display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;color:var(--text-muted)}
+body{margin:0;padding:0;background:var(--bg-body);color:var(--text-main);font-family:"Open Sans",Helvetica,Arial,sans-serif;font-size:14px;height:100vh;overflow:hidden;display:flex;flex-direction:column}
+#app{display:flex;flex-direction:column;height:100%;width:100%}
+.header{flex-shrink:0;padding:14px 20px 12px;border-bottom:1px solid var(--border-color);background:var(--bg-surface)}
+.header-top{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.header-top h2{margin:0;font-size:16px;font-weight:700}
+.strategy-chip{font-size:12px;font-weight:600;color:var(--primary);background:rgba(51,122,183,.12);border:1px solid rgba(51,122,183,.3);padding:3px 10px;border-radius:12px}
+.header-meta{margin-top:4px;display:flex;gap:8px;font-size:11px;color:var(--text-muted);flex-wrap:wrap}
+.main-content{flex:1;overflow-y:auto;padding:16px 20px 8px}
+.main-content::-webkit-scrollbar{width:8px}
+.main-content::-webkit-scrollbar-track{background:transparent}
+.main-content::-webkit-scrollbar-thumb{background:var(--border-color);border-radius:4px}
+.main-content::-webkit-scrollbar-thumb:hover{background:var(--text-muted)}
+.empty-state{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:36vh;color:var(--text-muted);text-align:center;padding:24px 0}
 .empty-state-icon{font-size:48px;margin-bottom:12px;opacity:.5}
-.kpi-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:14px}
-.kpi{background:var(--bg-surface);border:1px solid var(--border-color);border-radius:6px;padding:12px 14px;text-align:center}
-.kpi-label{font-size:11px;color:var(--text-muted);margin-bottom:4px;text-transform:uppercase;letter-spacing:.5px;font-weight:600}
-.kpi-value{font-size:28px;font-weight:700;line-height:1}
-.kpi-sub{font-size:11px;color:var(--text-muted);margin-top:4px}
+.controls{display:flex;gap:18px;align-items:center;flex-wrap:wrap;margin-bottom:16px;padding:10px 14px;background:var(--bg-surface);border:1px solid var(--border-color);border-radius:8px;box-shadow:var(--shadow)}
+.ctl-group{display:flex;gap:8px;align-items:center}
+.ctl-label{font-size:11px;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:.5px}
+.seg{display:inline-flex;border:1px solid var(--border-color);border-radius:6px;overflow:hidden;background:var(--bg-surface-2)}
+.seg button{padding:5px 12px;font-size:12px;background:transparent;border:none;cursor:pointer;color:var(--text-muted);font-family:inherit;transition:background .15s}
+.seg button:hover{background:var(--bg-surface-2)}
+.seg button.active{background:var(--primary);color:#fff}
+.trade-chip{font-size:11px;color:var(--text-muted);background:var(--bg-surface-2);border:1px solid var(--border-color);padding:4px 10px;border-radius:12px;font-weight:600}
+.inline-ctl{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:10px 12px;background:var(--bg-surface-2);border-radius:8px;margin-top:4px}
+.inline-ctl label{font-size:12px;font-weight:700;color:var(--text-muted)}
+.inline-ctl select,.inline-ctl input{background:var(--bg-body);color:var(--text-main);border:1px solid var(--border-color);border-radius:5px;padding:5px 8px;font-size:12px;font-family:inherit}
+.kpi-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px}
+@media(max-width:800px){.kpi-grid{grid-template-columns:repeat(2,1fr)}}
+.kpi{background:var(--bg-surface);border:1px solid var(--border-color);border-radius:8px;padding:14px 16px;text-align:center;box-shadow:var(--shadow)}
+.kpi-label{font-size:11px;color:var(--text-muted);margin-bottom:6px;text-transform:uppercase;letter-spacing:.5px;font-weight:600}
+.kpi-value{font-size:28px;font-weight:700;line-height:1.1}
+.kpi-sub{font-size:11px;color:var(--text-muted);margin-top:5px}
 .kpi-win .kpi-value{color:var(--success)}
 .kpi-loss .kpi-value{color:var(--danger)}
 .kpi-avg .kpi-value{color:var(--primary)}
-.section{background:var(--bg-surface);border:1px solid var(--border-color);border-radius:6px;padding:14px 16px;margin-bottom:14px}
-.section-title{margin:0 0 12px;font-size:13px;font-weight:600;color:var(--text-main);text-transform:uppercase;letter-spacing:.5px}
+.section{background:var(--bg-surface);border:1px solid var(--border-color);border-radius:8px;padding:16px;margin-bottom:16px;box-shadow:var(--shadow)}
+.section-head{display:flex;align-items:center;gap:6px;margin-bottom:12px}
+.section-title{margin:0;font-size:12px;font-weight:700;color:var(--text-main);text-transform:uppercase;letter-spacing:.5px}
 .section-title.danger{color:var(--danger)}
 .section-title.success{color:var(--success)}
 .section-title.warn{color:var(--warning)}
-.detail-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
-.streak-detail{border-width:2px;border-style:solid;border-radius:6px;padding:14px 16px;background:var(--bg-surface)}
+.metric-name{cursor:help;border-bottom:1px dotted var(--text-muted);position:relative}
+.metric-name:hover::after{content:attr(data-tip);position:absolute;left:0;top:100%;margin-top:6px;white-space:pre-line;background:var(--bg-surface-2);color:var(--text-main);border:1px solid var(--border-color);padding:12px 16px;border-radius:6px;font-size:12px;line-height:1.6;width:max-content;max-width:320px;min-width:220px;z-index:100;box-shadow:0 4px 12px rgba(0,0,0,.25);pointer-events:none;font-weight:400;text-transform:none;letter-spacing:0}
+.hint{font-size:13px;color:var(--info);cursor:help}
+.verdict-badge{display:inline-block;padding:2px 8px;border-radius:4px;font-size:11px;font-weight:600;margin-left:6px}
+.verdict-good{background:rgba(46,158,91,.15);color:var(--success)}
+.verdict-warn{background:rgba(232,163,61,.15);color:var(--warning)}
+.verdict-bad{background:rgba(214,69,69,.15);color:var(--danger)}
+.value-good{color:var(--success);font-weight:600}
+.value-mid{color:var(--warning);font-weight:600}
+.value-bad{color:var(--danger);font-weight:600}
+.detail-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media(max-width:800px){.detail-grid{grid-template-columns:1fr}}
+.streak-detail{border-width:2px;border-style:solid;border-radius:8px;padding:14px 16px;background:var(--bg-surface);box-shadow:var(--shadow)}
 .streak-detail.loss{border-color:var(--danger)}
 .streak-detail.win{border-color:var(--success)}
 .kv-table{width:100%;border-collapse:collapse}
 .kv-table td{padding:6px 0;font-size:13px;border-bottom:1px solid var(--border-color)}
 .kv-table tr:last-child td{border-bottom:none}
 .kv-table td:first-child{color:var(--text-muted)}
-.kv-table td:last-child{text-align:right;font-family:"JetBrains Mono",monospace;font-size:12px}
-.metric-name{cursor:help;border-bottom:1px dotted var(--text-muted);position:relative}
-.metric-name:hover::after{content:attr(data-tip);position:absolute;left:0;top:100%;margin-top:6px;white-space:pre-line;background:var(--bg-surface-2);color:var(--text-main);border:1px solid var(--border-color);padding:12px 16px;border-radius:6px;font-size:12px;line-height:1.6;width:max-content;max-width:500px;min-width:240px;z-index:100;box-shadow:0 4px 12px rgba(0,0,0,.25);pointer-events:none;font-weight:400;text-transform:none;letter-spacing:0}
-.verdict-badge{display:inline-block;padding:2px 8px;border-radius:4px;font-size:11px;font-weight:600}
-.verdict-good{background:rgba(92,184,92,.15);color:var(--success)}
-.verdict-warn{background:rgba(240,173,78,.15);color:var(--warning)}
-.verdict-bad{background:rgba(217,83,79,.15);color:var(--danger)}
-.value-good{color:var(--success);font-weight:600}
-.value-mid{color:var(--warning);font-weight:600}
-.value-bad{color:var(--danger);font-weight:600}
-.hist{display:flex;align-items:flex-end;gap:6px;height:120px;padding:8px 4px}
+.kv-table td:last-child{text-align:right;font-family:"JetBrains Mono",Consolas,monospace;font-size:12px}
+.sub-title{font-size:11px;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px}
+.table-scroll{overflow-x:auto;border:1px solid var(--border-color);border-radius:6px}
+.data-table{width:100%;border-collapse:collapse;font-size:11px}
+.data-table th{background:var(--bg-surface-2);text-align:left;padding:6px 8px;border-bottom:1px solid var(--border-color);font-size:10px;text-transform:uppercase;letter-spacing:.4px;color:var(--text-muted);font-weight:700}
+.data-table td{padding:5px 8px;border-bottom:1px solid var(--border-color);font-family:"JetBrains Mono",Consolas,monospace;font-size:11px;white-space:nowrap}
+.data-table tr:last-child td{border-bottom:none}
+.data-table tr:hover td{background:rgba(51,122,183,.06)}
+.hist-wrap{position:relative;height:126px;margin-top:8px}
+.hist{display:flex;align-items:flex-end;gap:6px;height:126px;padding:16px 4px 0;position:relative}
 .hist-col{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;min-width:0;max-width:80px}
 .hist-bar{width:100%;border-radius:4px 4px 0 0;min-height:2px;transition:height .3s}
 .hist-bar.loss{background:var(--danger)}
 .hist-bar.win{background:var(--success)}
 .hist-value{font-size:10px;font-weight:600;color:var(--text-main);white-space:nowrap}
-.hist-label{font-size:10px;color:var(--text-muted);white-space:nowrap}
-.timeline-wrap{padding:6px 4px}
+.hist-label{font-size:10px;color:var(--text-muted);white-space:nowrap;text-align:center}
+.timeline-wrap{padding:6px 4px;margin-top:8px}
 .timeline-row{display:flex;gap:1px;height:42px;align-items:center;flex-wrap:wrap;padding:4px 0}
-.t-cell{height:14px;min-width:3px;flex:1;border-radius:1px;position:relative}
+.t-cell{height:14px;min-width:3px;flex:1;border-radius:1px;position:relative;cursor:pointer}
 .t-cell.win{background:var(--success)}
 .t-cell.loss{background:var(--danger)}
 .t-cell.zero{background:var(--text-muted);opacity:.4}
-.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:11px;color:var(--text-muted);margin-top:8px}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:11px;color:var(--text-muted);margin-top:8px;align-items:center}
 .legend-item{display:flex;align-items:center;gap:5px}
 .legend-swatch{display:inline-block;width:12px;height:12px;border-radius:2px}
-.controls{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:14px;padding:10px 12px;background:var(--bg-surface-2);border-radius:6px}
-.controls label{font-size:12px;font-weight:600}
-.controls select,.controls input{background:var(--bg-body);color:var(--text-main);border:1px solid var(--border-color);border-radius:4px;padding:4px 8px;font-size:12px;font-family:inherit}
-.btn{padding:6px 12px;border-radius:5px;border:1px solid var(--border-color);background:var(--bg-surface);color:var(--text-main);cursor:pointer;font-size:12px;font-weight:600}
+.btn{padding:6px 14px;border-radius:6px;border:1px solid var(--border-color);background:var(--bg-surface);color:var(--text-main);cursor:pointer;font-size:12px;font-weight:600;font-family:inherit}
 .btn:hover{background:var(--bg-surface-2);border-color:var(--primary)}
 .btn-primary{background:var(--primary);color:#fff;border-color:var(--primary)}
 .btn-primary:hover{background:var(--primary-hover)}
 .btn:disabled{opacity:.5;cursor:not-allowed}
-.warn-box{background:rgba(240,173,78,.1);border-left:3px solid var(--warning);padding:10px 14px;border-radius:4px;font-size:12px;margin-top:10px}
+.result-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-top:12px}
+.warn-box{background:rgba(232,163,61,.1);border-left:3px solid var(--warning);padding:10px 14px;border-radius:4px;font-size:12px;margin-top:10px}
 .warn-box strong{color:var(--warning)}
-.info-box{background:rgba(91,192,222,.1);border-left:3px solid var(--info);padding:10px 14px;border-radius:4px;font-size:12px;margin-top:10px}
+.info-box{background:rgba(58,168,201,.1);border-left:3px solid var(--info);padding:10px 14px;border-radius:4px;font-size:12px;margin-top:10px}
 .info-box strong{color:var(--info)}
 .loading{text-align:center;padding:40px;color:var(--text-muted)}
 .spinner{display:inline-block;width:24px;height:24px;border:3px solid var(--border-color);border-top-color:var(--primary);border-radius:50%;animation:spin .8s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
-.disclaimer{margin-top:20px;padding-top:15px;border-top:1px solid var(--border-color);font-size:11px;color:var(--text-muted);line-height:1.5;text-align:justify;flex-shrink:0}
-.main-content::-webkit-scrollbar{width:8px}
-.main-content::-webkit-scrollbar-track{background:transparent}
-.main-content::-webkit-scrollbar-thumb{background:var(--border-color);border-radius:4px}
-.main-content::-webkit-scrollbar-thumb:hover{background:var(--text-muted)}
+.disclaimer{margin-top:20px;padding-top:15px;border-top:1px solid var(--border-color);font-size:11px;color:var(--text-muted);line-height:1.5;text-align:justify;flex-shrink:0;padding-bottom:12px}
 </style>
 </head>
 <body>
 <div id="app">
-<!-- Plugin Info Banner -->
-<div class="section" style="margin-bottom:14px;padding:12px 16px;background:linear-gradient(135deg,var(--primary),var(--primary-hover));color:white;border-radius:6px;border:none;box-shadow:0 2px 8px rgba(51,122,183,0.3);">
-  <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
-    <span style="font-size:24px;">🔁</span>
-    <div style="flex:1;min-width:200px;">
-      <h3 style="margin:0 0 6px 0;font-size:15px;font-weight:600;">Streak Lab</h3>
-      <p style="margin:0;font-size:12px;opacity:0.95;line-height:1.5;">
-        <strong>Analiza rachas ganadoras y perdedoras</strong> y compáralas con la expectativa aleatoria (Monte Carlo). 
-        4 KPIs: max loss streak, max win streak, avg streaks. Detalles de peor/mejor racha con fechas y P&L. 
-        Test Monte Carlo vs azar: simula N secuencias con mismo Win Rate aleatorio, compara p-values. 
-        Simulador de stop psicológico: ¿habría sido rentable parar la estrategia al superar DD umbral? 
-        Histogramas de distribución y timeline coloreado (cada celda = un trade).
-      </p>
-    </div>
-    <span style="font-size:11px;opacity:0.8;padding:4px 10px;background:rgba(255,255,255,0.2);border-radius:12px;">GET_ORDERS + GET_STATS</span>
-  </div>
-</div>
-
 <div class="header">
-<h2>🔁 Streak Lab <span class="strategy-name" v-if="strategy?.strategyName">— {{ strategy.strategyName }}</span></h2>
+<div class="header-top">
+<h2>🔁 Streak Lab</h2>
+<div class="strategy-chip" v-if="strategy?.strategyName">{{ strategy.strategyName }}</div>
+</div>
+<div class="header-meta" v-if="strategy?.projectName">
+<span>{{ strategy.projectName }}</span><span>·</span><span>{{ strategy.databankName }}</span>
+</div>
 </div>
 <div class="main-content">
 <div v-if="!strategy?.projectName" class="empty-state"><div class="empty-state-icon">🎯</div><p>{{ t('selectStrategy') }}</p></div>
-<div v-else-if="loading" class="loading"><div class="spinner"></div><p style="margin-top:10px">{{ t('loading') }}</p></div>
-<div v-else-if="!analysis" class="empty-state"><div class="empty-state-icon">📊</div><p>{{ t('noData') }}</p></div>
+<template v-else>
+
+<!-- Controls (always visible so the filter can be changed) -->
+<div class="controls">
+<div class="ctl-group">
+<span class="ctl-label">{{ t('direction') }}</span>
+<div class="seg">
+<button :class="{active:directionFilter==='all'}" @click="directionFilter='all'">{{ t('dirAll') }}</button>
+<button :class="{active:directionFilter==='1'}" @click="directionFilter='1'">{{ t('dirLong') }}</button>
+<button :class="{active:directionFilter==='-1'}" @click="directionFilter='-1'">{{ t('dirShort') }}</button>
+</div>
+</div>
+<span class="trade-chip">{{ t('showingN').replace('{n}', analysis?.totalTrades ?? 0) }}</span>
+</div>
+
+<div v-if="loading" class="loading"><div class="spinner"></div><p style="margin-top:10px">{{ t('loading') }}</p></div>
+<div v-else-if="!analysis" class="empty-state"><div class="empty-state-icon">📊</div><p>{{ filterEmpty ? t('noFilterTrades') : t('noData') }}</p></div>
 <template v-else>
 
 <!-- KPI cards -->
 <div class="kpi-grid">
 <div class="kpi kpi-loss">
-<div class="kpi-label">{{ t('kpiMaxLoss') }}</div>
+<div class="kpi-label metric-name" :data-tip="t('kpiMaxLossTip')">{{ t('kpiMaxLoss') }}</div>
 <div class="kpi-value">{{ analysis.summary.maxLossLen }}</div>
 <div class="kpi-sub" v-if="analysis.summary.worstLossDate">{{ analysis.summary.worstLossDate }}</div>
 </div>
 <div class="kpi kpi-win">
-<div class="kpi-label">{{ t('kpiMaxWin') }}</div>
+<div class="kpi-label metric-name" :data-tip="t('kpiMaxWinTip')">{{ t('kpiMaxWin') }}</div>
 <div class="kpi-value">{{ analysis.summary.maxWinLen }}</div>
 <div class="kpi-sub" v-if="analysis.summary.bestWinDate">{{ analysis.summary.bestWinDate }}</div>
 </div>
 <div class="kpi kpi-avg">
-<div class="kpi-label">{{ t('kpiAvgLoss') }}</div>
+<div class="kpi-label metric-name" :data-tip="t('kpiAvgLossTip')">{{ t('kpiAvgLoss') }}</div>
 <div class="kpi-value">{{ analysis.summary.avgLossLen.toFixed(2) }}</div>
 <div class="kpi-sub">{{ t('kpiAcross') }} {{ analysis.summary.nLossStreaks }} {{ t('streaks') }}</div>
 </div>
 <div class="kpi kpi-avg">
-<div class="kpi-label">{{ t('kpiAvgWin') }}</div>
+<div class="kpi-label metric-name" :data-tip="t('kpiAvgWinTip')">{{ t('kpiAvgWin') }}</div>
 <div class="kpi-value">{{ analysis.summary.avgWinLen.toFixed(2) }}</div>
 <div class="kpi-sub">{{ t('kpiAcross') }} {{ analysis.summary.nWinStreaks }} {{ t('streaks') }}</div>
 </div>
@@ -160,10 +186,46 @@ body{margin:0;padding:20px;background:var(--bg-body);color:var(--text-main);font
 </div>
 </div>
 
-<!-- Monte Carlo: comparison vs random -->
+<!-- Long vs Short streak comparison -->
 <div class="section">
-<h4 class="section-title">🎲 {{ t('mcTitle') }} <span class="metric-name" :data-tip="t('mcTip')" style="font-size:13px;color:var(--info);border:none;margin-left:4px">ⓘ</span></h4>
-<div class="controls">
+<div class="section-head">
+<h4 class="section-title">{{ t('dirTitle') }}</h4>
+<span class="hint metric-name" :data-tip="t('dirTip')">ⓘ</span>
+</div>
+<div class="table-scroll">
+<table class="data-table">
+<thead><tr><th>{{ t('colDirection') }}</th><th>#</th><th>{{ t('colMaxLoss') }}</th><th>{{ t('colMaxWin') }}</th><th>{{ t('colAvgLoss') }}</th><th>{{ t('colAvgWin') }}</th><th>{{ t('colWorstLossPnl') }}</th></tr></thead>
+<tbody>
+<tr v-if="analysis.dirCompare.long">
+<td>{{ t('dirLong') }}</td><td>{{ analysis.dirCompare.long.count }}</td>
+<td class="value-bad">{{ analysis.dirCompare.long.maxLoss }}</td>
+<td class="value-good">{{ analysis.dirCompare.long.maxWin }}</td>
+<td>{{ analysis.dirCompare.long.avgLoss.toFixed(2) }}</td>
+<td>{{ analysis.dirCompare.long.avgWin.toFixed(2) }}</td>
+<td :class="'value-bad'">{{ formatMoney(analysis.dirCompare.long.worstLossPnl) }}</td>
+</tr>
+<tr v-else><td>{{ t('dirLong') }}</td><td colspan="6" style="color:var(--text-muted)">{{ t('dirMissing') }}</td></tr>
+<tr v-if="analysis.dirCompare.short">
+<td>{{ t('dirShort') }}</td><td>{{ analysis.dirCompare.short.count }}</td>
+<td class="value-bad">{{ analysis.dirCompare.short.maxLoss }}</td>
+<td class="value-good">{{ analysis.dirCompare.short.maxWin }}</td>
+<td>{{ analysis.dirCompare.short.avgLoss.toFixed(2) }}</td>
+<td>{{ analysis.dirCompare.short.avgWin.toFixed(2) }}</td>
+<td :class="'value-bad'">{{ formatMoney(analysis.dirCompare.short.worstLossPnl) }}</td>
+</tr>
+<tr v-else><td>{{ t('dirShort') }}</td><td colspan="6" style="color:var(--text-muted)">{{ t('dirMissing') }}</td></tr>
+</tbody>
+</table>
+</div>
+</div>
+
+<!-- Monte Carlo vs random -->
+<div class="section">
+<div class="section-head">
+<h4 class="section-title">🎲 {{ t('mcTitle') }}</h4>
+<span class="hint metric-name" :data-tip="t('mcTip')">ⓘ</span>
+</div>
+<div class="inline-ctl">
 <label>{{ t('mcSims') }}:</label>
 <select v-model.number="mcSims">
 <option :value="500">500</option>
@@ -174,16 +236,14 @@ body{margin:0;padding:20px;background:var(--bg-body);color:var(--text-main);font
 <button class="btn btn-primary" @click="runMonteCarlo" :disabled="mcRunning">{{ mcRunning?t('mcRunning'):t('mcRun') }}</button>
 </div>
 <div v-if="mcResult">
-<div style="display:grid;grid-template-columns:1fr 1fr;gap:14px">
+<div class="detail-grid" style="margin-top:12px">
 <div>
 <table class="kv-table">
 <tr><td><span class="metric-name" :data-tip="t('mcWinTip')">{{ t('mcMaxWinReal') }}</span></td><td style="font-weight:600">{{ mcResult.realMaxWin }}</td></tr>
 <tr><td><span class="metric-name" :data-tip="t('mcWinRandomTip')">{{ t('mcMaxWinRandom') }}</span></td><td>{{ mcResult.randomMaxWinMean.toFixed(2) }} ± {{ mcResult.randomMaxWinStd.toFixed(2) }}</td></tr>
 <tr><td><span class="metric-name" :data-tip="t('mcWinPvalTip')">{{ t('mcWinPvalue') }}</span></td>
 <td>
-<span :class="mcResult.winPvalue<0.05?'value-bad':mcResult.winPvalue<0.20?'value-mid':'value-good'" style="font-weight:600">
-{{ mcResult.winPvalue.toFixed(4) }}
-</span>
+<span :class="mcResult.winPvalue<0.05?'value-bad':mcResult.winPvalue<0.20?'value-mid':'value-good'" style="font-weight:600">{{ mcResult.winPvalue.toFixed(4) }}</span>
 <span class="verdict-badge" :class="mcResult.winVerdictClass">{{ mcResult.winVerdictLabel }}</span>
 </td></tr>
 </table>
@@ -194,9 +254,7 @@ body{margin:0;padding:20px;background:var(--bg-body);color:var(--text-main);font
 <tr><td><span class="metric-name" :data-tip="t('mcLossRandomTip')">{{ t('mcMaxLossRandom') }}</span></td><td>{{ mcResult.randomMaxLossMean.toFixed(2) }} ± {{ mcResult.randomMaxLossStd.toFixed(2) }}</td></tr>
 <tr><td><span class="metric-name" :data-tip="t('mcLossPvalTip')">{{ t('mcLossPvalue') }}</span></td>
 <td>
-<span :class="mcResult.lossPvalue<0.05?'value-bad':mcResult.lossPvalue<0.20?'value-mid':'value-good'" style="font-weight:600">
-{{ mcResult.lossPvalue.toFixed(4) }}
-</span>
+<span :class="mcResult.lossPvalue<0.05?'value-bad':mcResult.lossPvalue<0.20?'value-mid':'value-good'" style="font-weight:600">{{ mcResult.lossPvalue.toFixed(4) }}</span>
 <span class="verdict-badge" :class="mcResult.lossVerdictClass">{{ mcResult.lossVerdictLabel }}</span>
 </td></tr>
 </table>
@@ -204,21 +262,25 @@ body{margin:0;padding:20px;background:var(--bg-body);color:var(--text-main);font
 </div>
 <div v-if="mcResult.interpretation" class="info-box"><strong>💡 {{ t('mcInterpretation') }}:</strong> {{ mcResult.interpretation }}</div>
 </div>
-<div v-else-if="!mcRunning" class="info-box"><strong>ⓘ</strong> {{ t('mcHint') }}</div>
+<div v-else-if="!mcRunning" class="info-box" style="margin-top:10px"><strong>ⓘ</strong> {{ t('mcHint') }}</div>
 </div>
 
 <!-- Psychological stop simulator -->
 <div class="section">
-<h4 class="section-title">🛑 {{ t('psychTitle') }} <span class="metric-name" :data-tip="t('psychTip')" style="font-size:13px;color:var(--info);border:none;margin-left:4px">ⓘ</span></h4>
-<div class="controls">
+<div class="section-head">
+<h4 class="section-title">🛑 {{ t('psychTitle') }}</h4>
+<span class="hint metric-name" :data-tip="t('psychTip')">ⓘ</span>
+</div>
+<div class="inline-ctl">
 <label>{{ t('psychThreshold') }}:</label>
 <input type="number" v-model.number="psychThreshold" min="5" max="50" step="1" style="width:60px">%
 <button class="btn btn-primary" @click="runPsych">{{ t('psychRun') }}</button>
 </div>
 <div v-if="psychResult">
-<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:10px">
-<div class="kpi"><div class="kpi-label">{{ t('psychStops') }}</div><div class="kpi-value" style="color:var(--warning)">{{ psychResult.stops }}</div></div>
-<div class="kpi"><div class="kpi-label">{{ t('psychFalseStops') }}</div><div class="kpi-value" :style="{color:psychResult.falseStops>psychResult.stops*0.5?'var(--danger)':'var(--warning)'}">{{ psychResult.falseStops }}</div></div>
+<div class="result-grid">
+<div class="kpi"><div class="kpi-label">{{ t('psychStops') }}</div><div class="kpi-value" style="color:var(--warning);font-size:22px">{{ psychResult.stops }}</div></div>
+<div class="kpi"><div class="kpi-label">{{ t('psychRealStops') }}</div><div class="kpi-value" style="color:var(--danger);font-size:22px">{{ psychResult.realStops }}</div></div>
+<div class="kpi"><div class="kpi-label">{{ t('psychFalseStops') }}</div><div class="kpi-value" :style="{color:psychResult.falseStops>psychResult.stops*0.5?'var(--danger)':'var(--warning)',fontSize:'22px'}">{{ psychResult.falseStops }}</div></div>
 <div class="kpi"><div class="kpi-label">{{ t('psychProfitSaved') }}</div><div class="kpi-value value-good" style="font-size:20px">{{ formatMoney(psychResult.profitSaved) }}</div></div>
 <div class="kpi"><div class="kpi-label">{{ t('psychProfitLost') }}</div><div class="kpi-value value-bad" style="font-size:20px">{{ formatMoney(psychResult.profitLost) }}</div></div>
 </div>
@@ -233,7 +295,8 @@ body{margin:0;padding:20px;background:var(--bg-body);color:var(--text-main);font
 <!-- Distributions -->
 <div class="detail-grid">
 <div class="section">
-<h4 class="section-title danger">{{ t('distLoss') }}</h4>
+<div class="section-head"><h4 class="section-title danger">{{ t('distLoss') }}</h4></div>
+<div class="hist-wrap">
 <div class="hist">
 <div class="hist-col" v-for="d in analysis.distLoss" :key="'l'+d.len">
 <span class="hist-value">{{ d.count }}</span>
@@ -242,8 +305,10 @@ body{margin:0;padding:20px;background:var(--bg-body);color:var(--text-main);font
 </div>
 </div>
 </div>
+</div>
 <div class="section">
-<h4 class="section-title success">{{ t('distWin') }}</h4>
+<div class="section-head"><h4 class="section-title success">{{ t('distWin') }}</h4></div>
+<div class="hist-wrap">
 <div class="hist">
 <div class="hist-col" v-for="d in analysis.distWin" :key="'w'+d.len">
 <span class="hist-value">{{ d.count }}</span>
@@ -253,10 +318,50 @@ body{margin:0;padding:20px;background:var(--bg-body);color:var(--text-main);font
 </div>
 </div>
 </div>
+</div>
+
+<!-- Longest streaks tables -->
+<div class="detail-grid">
+<div class="section">
+<div class="section-head">
+<h4 class="section-title danger">📉 {{ t('topLossTitle') }}</h4>
+<span class="hint metric-name" :data-tip="t('topStreaksTip')">ⓘ</span>
+</div>
+<div class="table-scroll">
+<table class="data-table">
+<thead><tr><th>{{ t('colStreakLen') }}</th><th>{{ t('colPeriod') }}</th><th>{{ t('colDays') }}</th><th>{{ t('colPnl') }}</th><th>{{ t('colPct') }}</th></tr></thead>
+<tbody>
+<tr v-for="(s,i) in analysis.topLoss" :key="'tl'+i">
+<td class="value-bad">{{ s.len }}</td><td>{{ s.startDate }} → {{ s.endDate }}</td><td>{{ s.days }}</td><td :class="'value-bad'">{{ formatMoney(s.pnl) }}</td><td>{{ s.pct.toFixed(2) }}%</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<div class="section">
+<div class="section-head">
+<h4 class="section-title success">📈 {{ t('topWinTitle') }}</h4>
+<span class="hint metric-name" :data-tip="t('topStreaksTip')">ⓘ</span>
+</div>
+<div class="table-scroll">
+<table class="data-table">
+<thead><tr><th>{{ t('colStreakLen') }}</th><th>{{ t('colPeriod') }}</th><th>{{ t('colDays') }}</th><th>{{ t('colPnl') }}</th><th>{{ t('colPct') }}</th></tr></thead>
+<tbody>
+<tr v-for="(s,i) in analysis.topWin" :key="'tw'+i">
+<td class="value-good">{{ s.len }}</td><td>{{ s.startDate }} → {{ s.endDate }}</td><td>{{ s.days }}</td><td :class="'value-good'">{{ formatMoney(s.pnl) }}</td><td>{{ s.pct.toFixed(2) }}%</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+</div>
 
 <!-- Timeline -->
 <div class="section">
-<h4 class="section-title">{{ t('timelineTitle') }} <span class="metric-name" :data-tip="t('timelineTip')" style="font-size:13px;color:var(--info);border:none;margin-left:4px">ⓘ</span></h4>
+<div class="section-head">
+<h4 class="section-title">{{ t('timelineTitle') }}</h4>
+<span class="hint metric-name" :data-tip="t('timelineTip')">ⓘ</span>
+</div>
 <div class="timeline-wrap">
 <div class="timeline-row">
 <div v-for="(c,idx) in analysis.timeline" :key="idx" class="t-cell" :class="c.cls" :title="c.title"></div>
@@ -271,39 +376,47 @@ body{margin:0;padding:20px;background:var(--bg-body);color:var(--text-main);font
 </div>
 
 </template>
+</template>
+</div>
 <div class="disclaimer" v-html="t('disclaimerHtml')"></div>
 </div>
-</div>
 <script>
-const{createApp,ref,computed,onMounted}=Vue;
+const{createApp,ref,computed,onMounted,watch}=Vue;
 createApp({setup(){
 const strategy=ref(null),loading=ref(false),language=ref('en');
-const stats=ref(null),orders=ref([]);
+const orders=ref([]);
+const directionFilter=ref('all');
+const filterEmpty=ref(false);
 const mcSims=ref(1000),mcRunning=ref(false),mcResult=ref(null);
 const psychThreshold=ref(15),psychResult=ref(null);
+
 const T={
 en:{
 selectStrategy:'Select a strategy from the databank to analyze its winning and losing streaks.',
 loading:'Loading strategy data...',
 noData:'Not enough trades to analyze streaks.',
+noFilterTrades:'No trades match the current direction filter — change it above to go back.',
+direction:'Direction',dirAll:'All',dirLong:'Long',dirShort:'Short',dirOther:'Other',
+showingN:'Showing {n} trades',
 kpiMaxLoss:'Max losing streak',
+kpiMaxLossTip:'Longest consecutive losing run.\nYou must be psychologically and financially prepared for at least this many losses in a row.',
 kpiMaxWin:'Max winning streak',
+kpiMaxWinTip:'Longest consecutive winning run.\nBest case you have already survived; helps set expectations.',
 kpiAvgLoss:'Avg loss streak',
+kpiAvgLossTip:'Average length of a losing streak.\nCompares how the losses are packaged — few long runs vs many short ones.',
 kpiAvgWin:'Avg win streak',
-kpiAcross:'across',
-streaks:'streaks',
+kpiAvgWinTip:'Average length of a winning streak.\nCompares how the wins are packaged.',
+kpiAcross:'across',streaks:'streaks',
 worstStreak:'Worst losing streak',
 bestStreak:'Best winning streak',
-period:'Period',
-duration:'Duration',
-days:'days',
-consecutiveTrades:'Consecutive trades',
-accumulatedPL:'Accumulated P&L',
+period:'Period',duration:'Duration',days:'days',
+consecutiveTrades:'Consecutive trades',accumulatedPL:'Accumulated P&L',
+dirTitle:'Long vs Short streak comparison',
+dirTip:'Compares streak behaviour between long and short trades (max/avg losing and winning streaks, worst loss streak P&L).\nOne-sided dependence is a risk — the strategy may rely on a single market regime.',
+colDirection:'Direction',colMaxLoss:'Max loss',colMaxWin:'Max win',colAvgLoss:'Avg loss',colAvgWin:'Avg win',colWorstLossPnl:'Worst loss P&L',dirMissing:'no trades in this direction',
 mcTitle:'Monte Carlo vs Random Expectation',
 mcTip:'Run N simulated sequences with the same Win Rate but random order. Compares the real max streak to the random distribution to detect if streaks are unusually long/short.',
-mcSims:'Simulations',
-mcRun:'Run',
-mcRunning:'Running...',
+mcSims:'Simulations',mcRun:'Run',mcRunning:'Running...',
 mcMaxWinReal:'Real max win streak',
 mcMaxWinRandom:'Random max win streak (mean ± std)',
 mcWinTip:'Longest winning streak observed in the real backtest.',
@@ -315,54 +428,57 @@ mcLossTip:'Longest losing streak observed in the real backtest.',
 mcLossRandomTip:'Average longest losing streak across N simulated sequences with the same win rate but random order.',
 mcLossPvalue:'p-value (real ≥ random)',
 mcInterpretation:'Interpretation',
+mcInterpWinLong:'Winning streak is statistically LONGER than random (p={p}). Cluster luck or strategy-specific patterns favoring consecutive wins.',
+mcInterpWinShort:'Winning streak is statistically SHORTER than random (p={p}). Wins are well-distributed — healthy pattern.',
+mcInterpWinNormal:'Winning streak length is within normal random range (p={p}).',
+mcInterpLossLong:'Losing streak is statistically LONGER than random (p={p}). Risk of extended drawdowns is real, not bad luck.',
+mcInterpLossShort:'Losing streak is statistically SHORTER than random (p={p}). Strategy avoids clustering losses — strong risk management signal.',
+mcInterpLossNormal:'Losing streak length is within normal random range (p={p}).',
 mcHint:'Click Run to simulate random sequences with the same Win Rate. p-value < 0.05 means the real streak is statistically longer than random would produce.',
 psychTitle:'Psychological stop simulator',
-psychTip:'Simulate what would happen if you paused the strategy every time a drawdown exceeded the threshold (%). Tracks stops that were followed by recovery (false alarm) and stops that would have saved money (real alarm).',
-psychThreshold:'DD threshold',
-psychRun:'Simulate',
-psychStops:'Total stops',
-psychFalseStops:'False stops (DD recovered)',
-psychProfitSaved:'Profit saved (real alarms)',
-psychProfitLost:'Profit lost (false alarms)',
+psychTip:'Simulate what would happen if you paused the strategy every time a drawdown exceeded the threshold (%).\nReal stops = the DD deepened further (stopping saved money). False stops = the DD recovered (stopping lost money).\nProfit saved is an estimate based on the extra depth avoided; profit lost is the P&L skipped while waiting for recovery.',
+psychThreshold:'DD threshold',psychRun:'Simulate',
+psychStops:'Total stops',psychRealStops:'Real stops (DD deepened)',psychFalseStops:'False stops (DD recovered)',
+psychProfitSaved:'Profit saved (real alarms)',psychProfitLost:'Profit lost (false alarms)',
 psychNet:'Net effect',
 psychNetPositive:'— stopping would have been net positive, suggesting too many bad periods to ride out.',
 psychNetNegative:'— stopping would have lost money on net, suggesting you can ride out the drawdowns.',
-distLoss:'Distribution of losing streaks',
-distWin:'Distribution of winning streaks',
+distLoss:'Distribution of losing streaks',distWin:'Distribution of winning streaks',
+topLossTitle:'Longest losing streaks',topWinTitle:'Longest winning streaks',
+topStreaksTip:'The 5 longest streaks of each type with period, duration and accumulated P&L.\nShows how rare and how damaging the extreme runs really are.',
+colStreakLen:'Len',colPeriod:'Period',colDays:'Days',colPnl:'P&L',colPct:'% cap',
 timelineTitle:'Trade timeline (each cell = one trade)',
 timelineTip:'Each cell = one trade. Green = win, red = loss, gray = breakeven. Hover for date and P&L.',
-win:'Win',
-loss:'Loss',
-breakeven:'Breakeven',
-tradesTotal:'trades',
-lossSingular:'loss',
-lossPlural:'losses',
-winSingular:'win',
-winPlural:'wins',
+win:'Win',loss:'Loss',breakeven:'Breakeven',tradesTotal:'trades',
+lossSingular:'loss',lossPlural:'losses',winSingular:'win',winPlural:'wins',
 disclaimerHtml:'<strong>This analysis is provided strictly for informational and educational purposes within StrategyQuant X.</strong> It does not constitute financial, investment, or trading advice. All results, including backtests and simulations, are based on historical data and hypothetical performance, which may not reflect future market conditions. Past performance is not indicative of future results. Trading involves substantial risk, and you should perform your own independent research and consult with a qualified financial advisor before making any investment decisions. <strong>This tool uses statistical mathematics based on historical sequences; actual market execution may vary significantly.</strong>'
 },
 es:{
 selectStrategy:'Selecciona una estrategia del databank para analizar sus rachas ganadoras y perdedoras.',
 loading:'Cargando datos de la estrategia...',
 noData:'No hay suficientes trades para analizar rachas.',
+noFilterTrades:'No hay trades que coincidan con el filtro de dirección actual — cámbialo arriba para volver.',
+direction:'Dirección',dirAll:'Todos',dirLong:'Largos',dirShort:'Cortos',dirOther:'Otro',
+showingN:'Mostrando {n} trades',
 kpiMaxLoss:'Racha perdedora máxima',
+kpiMaxLossTip:'Racha de pérdidas consecutivas más larga.\nDebes estar preparado psicológica y financieramente para al menos esta cantidad de pérdidas seguidas.',
 kpiMaxWin:'Racha ganadora máxima',
+kpiMaxWinTip:'Racha de ganancias consecutivas más larga.\nEl mejor caso que ya has sobrevivido; ayuda a fijar expectativas.',
 kpiAvgLoss:'Racha perdedora prom.',
+kpiAvgLossTip:'Longitud promedio de una racha perdedora.\nCompara cómo se agrupan las pérdidas — pocas rachas largas vs muchas cortas.',
 kpiAvgWin:'Racha ganadora prom.',
-kpiAcross:'sobre',
-streaks:'rachas',
+kpiAvgWinTip:'Longitud promedio de una racha ganadora.\nCompara cómo se agrupan las ganancias.',
+kpiAcross:'sobre',streaks:'rachas',
 worstStreak:'Peor racha perdedora',
 bestStreak:'Mejor racha ganadora',
-period:'Periodo',
-duration:'Duración',
-days:'días',
-consecutiveTrades:'Trades consecutivos',
-accumulatedPL:'P&L acumulado',
+period:'Periodo',duration:'Duración',days:'días',
+consecutiveTrades:'Trades consecutivos',accumulatedPL:'P&L acumulado',
+dirTitle:'Comparación de rachas Long vs Short',
+dirTip:'Compara el comportamiento de rachas entre trades long y short (rachas máx/prom perdedoras y ganadoras, P&L de la peor racha).\nLa dependencia de un solo lado es un riesgo — la estrategia puede depender de un solo régimen de mercado.',
+colDirection:'Dirección',colMaxLoss:'Máx pérdida',colMaxWin:'Máx ganancia',colAvgLoss:'Prom pérdida',colAvgWin:'Prom ganancia',colWorstLossPnl:'P&L peor racha',dirMissing:'sin trades en esta dirección',
 mcTitle:'Monte Carlo vs expectativa aleatoria',
 mcTip:'Ejecuta N secuencias simuladas con el mismo Win Rate pero en orden aleatorio. Compara la racha máxima real con la distribución aleatoria para detectar si las rachas son inusualmente largas/cortas.',
-mcSims:'Simulaciones',
-mcRun:'Ejecutar',
-mcRunning:'Ejecutando...',
+mcSims:'Simulaciones',mcRun:'Ejecutar',mcRunning:'Ejecutando...',
 mcMaxWinReal:'Racha ganadora máx. real',
 mcMaxWinRandom:'Racha ganadora aleatoria (media ± std)',
 mcWinTip:'Racha ganadora más larga observada en el backtest real.',
@@ -374,30 +490,29 @@ mcLossTip:'Racha perdedora más larga observada en el backtest real.',
 mcLossRandomTip:'Promedio de la racha perdedora más larga en N secuencias simuladas con el mismo win rate pero orden aleatorio.',
 mcLossPvalue:'p-value (real ≥ aleatoria)',
 mcInterpretation:'Interpretación',
+mcInterpWinLong:'La racha ganadora es estadísticamente MÁS LARGA que el azar (p={p}). Suerte de cluster o patrones propios de la estrategia que favorecen ganancias consecutivas.',
+mcInterpWinShort:'La racha ganadora es estadísticamente MÁS CORTA que el azar (p={p}). Las ganancias están bien distribuidas — patrón sano.',
+mcInterpWinNormal:'La longitud de la racha ganadora está dentro del rango aleatorio normal (p={p}).',
+mcInterpLossLong:'La racha perdedora es estadísticamente MÁS LARGA que el azar (p={p}). El riesgo de drawdowns extendidos es real, no mala suerte.',
+mcInterpLossShort:'La racha perdedora es estadísticamente MÁS CORTA que el azar (p={p}). La estrategia evita agrupar pérdidas — señal fuerte de gestión de riesgo.',
+mcInterpLossNormal:'La longitud de la racha perdedora está dentro del rango aleatorio normal (p={p}).',
 mcHint:'Pulsa Ejecutar para simular secuencias aleatorias con el mismo Win Rate. p-value < 0.05 significa que la racha real es estadísticamente más larga que lo que produciría el azar.',
 psychTitle:'Simulador de stop psicológico',
-psychTip:'Simula qué habría pasado si hubieras pausado la estrategia cada vez que el drawdown superara el umbral (%). Cuenta paradas seguidas de recuperación (falsa alarma) y paradas que habrían ahorrado dinero (alarma real).',
-psychThreshold:'Umbral DD',
-psychRun:'Simular',
-psychStops:'Paradas totales',
-psychFalseStops:'Paradas en falso (DD se recuperó)',
-psychProfitSaved:'Beneficio salvado (alarmas reales)',
-psychProfitLost:'Beneficio perdido (falsas alarmas)',
+psychTip:'Simula qué habría pasado si hubieras pausado la estrategia cada vez que el drawdown superara el umbral (%).\nParadas reales = el DD siguió profundizándose (parar ahorró dinero). Paradas en falso = el DD se recuperó (parar perdió dinero).\nEl beneficio salvado es una estimación según la profundidad extra evitada; el beneficio perdido es el P&L saltado mientras esperabas la recuperación.',
+psychThreshold:'Umbral DD',psychRun:'Simular',
+psychStops:'Paradas totales',psychRealStops:'Paradas reales (DD profundizó)',psychFalseStops:'Paradas en falso (DD se recuperó)',
+psychProfitSaved:'Beneficio salvado (alarmas reales)',psychProfitLost:'Beneficio perdido (falsas alarmas)',
 psychNet:'Efecto neto',
 psychNetPositive:'— parar habría sido neto positivo, lo que sugiere demasiados malos periodos para aguantar.',
 psychNetNegative:'— parar habría perdido dinero en neto, lo que sugiere que puedes aguantar los drawdowns.',
-distLoss:'Distribución de rachas perdedoras',
-distWin:'Distribución de rachas ganadoras',
+distLoss:'Distribución de rachas perdedoras',distWin:'Distribución de rachas ganadoras',
+topLossTitle:'Rachas perdedoras más largas',topWinTitle:'Rachas ganadoras más largas',
+topStreaksTip:'Las 5 rachas más largas de cada tipo con periodo, duración y P&L acumulado.\nMuestra cuán raras y cuán dañinas son las rachas extremas.',
+colStreakLen:'Long',colPeriod:'Periodo',colDays:'Días',colPnl:'P&L',colPct:'% cap',
 timelineTitle:'Timeline de trades (cada celda = un trade)',
 timelineTip:'Cada celda = un trade. Verde = ganador, rojo = perdedor, gris = breakeven. Hover para ver fecha y P&L.',
-win:'Ganador',
-loss:'Perdedor',
-breakeven:'Breakeven',
-tradesTotal:'trades',
-lossSingular:'pérdida',
-lossPlural:'pérdidas',
-winSingular:'ganancia',
-winPlural:'ganancias',
+win:'Ganador',loss:'Perdedor',breakeven:'Breakeven',tradesTotal:'trades',
+lossSingular:'pérdida',lossPlural:'pérdidas',winSingular:'ganancia',winPlural:'ganancias',
 disclaimerHtml:'<strong>Este análisis se proporciona estrictamente con fines informativos y educativos dentro de StrategyQuant X.</strong> No constituye asesoramiento financiero, de inversión o de trading. Todos los resultados, incluidos backtests y simulaciones, se basan en datos históricos y rendimiento hipotético, que pueden no reflejar las condiciones futuras del mercado. El rendimiento pasado no es indicativo de resultados futuros. El trading implica un riesgo sustancial, y debes realizar tu propia investigación independiente y consultar a un asesor financiero autorizado antes de tomar decisiones de inversión o trading. <strong>Esta herramienta utiliza matemática estadística basada en secuencias históricas; la ejecución real del mercado puede variar significativamente.</strong>'
 }
 };
@@ -406,34 +521,44 @@ function formatDate(s){if(s==null)return'';if(typeof s==='string'){const m=s.mat
 function parsePL(o){return parseFloat(o.ProfitLoss||o['Profit/Loss'])||0;}
 function isValid(d){return d?.projectName?.trim()&&d?.databankName?.trim()&&d?.strategyName?.trim();}
 function formatMoney(v){if(v==null||!isFinite(v))return'—';const sign=v<0?'-':'';const abs=Math.abs(v);if(abs>=1000)return sign+abs.toLocaleString(undefined,{maximumFractionDigits:0});return sign+abs.toFixed(2);}
-function histHeight(count,max){if(!max||max<=0)return 2;return Math.max(2,(count/max)*110);}
+function histHeight(count,max){if(!max||max<=0)return 2;return Math.max(2,(count/max)*100);}
+function dirKey(t){const n=parseInt(t);if(n===1||n===3||n===5||n===7)return'long';if(n===2||n===4||n===6||n===8)return'short';return'other';}
+function maxLenStreak(arr){return arr.reduce((a,b)=>(!a||b.len>a.len)?b:a,null);}
 
 const analysis=computed(()=>{
 if(!orders.value?.length)return null;
-const sorted=[...orders.value].filter(o=>o.OpenTime).sort((a,b)=>new Date(a.OpenTime)-new Date(b.OpenTime));
-if(sorted.length<5)return null;
-const firstBal=parseFloat(sorted[0].Balance)||0;
-const firstPL=parsePL(sorted[0]);
-const startCapital=firstBal-firstPL;
-const losingStreaks=[],winningStreaks=[];
+let base=orders.value.filter(o=>o.OpenTime&&Math.abs(parsePL(o))<1e7).sort((a,b)=>new Date(a.OpenTime)-new Date(b.OpenTime));
+const hasBase=base.length>=5;
+let sorted=base;
+if(directionFilter.value==='1')sorted=base.filter(o=>dirKey(o.Type)==='long');
+else if(directionFilter.value==='-1')sorted=base.filter(o=>dirKey(o.Type)==='short');
+if(sorted.length<5){filterEmpty.value=hasBase;return null;}
+filterEmpty.value=false;
+function detectStreaks(arr){
+const losing=[],winning=[];
 let cur=null;
-for(let i=0;i<sorted.length;i++){
-const o=sorted[i];
-const pl=parsePL(o);
+for(let i=0;i<arr.length;i++){
+const o=arr[i],pl=parsePL(o);
 const isLoss=pl<0,isWin=pl>0;
 if(!cur||cur.isLoss!==isLoss){
-if(cur&&cur.len>0)(cur.isLoss?losingStreaks:winningStreaks).push(cur);
+if(cur&&cur.len>0)(cur.isLoss?losing:winning).push(cur);
 cur={isLoss,len:0,startIdx:i,endIdx:i,pnl:0,startTime:o.OpenTime,endTime:o.CloseTime||o.OpenTime};
 }
 if(isLoss||isWin){cur.len++;cur.endIdx=i;cur.pnl+=pl;cur.endTime=o.CloseTime||o.OpenTime;}
 }
-if(cur&&cur.len>0)(cur.isLoss?losingStreaks:winningStreaks).push(cur);
+if(cur&&cur.len>0)(cur.isLoss?losing:winning).push(cur);
+return{losing,winning};
+}
+const {losing,winning}=detectStreaks(sorted);
 const distribution=(arr)=>{
 const d={};
 for(const s of arr)d[s.len]=(d[s.len]||0)+1;
 return Object.entries(d).map(([len,count])=>({len:+len,count})).sort((a,b)=>a.len-b.len);
 };
-const detail=(s)=>{
+const firstBal=parseFloat(sorted[0].Balance)||0;
+const firstPL=parsePL(sorted[0]);
+const startCapital=firstBal-firstPL;
+function detail(s){
 if(!s)return null;
 const startDate=formatDate(s.startTime);
 const endDate=formatDate(s.endTime);
@@ -443,41 +568,55 @@ const oStart=sorted[s.startIdx];
 const balBefore=(parseFloat(oStart.Balance)||startCapital)-parsePL(oStart);
 const pct=balBefore>0?(s.pnl/balBefore)*100:0;
 return{len:s.len,startDate,endDate,days,pnl:s.pnl,pct};
-};
-const worstLossStreak=losingStreaks.reduce((a,b)=>(!a||b.len>a.len)?b:a,null);
-const bestWinStreak=winningStreaks.reduce((a,b)=>(!a||b.len>a.len)?b:a,null);
-const distLoss=distribution(losingStreaks);
-const distWin=distribution(winningStreaks);
+}
+const worstLossStreak=maxLenStreak(losing);
+const bestWinStreak=maxLenStreak(winning);
+const distLoss=distribution(losing);
+const distWin=distribution(winning);
 const maxDistCount=Math.max(1,...[...distLoss,...distWin].map(d=>d.count));
 const summary={
 maxLossLen:worstLossStreak?worstLossStreak.len:0,
 maxWinLen:bestWinStreak?bestWinStreak.len:0,
-avgLossLen:losingStreaks.length?(losingStreaks.reduce((a,b)=>a+b.len,0)/losingStreaks.length):0,
-avgWinLen:winningStreaks.length?(winningStreaks.reduce((a,b)=>a+b.len,0)/winningStreaks.length):0,
-nLossStreaks:losingStreaks.length,
-nWinStreaks:winningStreaks.length,
+avgLossLen:losing.length?(losing.reduce((a,b)=>a+b.len,0)/losing.length):0,
+avgWinLen:winning.length?(winning.reduce((a,b)=>a+b.len,0)/winning.length):0,
+nLossStreaks:losing.length,
+nWinStreaks:winning.length,
 worstLossDate:worstLossStreak?formatDate(worstLossStreak.startTime):null,
 bestWinDate:bestWinStreak?formatDate(bestWinStreak.startTime):null
 };
 const timeline=sorted.map((o,i)=>{
 const pl=parsePL(o);
 let cls='zero',title=formatDate(o.OpenTime)+' P&L: '+(pl>=0?'+':'')+pl.toFixed(2);
-if(pl>0){cls='win';}
-else if(pl<0){cls='loss';}
+if(pl>0)cls='win';
+else if(pl<0)cls='loss';
 return{cls,title};
 });
-return{summary,distLoss,distWin,maxDistCount,worstLoss:detail(worstLossStreak),bestWin:detail(bestWinStreak),timeline,losingStreaks,winningStreaks,startCapital};
+function dirStats(arr){
+if(!arr.length)return null;
+const {losing:l2,winning:w2}=detectStreaks(arr);
+const wl=maxLenStreak(l2),bw=maxLenStreak(w2);
+return{count:arr.length,nLoss:l2.length,nWin:w2.length,
+maxLoss:wl?wl.len:0,maxWin:bw?bw.len:0,
+avgLoss:l2.length?l2.reduce((a,b)=>a+b.len,0)/l2.length:0,
+avgWin:w2.length?w2.reduce((a,b)=>a+b.len,0)/w2.length:0,
+worstLossPnl:wl?wl.pnl:0};
+}
+const dirCompare={long:dirStats(sorted.filter(o=>dirKey(o.Type)==='long')),short:dirStats(sorted.filter(o=>dirKey(o.Type)==='short'))};
+const topLoss=[...losing].sort((a,b)=>b.len-a.len).slice(0,5).map(detail);
+const topWin=[...winning].sort((a,b)=>b.len-a.len).slice(0,5).map(detail);
+return{summary,distLoss,distWin,maxDistCount,worstLoss:detail(worstLossStreak),bestWin:detail(bestWinStreak),timeline,seq:sorted,startCapital,totalTrades:sorted.length,dirCompare,topLoss,topWin};
 });
 
 function runMonteCarlo(){
-if(!analysis.value)return;
+const a=analysis.value;
+if(!a)return;
 mcRunning.value=true;mcResult.value=null;
-const outcomes=orders.value.map(o=>{const pl=parsePL(o);return pl>0?1:0;}).filter(x=>x!==undefined);
-const realMaxWin=analysis.value.summary.maxWinLen;
-const realMaxLoss=analysis.value.summary.maxLossLen;
+const outcomes=a.seq.map(o=>parsePL(o)>0?1:0).filter(x=>x!==undefined);
+const realMaxWin=a.summary.maxWinLen;
+const realMaxLoss=a.summary.maxLossLen;
 const N=mcSims.value;
 const randomMaxWins=[],randomMaxLosses=[];
-const winRate=outcomes.reduce((a,b)=>a+b,0)/outcomes.length;
+const winRate=outcomes.length?outcomes.reduce((a,b)=>a+b,0)/outcomes.length:0;
 setTimeout(()=>{
 try{
 for(let i=0;i<N;i++){
@@ -490,18 +629,18 @@ else{cw=0;cl++;if(cl>ml)ml=cl;}
 randomMaxWins.push(mw);randomMaxLosses.push(ml);
 }
 const mean=a=>a.reduce((s,v)=>s+v,0)/a.length;
-const std=(a,m)=>Math.sqrt(a.reduce((s,v)=>s+(v-m)**2,0)/a.length);
+const std=(a,m)=>a.length?Math.sqrt(a.reduce((s,v)=>s+(v-m)**2,0)/a.length):0;
 const meanW=mean(randomMaxWins),stdW=std(randomMaxWins,meanW);
 const meanL=mean(randomMaxLosses),stdL=std(randomMaxLosses,meanL);
 const winP=randomMaxWins.filter(x=>x>=realMaxWin).length/N;
 const lossP=randomMaxLosses.filter(x=>x>=realMaxLoss).length/N;
 const interp=[];
-if(winP<0.05)interp.push('Winning streak is statistically LONGER than random (p='+winP.toFixed(4)+'). Cluster luck or strategy-specific patterns favoring consecutive wins.');
-else if(winP>0.95)interp.push('Winning streak is statistically SHORTER than random (p='+winP.toFixed(4)+'). Wins are well-distributed — healthy pattern.');
-else interp.push('Winning streak length is within normal random range (p='+winP.toFixed(4)+').');
-if(lossP<0.05)interp.push('Losing streak is statistically LONGER than random (p='+lossP.toFixed(4)+'). Risk of extended drawdowns is real, not bad luck.');
-else if(lossP>0.95)interp.push('Losing streak is statistically SHORTER than random (p='+lossP.toFixed(4)+'). Strategy avoids clustering losses — strong risk management signal.');
-else interp.push('Losing streak length is within normal random range (p='+lossP.toFixed(4)+').');
+if(winP<0.05)interp.push(t('mcInterpWinLong').replace('{p}',winP.toFixed(4)));
+else if(winP>0.95)interp.push(t('mcInterpWinShort').replace('{p}',winP.toFixed(4)));
+else interp.push(t('mcInterpWinNormal').replace('{p}',winP.toFixed(4)));
+if(lossP<0.05)interp.push(t('mcInterpLossLong').replace('{p}',lossP.toFixed(4)));
+else if(lossP>0.95)interp.push(t('mcInterpLossShort').replace('{p}',lossP.toFixed(4)));
+else interp.push(t('mcInterpLossNormal').replace('{p}',lossP.toFixed(4)));
 mcResult.value={
 realMaxWin,realMaxLoss,
 randomMaxWinMean:meanW,randomMaxWinStd:stdW,
@@ -518,34 +657,34 @@ interpretation:interp.join(' ')
 }
 
 function runPsych(){
-if(!analysis.value)return;
-const sorted=[...orders.value].filter(o=>o.OpenTime).sort((a,b)=>new Date(a.OpenTime)-new Date(b.OpenTime));
+const a=analysis.value;
+if(!a)return;
+const sorted=a.seq;
 if(!sorted.length)return;
 const threshold=psychThreshold.value;
-const startCap=analysis.value.startCapital;
-let equity=startCap,peak=startCap;
-const equityCurve=[{equity,peak,dd:0}];
+let equity=a.startCapital,peak=a.startCapital;
+const eq=[{equity,peak,dd:0}];
 for(let i=0;i<sorted.length;i++){
 equity+=parsePL(sorted[i]);
 if(equity>peak)peak=equity;
 const dd=peak>0?((peak-equity)/peak)*100:0;
-equityCurve.push({equity,peak,dd});
+eq.push({equity,peak,dd});
 }
 const cooldown=5;
-let stops=0,falseStops=0,profitSaved=0,profitLost=0;
+let stops=0,falseStops=0,realStops=0,profitSaved=0,profitLost=0;
 const stoppedAt=new Set();
-for(let i=0;i<equityCurve.length;i++){
-const e=equityCurve[i];
+for(let i=0;i<eq.length;i++){
+const e=eq[i];
 if(e.dd>=threshold&&!stoppedAt.has(i)){
 stops++;
-const futureMaxDD=Math.max(...equityCurve.slice(i,Math.min(equityCurve.length,i+30)).map(x=>x.dd));
+const windowArr=eq.slice(i,Math.min(eq.length,i+30));
+const futureMaxDD=windowArr.length?Math.max(...windowArr.map(x=>x.dd)):0;
 if(futureMaxDD<=threshold){
 falseStops++;
-const recoverIdx=equityCurve.slice(i,Math.min(equityCurve.length,i+30)).findIndex(x=>x.equity>=e.peak);
+const recoverIdx=windowArr.findIndex(x=>x.equity>=e.peak);
 if(recoverIdx>=0){
-let skippedPL=0;
-for(let j=i+1;j<=i+1+recoverIdx&&j<sorted.length;j++)skippedPL+=parsePL(sorted[j-1]);
-profitLost+=skippedPL;
+const recoverEqIdx=i+recoverIdx;
+for(let j=i;j<recoverEqIdx&&j<sorted.length;j++)profitLost+=parsePL(sorted[j]);
 }
 }else{
 realStops++;
@@ -555,18 +694,18 @@ profitSaved+=(additionalDD/100)*e.peak;
 stoppedAt.add(i+cooldown);
 }
 }
-psychResult.value={stops,falseStops,profitSaved,profitLost,net:profitSaved-profitLost};
+psychResult.value={stops,falseStops,realStops,profitSaved,profitLost,net:profitSaved-profitLost};
 }
+
+watch(directionFilter,()=>{mcResult.value=null;psychResult.value=null;});
 
 let loadRid=0;
 function requestAll(){
 if(!isValid(strategy.value))return;
 loadRid++;const rid=loadRid;
-loading.value=true;stats.value=null;orders.value=[];
-mcResult.value=null;psychResult.value=null;
+loading.value=true;orders.value=[];mcResult.value=null;psychResult.value=null;filterEmpty.value=false;
 setTimeout(()=>{
 if(rid!==loadRid)return;
-window.parent.postMessage({type:'GET_STATS',params:{resultKey:'Portfolio',direction:'0',sampleType:'127',plType:'10'}},'*');
 window.parent.postMessage({type:'GET_ORDERS',params:{resultKey:'Portfolio',direction:'0',sampleType:'127'}},'*');
 },120);
 setTimeout(()=>{if(rid===loadRid){loading.value=false;}},9000);
@@ -577,7 +716,6 @@ const{type,data,theme}=e.data;
 if(type==='SET_THEME'){document.documentElement.setAttribute('data-theme',theme);return;}
 if(type==='SET_LANGUAGE'){if(data&&T[data])language.value=data;else if(typeof data==='string')language.value=data.startsWith('es')?'es':'en';return;}
 if(type==='STRATEGY_DATA'){strategy.value=data;if(isValid(data))requestAll();return;}
-if(type==='STATS_RESPONSE'){const st=data?.stats;if(st)stats.value=st;return;}
 if(type==='ORDERS_RESPONSE'){orders.value=data?.orders||[];loading.value=false;return;}
 }
 
@@ -587,7 +725,7 @@ document.documentElement.setAttribute('data-theme',pd?'dark':'light');
 window.addEventListener('message',handleMessage);
 });
 
-return{strategy,loading,analysis,t,mcSims,mcRunning,mcResult,runMonteCarlo,psychThreshold,psychResult,runPsych,formatMoney,histHeight};
+return{strategy,loading,analysis,filterEmpty,t,directionFilter,formatMoney,histHeight,mcSims,mcRunning,mcResult,runMonteCarlo,psychThreshold,psychResult,runPsych};
 }}).mount('#app');
 </script>
 </body>

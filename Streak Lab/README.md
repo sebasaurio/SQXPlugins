@@ -6,12 +6,16 @@ Plugin para StrategyQuant X 144+ que analiza las **rachas ganadoras y perdedoras
 
 Cuando clicas una estrategia en SQX, este plugin muestra:
 
-1. **4 KPIs** — racha perdedora máxima, racha ganadora máxima, promedios y conteo
-2. **Detalles de la peor/mejor racha** con fechas, duración, P&L acumulado y % sobre capital
-3. **Monte Carlo vs azar** — simula N secuencias aleatorias con el mismo Win Rate y compara p-values (¿las rachas reales son más largas que el azar produciría?)
-4. **Simulador de stop psicológico** — ¿habría sido rentable parar la estrategia cada vez que el DD superó X%?
-5. **Distribuciones de longitud** de rachas (histogramas W/L)
-6. **Timeline coloreado** de todos los trades para visualizar visualmente las rachas
+1. **4 KPIs** (con tooltips) — racha perdedora máxima, racha ganadora máxima, promedios y conteo
+2. **Cabecera compacta** con filtro segmentado de dirección (All/Long/Short) persistente y estado vacío "no trades"
+3. **Detalles de la peor/mejor racha** con fechas, duración, P&L acumulado y % sobre capital
+4. **Monte Carlo vs azar** — simula N secuencias aleatorias con el mismo Win Rate y compara p-values (¿las rachas reales son más largas que el azar produciría?). Interpretaciones localizadas. Usa la secuencia filtrada por dirección
+5. **Simulador de stop psicológico** — ¿habría sido rentable parar la estrategia cada vez que el DD superó X%? **Bug corregido** (antes daba `ReferenceError: realStops is not defined`); ahora reporta el KPI "Real stops (DD deepened)". Usa la secuencia filtrada por dirección
+6. **Distribuciones de longitud** de rachas (histogramas W/L)
+7. **Timeline coloreado** de todos los trades para visualizar las rachas (verde = W, rojo = L). Filtra trades cancelados (`-99999999`)
+8. **Extensiones**:
+   - Comparativa Long vs Short de rachas (cabecera siempre visible)
+   - Tablas de rachas más largas: top 5 perdedoras y top 5 ganadoras con periodo, días, P&L y %
 
 ## 📦 Instalación
 
@@ -74,9 +78,13 @@ El idioma se cambia automáticamente según la configuración de SQX.
 - Necesitas tener una estrategia seleccionada en el databank
 - La estrategia debe tener al menos 5 trades (mínimo para detectar rachas)
 
+### "El simulador de stop no hace nada / error en consola"
+- Antes lanzaba `ReferenceError: realStops is not defined`; corregido. Reinicia SQX (o reload) para cargar la versión nueva.
+
 ### "Monte Carlo tarda mucho"
 - 10,000 simulaciones con 500 trades cada una pueden tardar 5-10 segundos
 - Usa 500 simulaciones para vista rápida, 5,000-10,000 para p-values confiables
+- Cambiar el filtro de dirección recalcula los resultados (espera unos segundos)
 
 ## 📚 Estructura
 
