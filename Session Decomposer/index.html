@@ -69,6 +69,10 @@ body{margin:0;padding:20px;background:var(--bg-body);color:var(--text-main);font
 .heatmap-cell.heat-pos3{background:#2d7a3d}
 .heatmap-legend{display:flex;align-items:center;gap:8px;justify-content:flex-end;margin-top:10px;font-size:11px;color:var(--text-muted)}
 .heatmap-legend-bar{width:160px;height:10px;border-radius:2px;background:linear-gradient(to right, var(--danger), var(--warning), var(--text-muted), var(--info), var(--success))}
+.oos-hist{display:flex;align-items:flex-end;gap:2px;height:120px;padding-top:8px;border-bottom:1px solid var(--border-color)}
+.oos-hist-bar{flex:1;min-width:4px;border-radius:2px 2px 0 0;transition:height .3s}
+.oos-hist-bar.pos{background:var(--success)}
+.oos-hist-bar.neg{background:var(--danger)}
 .warn-box{background:rgba(240,173,78,.1);border-left:3px solid var(--warning);padding:10px 14px;border-radius:4px;font-size:12px;margin-top:10px}
 .warn-box strong{color:var(--warning)}
 .info-box{background:rgba(91,192,222,.1);border-left:3px solid var(--info);padding:10px 14px;border-radius:4px;font-size:12px;margin-top:10px}
@@ -96,41 +100,6 @@ body{margin:0;padding:20px;background:var(--bg-body);color:var(--text-main);font
 </style>
 </head>
 <body>
-<!-- VANILLA FALLBACK LOG — works even if Vue fails to mount -->
-<div id="vlog" style="position:fixed;bottom:0;left:0;right:0;max-height:45vh;overflow:auto;background:rgba(0,0,0,.92);color:#0f0;font-family:monospace;font-size:11px;padding:8px;z-index:99999;line-height:1.4;border-top:2px solid #f00">
-<div style="color:#ff0;font-weight:bold;margin-bottom:6px">⚠ VANILLA DEBUG LOG (always visible — close after debugging) [<a href="#" onclick="document.getElementById('vlog').style.display='none';return false" style="color:#0ff">hide</a>]</div>
-<div id="vlog-body"></div>
-</div>
-<script>
-// Pure vanilla log capture — runs BEFORE Vue, captures everything
-(function(){
-  var body=document.getElementById('vlog-body');
-  function add(cls,text){
-    var d=new Date(),t=d.toTimeString().slice(0,8);
-    var line=document.createElement('div');
-    line.style.color=cls==='err'?'#f55':cls==='ok'?'#5f5':cls==='warn'?'#fa0':'#ccc';
-    line.style.borderBottom='1px dotted #333';
-    line.style.padding='1px 0';
-    line.textContent=t+' '+cls.toUpperCase()+': '+text;
-    body.appendChild(line);
-    while(body.children.length>50)body.removeChild(body.firstChild);
-    body.scrollTop=body.scrollHeight;
-  }
-  window.__vlog=add;
-  add('ok','vanilla log ready — script is executing');
-  window.addEventListener('error',function(e){
-    add('err','UNCAUGHT: '+(e.message||e.error)+' at '+(e.filename||'?')+':'+(e.lineno||'?'));
-  });
-  window.addEventListener('unhandledrejection',function(e){
-    add('err','PROMISE: '+(e.reason&&e.reason.message?e.reason.message:e.reason));
-  });
-  if(typeof Vue==='undefined'){
-    add('warn','Vue global not yet defined (will check again after vue.global.prod.js loads)');
-  }else{
-    add('ok','Vue global IS defined (typeof Vue='+typeof Vue+', version='+(Vue.version||'?')+')');
-  }
-})();
-</script>
 <div id="app">
 <noscript style="padding:20px;color:#d9534f">JavaScript is required for Session Decomposer.</noscript>
 <button class="debug-toggle" title="Toggle debug panel" @click="toggleDebug">🐛</button>
@@ -294,12 +263,206 @@ body{margin:0;padding:20px;background:var(--bg-body);color:var(--text-main);font
 </div>
 </div>
 
+<!-- Out-of-Sample emulation -->
+<div class="section">
+<h4 class="section-title">🔬 {{ t('oosTitle') }} <span :class="hasRealOOS?'verdict-good':'verdict-warn'" class="verdict-badge" style="text-transform:uppercase">{{ hasRealOOS?t('oosRealBadge'):t('oosEmuBadge') }}</span></h4>
+
+<div v-if="hasRealOOS" class="info-box" style="margin-top:0">
+<strong>{{ t('oosRealInfo') }}</strong> {{ t('oosRealInfo2', {n: realOosStats.oos.n}) }}
+</div>
+<div v-else class="warn-box" style="margin-top:0">
+<strong>{{ t('oosNoInfo') }}</strong> {{ t('oosNoInfo2') }}
+</div>
+
+<div v-if="hasRealOOS && realOosStats.is.n" class="detail-grid" style="margin-top:12px">
+<div>
+<h4 class="section-title">{{ t('oosIsTitle') }}</h4>
+<table class="kv-table">
+<tr><td>{{ t('colTrades') }}</td><td>{{ realOosStats.is.n }}</td></tr>
+<tr><td>{{ t('colPnL') }}</td><td :class="pnlClass(realOosStats.is.pnl)">{{ formatMoney(realOosStats.is.pnl) }}</td></tr>
+<tr><td>{{ t('colPF') }}</td><td :class="pfClass(realOosStats.is.pf)">{{ realOosStats.is.pf.toFixed(2) }}</td></tr>
+<tr><td>{{ t('colWinRate') }}</td><td>{{ (realOosStats.is.winRate*100).toFixed(1) }}%</td></tr>
+</table>
+</div>
+<div>
+<h4 class="section-title">{{ t('oosOosTitle') }}</h4>
+<table class="kv-table">
+<tr><td>{{ t('colTrades') }}</td><td>{{ realOosStats.oos.n }}</td></tr>
+<tr><td>{{ t('colPnL') }}</td><td :class="pnlClass(realOosStats.oos.pnl)">{{ formatMoney(realOosStats.oos.pnl) }}</td></tr>
+<tr><td>{{ t('colPF') }}</td><td :class="pfClass(realOosStats.oos.pf)">{{ realOosStats.oos.pf.toFixed(2) }}</td></tr>
+<tr><td>{{ t('colWinRate') }}</td><td>{{ (realOosStats.oos.winRate*100).toFixed(1) }}%</td></tr>
+</table>
+</div>
+</div>
+
+<div class="controls" style="margin-top:12px">
+<label>{{ t('oosMode') }}:</label>
+<select v-model="oosMode">
+<option value="chrono">{{ t('oosModeChrono') }}</option>
+<option value="random">{{ t('oosModeRandom') }}</option>
+<option value="random-ranges">{{ t('oosModeRandomRanges') }}</option>
+<option value="ranges">{{ t('oosModeRanges') }}</option>
+<option value="key-ranges">{{ t('oosModeKeyRanges') }}</option>
+</select>
+<template v-if="oosMode==='chrono'">
+<label>{{ t('oosFolds') }}:</label>
+<input type="number" v-model.number="oosFolds" min="2" max="6" step="1" style="width:60px">
+</template>
+<template v-if="oosMode==='random'">
+<label>{{ t('oosIters') }}:</label>
+<input type="number" v-model.number="oosIters" min="20" max="500" step="10" style="width:70px">
+<label>{{ t('oosSplit') }}:</label>
+<input type="number" v-model.number="oosSplit" min="50" max="85" step="5" style="width:60px">
+</template>
+<template v-if="oosMode==='random-ranges'">
+<label>{{ t('oosIters') }}:</label>
+<input type="number" v-model.number="oosIters" min="20" max="500" step="10" style="width:70px">
+<label>{{ t('oosRangeLen') }}:</label>
+<input type="number" v-model.number="oosRangeLen" min="10" max="50" step="5" style="width:60px">
+</template>
+<template v-if="oosMode==='ranges'">
+<label>{{ t('oosRangeBy') }}:</label>
+<select v-model="oosRangesBy">
+<option value="year">{{ t('oosRangeYear') }}</option>
+<option value="equal">{{ t('oosRangeEqual') }}</option>
+</select>
+<input v-if="oosRangesBy==='equal'" type="number" v-model.number="oosRangeCount" min="2" max="12" step="1" style="width:60px">
+</template>
+<button class="btn btn-primary" @click="runOos" :disabled="oosRunning">{{ oosRunning?t('oosRunning'):t('oosRun') }}</button>
+</div>
+
+<div v-if="oosResult">
+<div v-if="oosResult.mode==='chrono'">
+<table class="session-table">
+<thead><tr>
+<th>{{ t('oosFold') }}</th><th>{{ t('oosIsN') }}</th><th>IS {{ t('colPnL') }}</th><th>IS {{ t('colPF') }}</th><th>IS {{ t('colWinRate') }}</th><th>{{ t('oosOosN') }}</th><th>OOS {{ t('colPnL') }}</th><th>OOS {{ t('colPF') }}</th><th>OOS {{ t('colWinRate') }}</th><th>{{ t('oosVerdict') }}</th>
+</tr></thead>
+<tbody>
+<tr v-for="r in oosResult.rows" :key="r.fold">
+<td>{{ t('oosFold') }} {{ r.fold }}/{{ oosResult.rows.length }}</td>
+<td>{{ r.is.n }}</td>
+<td :class="pnlClass(r.is.pnl)">{{ formatMoney(r.is.pnl) }}</td>
+<td :class="pfClass(r.is.pf)">{{ r.is.pf.toFixed(2) }}</td>
+<td>{{ (r.is.winRate*100).toFixed(1) }}%</td>
+<td>{{ r.oos.n }}</td>
+<td :class="pnlClass(r.oos.pnl)">{{ formatMoney(r.oos.pnl) }}</td>
+<td :class="pfClass(r.oos.pf)">{{ r.oos.pf.toFixed(2) }}</td>
+<td>{{ (r.oos.winRate*100).toFixed(1) }}%</td>
+<td :class="r.oos.pnl>0?'value-good':'value-bad'">{{ r.oos.pnl>0?t('oosOk'):t('oosBad') }}</td>
+</tr>
+</tbody>
+</table>
+<div :class="oosChronoVerdictClass(oosResult)" style="margin-top:10px">
+<strong>{{ oosResult.profFolds }}/{{ oosResult.rows.length }} {{ t('oosProfFolds') }}</strong> — {{ t('oosChronoSummary', {avg: formatMoney(oosResult.avgOosPnl), pct: oosResult.profPct.toFixed(0)}) }}
+</div>
+</div>
+
+<div v-else-if="oosResult.mode==='random' || oosResult.mode==='random-ranges'">
+<div class="kpi-grid">
+<div class="kpi"><div class="kpi-label">{{ t('oosIterRun') }}</div><div class="kpi-value">{{ oosResult.iters }}</div></div>
+<div class="kpi"><div class="kpi-label">{{ t('oosProfPct') }}</div><div class="kpi-value" :class="oosResult.profPct>=60?'value-good':oosResult.profPct>=40?'value-mid':'value-bad'">{{ oosResult.profPct.toFixed(1) }}%</div></div>
+<div class="kpi"><div class="kpi-label">{{ t('oosMedOos') }}</div><div class="kpi-value" :class="oosResult.median>=0?'value-good':'value-bad'" style="font-size:18px">{{ formatMoney(oosResult.median) }}</div></div>
+<div class="kpi"><div class="kpi-label">{{ t('oosProfPfPct') }}</div><div class="kpi-value" :class="oosResult.profPfPct>=60?'value-good':oosResult.profPfPct>=40?'value-mid':'value-bad'">{{ oosResult.profPfPct.toFixed(1) }}%</div></div>
+</div>
+<div class="detail-grid">
+<div>
+<h4 class="section-title">{{ t('oosDist') }}</h4>
+<table class="kv-table">
+<tr><td>{{ t('oosMean') }}</td><td :class="pnlClass(oosResult.mean)">{{ formatMoney(oosResult.mean) }}</td></tr>
+<tr><td>{{ t('oosMedian') }}</td><td :class="pnlClass(oosResult.median)">{{ formatMoney(oosResult.median) }}</td></tr>
+<tr><td>{{ t('oosP10') }}</td><td :class="pnlClass(oosResult.p10)">{{ formatMoney(oosResult.p10) }}</td></tr>
+<tr><td>{{ t('oosP90') }}</td><td :class="pnlClass(oosResult.p90)">{{ formatMoney(oosResult.p90) }}</td></tr>
+<tr><td>{{ t('oosWorst') }}</td><td :class="pnlClass(oosResult.worst)">{{ formatMoney(oosResult.worst) }}</td></tr>
+<tr><td>{{ t('oosBest') }}</td><td :class="pnlClass(oosResult.best)">{{ formatMoney(oosResult.best) }}</td></tr>
+<tr><td>{{ t('oosMeanPf') }}</td><td :class="pfClass(oosResult.meanPf)">{{ oosResult.meanPf.toFixed(2) }}</td></tr>
+</table>
+</div>
+<div>
+<h4 class="section-title">{{ t('oosHistTitle') }}</h4>
+<div class="oos-hist">
+<div v-for="(b,i) in oosResult.hist" :key="i" class="oos-hist-bar" :class="b.pnl>=0?'pos':'neg'" :style="{height:Math.max(3,b.pct*100)+'%'}" :title="'n='+b.count"></div>
+</div>
+<div style="display:flex;justify-content:space-between;font-size:10px;color:var(--text-muted);margin-top:4px"><span>{{ formatMoney(oosResult.worst) }}</span><span>0</span><span>{{ formatMoney(oosResult.best) }}</span></div>
+</div>
+</div>
+</div>
+
+<div v-else-if="oosResult.mode==='ranges'">
+<table class="session-table">
+<thead><tr>
+<th>{{ t('oosRange') }}</th><th>{{ t('oosRangeDates') }}</th><th>{{ t('colTrades') }}</th><th>{{ t('colPnL') }}</th><th>{{ t('colPF') }}</th><th>{{ t('colWinRate') }}</th><th>{{ t('colMaxDD') }}</th><th>{{ t('oosVerdict') }}</th>
+</tr></thead>
+<tbody>
+<tr v-for="(r,i) in oosResult.rows" :key="i">
+<td>{{ r.label }}</td>
+<td style="font-size:11px">{{ r.dateRange }}</td>
+<td>{{ r.n }}</td>
+<td :class="pnlClass(r.pnl)">{{ formatMoney(r.pnl) }}</td>
+<td :class="pfClass(r.pf)">{{ r.pf.toFixed(2) }}</td>
+<td>{{ (r.winRate*100).toFixed(1) }}%</td>
+<td :class="ddClass(r.maxDD)">{{ r.maxDD.toFixed(1) }}%</td>
+<td :class="r.pnl>0?'value-good':'value-bad'">{{ r.pnl>0?t('oosOk'):t('oosBad') }}</td>
+</tr>
+</tbody>
+</table>
+<div :class="oosRangesVerdictClass(oosResult)" style="margin-top:10px">
+<strong>{{ oosResult.profitable }}/{{ oosResult.total }} {{ t('oosProfRanges') }}</strong> — {{ t('oosRangesSummary', {prof: oosResult.profitable, total: oosResult.total}) }}
+</div>
+</div>
+
+<div v-else-if="oosResult.mode==='key-ranges'">
+<div class="controls" style="margin-top:0">
+<label>{{ t('oosKeySelect') }}:</label>
+<select v-model="keyOosSelected">
+<option v-for="r in oosResult.regimes" :key="r.id" :value="r.id">{{ r.name }}</option>
+</select>
+<span style="font-size:11px;color:var(--text-muted)">{{ t('oosKeyAutoWorst') }}</span>
+</div>
+<div class="detail-grid" style="margin-top:12px">
+<div>
+<h4 class="section-title">{{ t('oosKeyRangesTitle') }}</h4>
+<table class="session-table">
+<thead><tr>
+<th>{{ t('oosKeyRange') }}</th><th>{{ t('oosKeyRangeWindow') }}</th><th>{{ t('colTrades') }}</th><th>{{ t('colPnL') }}</th><th>{{ t('colPF') }}</th><th>{{ t('colWinRate') }}</th>
+</tr></thead>
+<tbody>
+<tr v-for="r in oosResult.regimes" :key="r.id" :class="{ 'warning': r.id === keyOosSelected }">
+<td>{{ r.name }}</td>
+<td style="font-size:11px">{{ r.window }}</td>
+<td>{{ r.oosN }}</td>
+<td :class="pnlClass(r.oosPnl)">{{ formatMoney(r.oosPnl) }}</td>
+<td :class="pfClass(r.oosPf)">{{ r.oosPf.toFixed(2) }}</td>
+<td>{{ r.winRate.toFixed(1) }}%</td>
+</tr>
+</tbody>
+</table>
+</div>
+<div>
+<h4 class="section-title">{{ t('oosKeySelected') }}</h4>
+<table class="kv-table" v-if="keySelectedRegime">
+<tr><td>{{ t('oosKeyRange') }}</td><td>{{ keySelectedRegime.name }}</td></tr>
+<tr><td>{{ t('oosKeyRangeWindow') }}</td><td>{{ keySelectedRegime.window }}</td></tr>
+<tr><td>{{ t('colTrades') }}</td><td>{{ keySelectedRegime.oosN }}</td></tr>
+<tr><td>{{ t('colPnL') }}</td><td :class="pnlClass(keySelectedRegime.oosPnl)">{{ formatMoney(keySelectedRegime.oosPnl) }}</td></tr>
+<tr><td>{{ t('colPF') }}</td><td :class="pfClass(keySelectedRegime.oosPf)">{{ keySelectedRegime.oosPf.toFixed(2) }}</td></tr>
+<tr><td>{{ t('colWinRate') }}</td><td>{{ keySelectedRegime.winRate.toFixed(1) }}%</td></tr>
+</table>
+</div>
+</div>
+</div>
+
+<div class="info-box" style="margin-top:12px">
+<strong>ⓘ</strong> {{ t('oosNote') }}
+</div>
+</div>
+</div>
+
 </template>
 <div class="disclaimer" v-html="t('disclaimerHtml')"></div>
 </div>
 </div>
 <script>
-const{createApp,ref,computed,onMounted}=Vue;
+const{createApp,ref,reactive,computed,onMounted}=Vue;
 createApp({setup(){
 const strategy=ref(null),loading=ref(false),language=ref('en');
 const stats=ref(null),orders=ref([]);
@@ -351,8 +514,13 @@ function t(key, vars) {
   return str;
 }
 
-// Initial load English
-loadLocale('en');
+// Initial load: browser language as a fallback; SET_LANGUAGE overrides it
+(function(){
+const rawLang = (typeof navigator !== 'undefined' && navigator.language) ? navigator.language : 'en';
+const langBase = String(rawLang).toLowerCase().split(/[-_]/)[0] || 'en';
+language.value = langBase;
+loadLocale(langBase);
+})();
 
 // Default session definitions (UTC hours, will be shifted by tzOffset)
 const defaultSessions=[
@@ -364,18 +532,40 @@ const defaultSessions=[
 ];
 const dayNames=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
 
+// Key market regimes (date windows) used by the 'key-ranges' OOS emulation mode.
+const KEY_RANGES=[
+{id:'covid-crash',nameKey:'keyRangeCovidCrash',start:'2020-02-20',end:'2020-04-30'},
+{id:'covid-recovery',nameKey:'keyRangeCovidRecovery',start:'2020-05-01',end:'2020-12-31'},
+{id:'crisis-2008',nameKey:'keyRangeCrisis2008',start:'2008-09-01',end:'2009-03-31'},
+{id:'chf-2015',nameKey:'keyRangeChf2015',start:'2015-01-01',end:'2015-01-31'},
+{id:'eu-debt-2011',nameKey:'keyRangeEuDebt2011',start:'2011-07-01',end:'2011-12-31'},
+{id:'vol-2018',nameKey:'keyRangeVol2018',start:'2018-01-01',end:'2018-12-31'},
+{id:'inflation-2022',nameKey:'keyRangeInflation2022',start:'2022-01-01',end:'2022-12-31'},
+{id:'rate-shock-2023',nameKey:'keyRangeRateShock2023',start:'2023-03-01',end:'2023-10-31'}
+];
+
 function isValid(d){return d?.projectName?.trim()&&d?.databankName?.trim()&&d?.strategyName?.trim();}
-function parsePL(o){return parseFloat(o.ProfitLoss||o['Profit/Loss'])||0;}
+function parsePL(o){const v=o.ProfitLoss!=null?o.ProfitLoss:o['Profit/Loss'];return (v==null||v===-99999999)?0:(parseFloat(v)||0);}
 function formatMoney(v){if(v==null||!isFinite(v))return'—';const sign=v<0?'-':'';const abs=Math.abs(v);if(abs>=1000)return sign+abs.toLocaleString(undefined,{maximumFractionDigits:0});return sign+abs.toFixed(2);}
 function formatDuration(sec){if(!sec||!isFinite(sec))return'—';const h=Math.floor(sec/3600),m=Math.floor((sec%3600)/60);if(h>24)return Math.floor(h/24)+'d '+(h%24)+'h';if(h>0)return h+'h '+m+'m';return m+'m';}
 function barHeight(val,max){if(!max||max<=0)return 2;return Math.max(2,Math.abs(val)/max*120);}
+
+// Robust timestamp parsing: numeric ms, numeric string, ISO, SQX dotted dates
+function toDate(v){
+if(v==null)return null;
+if(typeof v==='number'){const d=new Date(v);return isFinite(d.getTime())?d:null;}
+if(typeof v==='string'&&/^\d+$/.test(v.trim())){const d=new Date(Number(v));return isFinite(d.getTime())?d:null;}
+const iso=String(v).replace(/\./g,'-').replace(' ','T');
+const d=new Date(iso);
+return isFinite(d.getTime())?d:null;
+}
 
 // Get broker-local hour from an order timestamp
 function getBrokerHour(o,tzOffset){
 const ts=o.OpenTime||o.CloseTime;
 if(!ts)return null;
-const d=new Date(ts);
-if(!isFinite(d.getTime()))return null;
+const d=toDate(ts);
+if(!d)return null;
 const utcH=d.getUTCHours();
 let h=utcH+tzOffset;
 while(h<0)h+=24;
@@ -385,8 +575,8 @@ return h;
 function getBrokerDay(o,tzOffset){
 const ts=o.OpenTime||o.CloseTime;
 if(!ts)return null;
-const d=new Date(ts);
-if(!isFinite(d.getTime()))return null;
+const d=toDate(ts);
+if(!d)return null;
 const utcDay=d.getUTCDay();
 const utcH=d.getUTCHours();
 let adjDay=utcDay;
@@ -493,11 +683,7 @@ for(let d=0;d<7;d++){
 for(let h=0;h<24;h++){
 const c=heatmap[d][h];
 if(c){
-const wins=c.pnl>0?c.trades:0;
-const avgWin=c.trades>0?Math.max(c.pnl,0)/Math.max(wins,1):0;
-const avgLoss=c.trades>0?Math.abs(Math.min(c.pnl,0))/Math.max(c.trades-wins,1):0;
-const winRate=wins/c.trades;
-c.expectancy=(winRate*avgWin)-((1-winRate)*avgLoss);
+c.expectancy=c.trades>0?c.pnl/c.trades:0;
 }
 }
 }
@@ -551,12 +737,226 @@ return{trades:n,pnl,pf,winRate:n>0?wins.length/n:0};
 filterResult.value={orig:compute(orders.value),filt:compute(filteredOrders),excluded:[...excluded]};
 }
 
+/* ===== Out-of-Sample emulation ===== */
+const oosMode=ref('chrono');
+const oosFolds=ref(3);
+const oosIters=ref(100);
+const oosSplit=ref(70);
+const oosRangesBy=ref('year');
+const oosRangeCount=ref(4);
+const oosRangeLen=ref(30);
+const keyOosSelected=ref('');
+const oosResult=ref(null);
+const oosRunning=ref(false);
+
+const hasRealOOS=computed(()=>orders.value.some(o=>o.SampleType===20));
+const realOosStats=computed(()=>{
+const is=orders.value.filter(o=>o.SampleType===10);
+const oos=orders.value.filter(o=>o.SampleType===20);
+return{is:computeStats(is),oos:computeStats(oos)};
+});
+
+function orderTime(o){return toDate(o.CloseTime||o.OpenTime);}
+function fmtDate(v){if(!v)return'—';return String(v.getFullYear()).slice(2)+'-'+String(v.getMonth()+1).padStart(2,'0')+'-'+String(v.getDate()).padStart(2,'0');}
+function statsFromPls(pls){
+const n=pls.length;
+const wins=pls.filter(p=>p>0);
+const losses=pls.filter(p=>p<0);
+const grossP=wins.reduce((a,b)=>a+b,0);
+const grossL=Math.abs(losses.reduce((a,b)=>a+b,0));
+const pf=grossL>0?grossP/grossL:(grossP>0?999:0);
+const pnl=pls.reduce((a,b)=>a+b,0);
+return{n,pnl,pf,winRate:n?wins.length/n:0};
+}
+function computeStats(arr){
+const pls=arr.map(o=>parsePL(o));
+if(!arr.length)return{n:0,pnl:0,pf:0,winRate:0,maxDD:0,avgTrade:0};
+const base=statsFromPls(pls);
+let bal=0,peak=0,maxDD=0;
+for(const p of pls){bal+=p;if(bal>peak)peak=bal;const dd=peak>0?((peak-bal)/peak)*100:0;if(dd>maxDD)maxDD=dd;}
+return{...base,maxDD,avgTrade:base.pnl/base.n};
+}
+function shuffle(arr){
+const a=[...arr];
+for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}
+return a;
+}
+function buildHist(vals,bins=12){
+const mn=Math.min(...vals),mx=Math.max(...vals);
+const span=mx-mn||1;
+const out=Array.from({length:bins},(_,i)=>{
+const lo=mn+span*i/bins,hi=mn+span*(i+1)/bins;
+return{lo,hi,pnl:(lo+hi)/2,count:0};
+});
+for(const v of vals){const idx=Math.min(bins-1,Math.max(0,Math.floor((v-mn)/span*bins)));out[idx].count++;}
+const maxC=Math.max(...out.map(b=>b.count),1);
+out.forEach(b=>{b.pct=b.count/maxC;});
+return out;
+}
+function runChrono(){
+const sorted=[...orders.value].filter(o=>orderTime(o)).sort((a,b)=>orderTime(a)-orderTime(b));
+if(sorted.length<10)return null;
+const k=Math.max(2,Math.min(6,oosFolds.value));
+const foldSize=Math.ceil(sorted.length/k);
+const folds=[];
+for(let i=0;i<k;i++){
+const start=i*foldSize;
+if(start>=sorted.length)break;
+folds.push(sorted.slice(start,Math.min(start+foldSize,sorted.length)));
+}
+const rows=[];
+let startIdx=0;
+for(let i=0;i<folds.length;i++){
+const endIdx=startIdx+folds[i].length;
+const oosArr=sorted.slice(startIdx,endIdx);
+const isArr=sorted.slice(0,startIdx);
+rows.push({fold:i+1,is:computeStats(isArr),oos:computeStats(oosArr)});
+startIdx=endIdx;
+}
+const profFolds=rows.filter(r=>r.oos.n>0&&r.oos.pnl>0).length;
+const withData=rows.filter(r=>r.oos.n>0);
+const avgOosPnl=withData.length?withData.reduce((a,r)=>a+r.oos.pnl,0)/withData.length:0;
+const profPct=rows.length?profFolds/rows.length*100:0;
+return{rows,profFolds,avgOosPnl,profPct};
+}
+function runRandom(){
+const pls=orders.value.map(o=>parsePL(o));
+if(pls.length<10)return null;
+const iters=Math.max(20,Math.min(500,oosIters.value));
+const isPct=Math.max(50,Math.min(85,oosSplit.value))/100;
+const results=[];
+for(let it=0;it<iters;it++){
+const sh=shuffle(pls);
+const nIs=Math.max(1,Math.round(sh.length*isPct));
+const isArr=sh.slice(0,nIs);
+const oosArr=sh.slice(nIs);
+if(!oosArr.length)continue;
+const isS=statsFromPls(isArr);
+const oosS=statsFromPls(oosArr);
+results.push({isPnl:isS.pnl,oosPnl:oosS.pnl,isPf:isS.pf,oosPf:oosS.pf,oosWinRate:oosS.winRate});
+}
+if(!results.length)return null;
+const oosPnls=results.map(r=>r.oosPnl).sort((a,b)=>a-b);
+const pct=(arr,p)=>{const i=Math.min(arr.length-1,Math.max(0,Math.floor(p*(arr.length-1))));return arr[i];};
+const mean=a=>a.reduce((x,y)=>x+y,0)/a.length;
+const median=arr=>arr.length?arr[Math.floor(arr.length/2)]:0;
+const oosPfs=results.map(r=>r.oosPf).filter(v=>isFinite(v));
+const profPct=results.filter(r=>r.oosPnl>0).length/results.length*100;
+const profPfPct=results.filter(r=>r.oosPf>1).length/results.length*100;
+return{
+mode:'random',iters,isPct:isPct*100,profPct,profPfPct,
+mean:mean(oosPnls),median:median(oosPnls),p10:pct(oosPnls,0.10),p90:pct(oosPnls,0.90),
+worst:oosPnls[0],best:oosPnls[oosPnls.length-1],
+meanPf:oosPfs.length?mean(oosPfs):0,medianPf:oosPfs.length?median(oosPfs):0,
+hist:buildHist(oosPnls),baseStats:statsFromPls(pls)
+};
+}
+function runRanges(){
+const sorted=[...orders.value].filter(o=>orderTime(o)).sort((a,b)=>orderTime(a)-orderTime(b));
+if(sorted.length<10)return null;
+let ranges=[];
+if(oosRangesBy.value==='year'){
+const byYear=new Map();
+for(const o of sorted){const y=orderTime(o).getFullYear();if(!byYear.has(y))byYear.set(y,[]);byYear.get(y).push(o);}
+ranges=Array.from(byYear.entries()).sort((a,b)=>a[0]-b[0]).map(([y,arr])=>({label:String(y),arr}));
+}else{
+const k=Math.max(2,Math.min(12,oosRangeCount.value));
+const seg=Math.max(1,Math.ceil(sorted.length/k));
+const totalSegs=Math.ceil(sorted.length/seg);
+for(let i=0;i<sorted.length;i+=seg){
+const idx=ranges.length;
+ranges.push({label:(idx+1)+'/'+totalSegs,arr:sorted.slice(i,i+seg)});
+}
+}
+const rows=ranges.map(r=>{
+const st=computeStats(r.arr);
+const first=orderTime(r.arr[0]),last=orderTime(r.arr[r.arr.length-1]);
+return{label:r.label,dateRange:fmtDate(first)+' — '+fmtDate(last),...st};
+});
+const profitable=rows.filter(r=>r.pnl>0).length;
+return{rows,profitable,total:rows.length,baseStats:computeStats(sorted)};
+}
+function runRandomRanges(){
+const sorted=[...orders.value].filter(o=>orderTime(o)).sort((a,b)=>orderTime(a)-orderTime(b));
+if(sorted.length<20)return null;
+const iters=Math.max(20,Math.min(500,oosIters.value));
+const len=Math.max(10,Math.min(50,oosRangeLen.value));
+const minLen=Math.max(10,Math.round(sorted.length*0.05));
+const maxLen=Math.max(minLen+1,Math.round(sorted.length*len/100));
+const oosPnls=[],oosPfs=[];
+for(let it=0;it<iters;it++){
+const start=Math.floor(Math.random()*Math.max(1,sorted.length-minLen));
+const wantLen=minLen+Math.floor(Math.random()*(maxLen-minLen+1));
+const end=Math.min(sorted.length,start+wantLen);
+const oosArr=sorted.slice(start,end);
+if(oosArr.length<minLen)continue;
+const pls=oosArr.map(o=>parsePL(o));
+const grossP=pls.filter(p=>p>0).reduce((a,b)=>a+b,0);
+const grossL=Math.abs(pls.filter(p=>p<0).reduce((a,b)=>a+b,0));
+oosPfs.push(grossL>0?grossP/grossL:(grossP>0?999:0));
+oosPnls.push(pls.reduce((a,b)=>a+b,0));
+}
+if(!oosPnls.length)return null;
+const sortedPnls=oosPnls.slice().sort((a,b)=>a-b);
+const pct=(arr,p)=>arr[Math.min(arr.length-1,Math.max(0,Math.floor(p*(arr.length-1))))];
+const mean=a=>a.reduce((x,y)=>x+y,0)/a.length;
+const median=arr=>arr.length?arr[Math.floor(arr.length/2)]:0;
+const profPct=oosPnls.filter(v=>v>0).length/oosPnls.length*100;
+const profPfPct=oosPfs.filter(v=>v>1).length/oosPfs.length*100;
+return{mode:'random-ranges',iters,len:Math.round(len),profPct,profPfPct,mean:mean(sortedPnls),median:median(sortedPnls),p10:pct(sortedPnls,0.10),p90:pct(sortedPnls,0.90),worst:sortedPnls[0],best:sortedPnls[sortedPnls.length-1],meanPf:mean(oosPfs),medianPf:median(oosPfs),hist:buildHist(sortedPnls)};
+}
+function runKeyRanges(){
+const sorted=[...orders.value].filter(o=>orderTime(o)).sort((a,b)=>orderTime(a)-orderTime(b));
+if(sorted.length<20)return null;
+const regimes=[];
+for(const kr of KEY_RANGES){
+const t0=new Date(kr.start+'T00:00:00').getTime();
+const t1=new Date(kr.end+'T23:59:59').getTime();
+const oosArr=sorted.filter(o=>{const t=orderTime(o).getTime();return t>=t0&&t<=t1;});
+if(oosArr.length<10)continue;
+const pls=oosArr.map(o=>parsePL(o));
+const wins=pls.filter(p=>p>0);
+const grossP=wins.reduce((a,b)=>a+b,0);
+const grossL=Math.abs(pls.filter(p=>p<0).reduce((a,b)=>a+b,0));
+regimes.push({id:kr.id,name:t(kr.nameKey),window:kr.start+' → '+kr.end,oosN:oosArr.length,oosPnl:pls.reduce((a,b)=>a+b,0),oosPf:grossL>0?grossP/grossL:(grossP>0?999:0),winRate:oosArr.length?wins.length/oosArr.length*100:0});
+}
+if(!regimes.length)return null;
+regimes.sort((a,b)=>a.oosPnl-b.oosPnl);
+if(!keyOosSelected.value||!regimes.some(r=>r.id===keyOosSelected.value))keyOosSelected.value=regimes[0].id;
+return{mode:'key-ranges',regimes,selected:keyOosSelected.value};
+}
+const keySelectedRegime=computed(()=>{
+const r=oosResult.value;
+if(!r||r.mode!=='key-ranges'||!r.regimes)return null;
+return r.regimes.find(x=>x.id===keyOosSelected.value)||r.regimes[0]||null;
+});
+function runOos(){
+if(!orders.value.length)return;
+oosRunning.value=true;
+setTimeout(()=>{
+try{
+let res=null;
+if(oosMode.value==='chrono')res=runChrono();
+else if(oosMode.value==='random')res=runRandom();
+else if(oosMode.value==='random-ranges')res=runRandomRanges();
+else if(oosMode.value==='key-ranges')res=runKeyRanges();
+else res=runRanges();
+if(res)res.mode=oosMode.value;
+oosResult.value=res;
+}catch(err){lastError.value='runOos: '+err.message;logMsg('err','runOos threw: '+err.message);}
+oosRunning.value=false;
+},0);
+}
+function oosChronoVerdictClass(res){return res.profPct>=60?'info-box':res.profPct>=40?'warn-box':'alert-box';}
+function oosRangesVerdictClass(res){return (res.total>0&&res.profitable/res.total>=0.6)?'info-box':(res.total>0&&res.profitable/res.total>=0.4)?'warn-box':'alert-box';}
+
 let loadRid=0;
 function requestAll(){
 if(!isValid(strategy.value))return;
 loadRid++;const rid=loadRid;
 loading.value=true;stats.value=null;orders.value=[];
 filterResult.value=null;
+oosResult.value=null;
 setTimeout(()=>{
 if(rid!==loadRid)return;
 window.parent.postMessage({type:'GET_STATS',params:{resultKey:'Portfolio',direction:'0',sampleType:'127',plType:'10'}},'*');
@@ -570,6 +970,8 @@ function handleMessage(e){
     if (!e.data || !e.data.type) return;
     const type = e.data.type;
     const payload = e.data.data;
+    const theme = e.data.theme;
+    const language = e.data.language;
     logMsg('', type + ' (' + (payload ? (typeof payload === 'object' ? (Array.isArray(payload) ? 'array[' + payload.length + ']' : 'object') : typeof payload) : 'no data') + ')');
     if (window.__vlog) {
       if (type === 'STRATEGY_DATA') window.__vlog('ok', 'STRATEGY_DATA project=' + (payload && payload.projectName) + ' strategy=' + (payload && payload.strategyName));
@@ -580,11 +982,12 @@ function handleMessage(e){
     }
     if (type === 'SET_THEME') { document.documentElement.setAttribute('data-theme', theme); return; }
     if (type === 'SET_LANGUAGE') {
-      const lang = (payload?.language || payload?.data || payload || 'en').toString().trim();
-      language.value = lang;
-      document.documentElement.setAttribute('lang', lang);
+      const rawLang = (language || payload?.language || payload?.data || payload || 'en').toString().trim();
+      const langBase = String(rawLang).toLowerCase().split(/[-_]/)[0] || 'en';
+      language.value = langBase;
+      document.documentElement.setAttribute('lang', langBase);
       localeVersion.value++;
-      loadLocale(lang).then(() => { localeVersion.value++; });
+      loadLocale(langBase).then(() => { localeVersion.value++; });
       return;
     }
     if (type === 'STRATEGY_DATA') { strategy.value = payload; logMsg(payload && isValid(payload) ? 'ok' : 'warn', 'STRATEGY_DATA valid=' + (payload && isValid(payload)) + (payload && payload.strategyName ? ' name=' + payload.strategyName : '')); if (isValid(payload)) requestAll(); return; }
@@ -608,7 +1011,7 @@ document.documentElement.setAttribute('data-theme',pd?'dark':'light');
 window.addEventListener('message',handleMessage);
 });
 
-return{strategy,loading,analysis,t,tzOffset,alertThreshold,filterMode,excludedSessions,filterResult,runFilter,formatMoney,barHeight,cellClass,cellLabel,cellTooltip,dayNames,sessionRowClass,pnlClass,pfClass,ddClass,barFillClass,deltaPnlClass,deltaPfClass,filterNetClass,heatmapGrid,debugLog,showDebug,lastError,toggleDebug};
+return{strategy,loading,analysis,t,tzOffset,alertThreshold,filterMode,excludedSessions,filterResult,runFilter,formatMoney,formatDuration,barHeight,cellClass,cellLabel,cellTooltip,dayNames,sessionRowClass,pnlClass,pfClass,ddClass,barFillClass,deltaPnlClass,deltaPfClass,filterNetClass,heatmapGrid,debugLog,showDebug,lastError,toggleDebug,hasRealOOS,realOosStats,oosMode,oosFolds,oosIters,oosSplit,oosRangesBy,oosRangeCount,oosRangeLen,keyOosSelected,keySelectedRegime,oosResult,oosRunning,runOos,oosChronoVerdictClass,oosRangesVerdictClass};
 }}).mount('#app');
 </script>
 </body>

@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="en" data-theme="light">
 
 <head>
@@ -299,6 +299,11 @@
             background: var(--bg-surface-2);
         }
 
+        table.metric-table tr.sel td {
+            background: var(--bg-surface-2);
+            font-weight: 600;
+        }
+
         .delta-positive { color: var(--success); }
         .delta-negative { color: var(--danger); }
         .delta-mild     { color: var(--warning); }
@@ -408,6 +413,61 @@
             text-align: center;
             padding: 0 20px;
         }
+
+        /* ===== Emulation controls ===== */
+        .mode-toggle { display: flex; gap: 8px; margin-bottom: 12px; }
+        .mode-btn {
+            padding: 6px 14px; border-radius: 5px; border: 1px solid var(--border-color);
+            background: var(--bg-surface); color: var(--text-muted); cursor: pointer;
+            font-size: 12px; font-weight: 600; font-family: inherit;
+        }
+        .mode-btn:hover { background: var(--bg-surface-2); }
+        .mode-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+
+        .emu-controls {
+            background: var(--bg-surface); border: 1px solid var(--border-color);
+            border-radius: 6px; padding: 12px 14px; margin-bottom: 16px;
+            box-shadow: var(--card-shadow);
+        }
+        .emu-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+        .emu-row label { font-size: 12px; font-weight: 600; color: var(--text-muted); }
+        .emu-row select, .emu-row input {
+            background: var(--bg-surface); color: var(--text-main);
+            border: 1px solid var(--border-color); border-radius: 4px;
+            padding: 4px 8px; font-size: 12px; font-family: inherit; width: 68px;
+        }
+        .emu-row select { width: auto; }
+        .btn-run {
+            padding: 6px 14px; border-radius: 5px; border: 1px solid var(--primary);
+            background: var(--primary); color: #fff; cursor: pointer; font-size: 12px;
+            font-weight: 600; font-family: inherit;
+        }
+        .btn-run:hover { background: var(--primary-hover); }
+        .btn-run:disabled { opacity: 0.5; cursor: not-allowed; }
+        .emu-hint { font-size: 11px; color: var(--text-muted); margin-top: 8px; line-height: 1.5; }
+        .emu-error { font-size: 12px; color: var(--danger); margin-top: 8px; }
+.rand-lbl { font-size: 11px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.04em; }
+        .rand-val { font-size: 20px; font-weight: 700; margin-top: 2px; }
+
+        /* Degradation depth analysis */
+        .chart-legend { display: flex; gap: 16px; margin-bottom: 8px; font-size: 12px; }
+        .legend-item { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; }
+        .legend-dot { width: 12px; height: 12px; border-radius: 3px; display: inline-block; }
+        .chart-wrap { position: relative; width: 100%; }
+        .chart-wrap canvas { display: block; width: 100%; height: 240px; }
+        .chart-note { font-size: 11px; color: var(--text-muted); margin-top: 8px; line-height: 1.5; }
+        .boot-grid { display: flex; gap: 24px; margin-bottom: 10px; }
+        .boot-item { text-align: center; }
+        .boot-dist { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 4px; }
+        .boot-grade { font-size: 12px; font-weight: 700; padding: 3px 10px; border-radius: 4px; }
+        .boot-A { background: var(--grade-A-bg); color: var(--grade-A-fg); }
+        .boot-B { background: var(--grade-B-bg); color: var(--grade-B-fg); }
+        .boot-C { background: var(--grade-C-bg); color: var(--grade-C-fg); }
+        .boot-D { background: var(--grade-D-bg); color: var(--grade-D-fg); }
+        .boot-F { background: var(--grade-F-bg); color: var(--grade-F-fg); }
+        .deps-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+        .deps-subtitle { font-size: 12px; font-weight: 600; margin: 0 0 8px 0; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.04em; }
+        @media (max-width: 720px) { .deps-grid { grid-template-columns: 1fr; } }
     </style>
 </head>
 
@@ -423,13 +483,9 @@
           <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
             <span style="font-size:24px;">📊</span>
             <div style="flex:1;min-width:200px;">
-              <h3 style="margin:0 0 6px 0;font-size:15px;font-weight:600;">OOS Degradation Scorecard</h3>
+              <h3 style="margin:0 0 6px 0;font-size:15px;font-weight:600;">{{ t('pluginInfoTitle') }}</h3>
               <p style="margin:0;font-size:12px;opacity:0.95;line-height:1.5;">
-                <strong>Compara IS vs OOS</strong> y detecta overfit. Score 0-100 con grado A-F. 
-                Evalúa adecuación muestra OOS (Strong/Sufficient/Weak/Inadequate). 
-                10 métricas: PF, R-Expectancy, Win Rate, Max DD%, Ret/DD, Sharpe, SQN, Stability, Profit/Month, Symmetry. 
-                Hallazgos narrativos auto-generados (PF flip, expectancy flip, DD doubled, Sharpe negative, OOS unprofitable). 
-                Tooltips por métrica con umbrales Weak/OK/Good.
+                {{ t('pluginInfoDesc') }}
               </p>
             </div>
             <span style="font-size:11px;opacity:0.8;padding:4px 10px;background:rgba(255,255,255,0.2);border-radius:12px;">GET_STATS (IS + OOS)</span>
@@ -437,12 +493,156 @@
         </div>
 
         <!-- Initial / loading / no-data states use a centered placeholder -->
-        <div v-if="status === 'no-strategy'" class="placeholder">{{ t('noStrategySelected') }}</div>
-        <div v-else-if="status === 'loading'" class="placeholder">{{ t('loading') }}</div>
-        <div v-else-if="status === 'no-is'" class="placeholder">{{ t('noIsBanner') }}</div>
-        <div v-else-if="status === 'no-oos'" class="placeholder">{{ t('noOosBanner') }}</div>
+        <div v-if="view === 'no-strategy'" class="placeholder">{{ t('noStrategySelected') }}</div>
+        <div v-else-if="view === 'loading'" class="placeholder">{{ t('loading') }}</div>
+        <div v-else-if="view === 'no-data'" class="placeholder">{{ t('noDataBanner') }}</div>
 
         <div v-else class="main-scroll">
+            <!-- Emulated banner (when comparing emulated IS/OOS splits) -->
+            <div v-if="isEmulated" :class="['banner', 'warn']">
+                <div class="banner-icon">🧪</div>
+                <div class="banner-body">
+                    <div class="banner-title">{{ t('emuBannerTitle') }}</div>
+                    <div>{{ t('emuBannerDesc') }}</div>
+                </div>
+            </div>
+
+            <!-- Real vs stress-test toggle (only when a real IS/OOS split exists) -->
+            <div v-if="hasRealPair" class="mode-toggle">
+                <button class="mode-btn" :class="{active: mode === 'real'}" @click="mode = 'real'">{{ t('modeReal') }}</button>
+                <button class="mode-btn" :class="{active: mode === 'emulated'}" @click="mode = 'emulated'">{{ t('modeEmulated') }}</button>
+            </div>
+
+            <!-- Emulation controls -->
+            <div v-if="isEmulated" class="emu-controls">
+                <div class="emu-row">
+                    <label>{{ t('emuMode') }}:</label>
+                    <select v-model="emuMode">
+                        <option value="chrono">{{ t('emuModeChrono') }}</option>
+                        <option value="random">{{ t('emuModeRandom') }}</option>
+                        <option value="random-ranges">{{ t('emuModeRandomRanges') }}</option>
+                        <option value="ranges">{{ t('emuModeRanges') }}</option>
+                        <option value="key-ranges">{{ t('emuModeKeyRanges') }}</option>
+                    </select>
+                    <template v-if="emuMode === 'chrono'">
+                        <label>{{ t('emuFolds') }}:</label>
+                        <input type="number" v-model.number="emuFolds" min="2" max="6" step="1">
+                    </template>
+                    <template v-if="emuMode === 'random'">
+                        <label>{{ t('emuIters') }}:</label>
+                        <input type="number" v-model.number="emuIters" min="20" max="500" step="10">
+                        <label>{{ t('emuSplit') }}:</label>
+                        <input type="number" v-model.number="emuSplit" min="50" max="85" step="5">
+                    </template>
+                    <template v-if="emuMode === 'random-ranges'">
+                        <label>{{ t('emuIters') }}:</label>
+                        <input type="number" v-model.number="emuIters" min="20" max="500" step="10">
+                        <label>{{ t('emuRangeLen') }}:</label>
+                        <input type="number" v-model.number="emuRangeLen" min="10" max="50" step="5">
+                    </template>
+                    <template v-if="emuMode === 'ranges'">
+                        <label>{{ t('emuRangeBy') }}:</label>
+                        <select v-model="emuRangeBy">
+                            <option value="year">{{ t('emuRangeYear') }}</option>
+                            <option value="equal">{{ t('emuRangeEqual') }}</option>
+                        </select>
+                        <input v-if="emuRangeBy === 'equal'" type="number" v-model.number="emuRangeCount" min="2" max="12" step="1">
+                    </template>
+                    <button class="btn-run" @click="runEmulation" :disabled="emuRunning">{{ emuRunning ? t('emuRunning') : t('emuRun') }}</button>
+                </div>
+                <div class="emu-hint">{{ t('emuHint') }}</div>
+                <div v-if="emuError" class="emu-error">{{ emuError }}</div>
+            </div>
+
+            <!-- Run hint when emulated and nothing run yet -->
+            <div v-if="isEmulated && !activeIsStats" :class="['banner', 'info']">
+                <div class="banner-icon">i</div>
+                <div class="banner-body">
+                    <div class="banner-title">{{ t('emuRunHint') }}</div>
+                    <div>{{ t('emuRunHintDesc') }}</div>
+                </div>
+            </div>
+
+            <!-- Walk-forward summary (chrono mode) -->
+            <div v-if="emuResult && emuResult.folds && emuResult.folds.length" class="metric-card">
+                <h3 class="metric-card-title">{{ t('wfTitle') }} <span style="font-weight:400;font-size:12px;color:var(--text-muted)">{{ t('wfSub', {avg: emuResult.avgScore}) }}</span></h3>
+                <table class="metric-table">
+                    <thead><tr><th>{{ t('wfFold') }}</th><th>{{ t('wfIsN') }}</th><th>{{ t('wfOosN') }}</th><th>{{ t('wfOosPnl') }}</th><th>{{ t('wfOosPf') }}</th><th>{{ t('wfScore') }}</th><th>{{ t('wfGrade') }}</th></tr></thead>
+                    <tbody>
+                        <tr v-for="r in emuResult.folds" :key="r.fold">
+                            <td>{{ t('wfFold') }} {{ r.fold }}</td>
+                            <td>{{ r.isN }}</td>
+                            <td>{{ r.oosN }}</td>
+                            <td :class="r.oosPnl >= 0 ? 'delta-positive' : 'delta-negative'">{{ fmtMoney(r.oosPnl) }}</td>
+                            <td :class="r.oosPf >= 1 ? 'delta-positive' : 'delta-negative'">{{ r.oosPf.toFixed(2) }}</td>
+                            <td>{{ r.score }}</td>
+                            <td><strong>{{ r.grade }}</strong></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Ranges summary -->
+            <div v-if="emuResult && emuResult.ranges && emuResult.ranges.length" class="metric-card">
+                <h3 class="metric-card-title">{{ t('emuRangesTitle') }}</h3>
+                <table class="metric-table">
+                    <thead><tr><th>{{ t('emuRange') }}</th><th>{{ t('emuRangeDates') }}</th><th>{{ t('emuRangeN') }}</th><th>{{ t('emuRangePnl') }}</th><th>{{ t('emuRangePf') }}</th><th>{{ t('emuRangeWr') }}</th><th>{{ t('emuRangeDd') }}</th></tr></thead>
+                    <tbody>
+                        <tr v-for="(r, i) in emuResult.ranges" :key="i">
+                            <td>{{ r.label }} <span v-if="i === emuResult.ranges.length - 1" style="color:var(--danger);font-weight:600">(OOS)</span></td>
+                            <td>{{ r.dateRange }}</td>
+                            <td>{{ r.trades }}</td>
+                            <td :class="r.pnl >= 0 ? 'delta-positive' : 'delta-negative'">{{ fmtMoney(r.pnl) }}</td>
+                            <td :class="r.pf >= 1 ? 'delta-positive' : 'delta-negative'">{{ r.pf.toFixed(2) }}</td>
+                            <td>{{ r.wr.toFixed(1) }}%</td>
+                            <td :class="r.dd > 20 ? 'delta-negative' : r.dd > 10 ? 'delta-mild' : 'delta-positive'">{{ r.dd.toFixed(1) }}%</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Random / random-ranges distribution summary -->
+            <div v-if="emuResult && (emuResult.mode === 'random' || emuResult.mode === 'random-ranges')" class="metric-card">
+                <h3 class="metric-card-title">{{ t('randDistTitle') }}</h3>
+                <div style="display:flex;gap:28px;flex-wrap:wrap;">
+                    <div><span class="rand-lbl">{{ t('randMedian') }}</span><div class="rand-val">{{ emuResult.medianScore }}</div></div>
+                    <div><span class="rand-lbl">{{ t('randBest') }}</span><div class="rand-val">{{ emuResult.bestScore }}</div></div>
+                    <div><span class="rand-lbl">{{ t('randWorst') }}</span><div class="rand-val">{{ emuResult.worstScore }}</div></div>
+                    <div><span class="rand-lbl">{{ t('randAB') }}</span><div class="rand-val">{{ emuResult.abPct }}%</div></div>
+                </div>
+                <div style="font-size:12px;color:var(--text-muted);margin-top:10px;">
+                    {{ emuResult.mode === 'random-ranges' ? t('randDistDescRR', {iters: emuResult.iterations, len: emuResult.len}) : t('randDistDesc', {iters: emuResult.iterations, isPct: emuResult.isPct}) }}
+                </div>
+            </div>
+
+            <!-- Key market periods summary -->
+            <div v-if="emuResult && emuResult.mode === 'key-ranges' && emuResult.regimes.length" class="metric-card">
+                <h3 class="metric-card-title">{{ t('emuKeyRangesTitle') }}</h3>
+                <div class="emu-row" style="margin-bottom:10px;">
+                    <label>{{ t('emuKeySelect') }}:</label>
+                    <select v-model="keySelected" style="width:auto;background:var(--bg-surface);color:var(--text-main);border:1px solid var(--border-color);border-radius:4px;padding:4px 8px;font-size:12px;font-family:inherit;">
+                        <option v-for="r in emuResult.regimes" :key="r.id" :value="r.id">{{ r.name }} ({{ r.grade }})</option>
+                    </select>
+                </div>
+                <div style="font-size:11px;color:var(--text-muted);margin-bottom:10px;">{{ t('emuKeyAutoWorst') }}</div>
+                <table class="metric-table">
+                    <thead><tr>
+                        <th>{{ t('emuKeyRange') }}</th><th>{{ t('emuKeyRangeWindow') }}</th><th>{{ t('emuKeyRangeOosN') }}</th><th>{{ t('emuKeyRangeOosPnl') }}</th><th>{{ t('emuKeyRangeOosPf') }}</th><th>{{ t('emuKeyRangeScore') }}</th><th>{{ t('emuKeyRangeGrade') }}</th>
+                    </tr></thead>
+                    <tbody>
+                        <tr v-for="r in emuResult.regimes" :key="r.id" :class="{ 'sel': r.id === keySelected }">
+                            <td>{{ r.name }}</td>
+                            <td style="font-size:11px">{{ r.window }}</td>
+                            <td>{{ r.oosN }}</td>
+                            <td :class="r.oosPnl >= 0 ? 'delta-positive' : 'delta-negative'">{{ fmtMoney(r.oosPnl) }}</td>
+                            <td :class="r.oosPf >= 1 ? 'delta-positive' : 'delta-negative'">{{ r.oosPf.toFixed(2) }}</td>
+                            <td>{{ r.score }}</td>
+                            <td><strong>{{ r.grade }}</strong></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
             <!-- Adequacy banner -->
             <div v-if="adequacy" :class="['banner', adequacy.bannerKind]">
                 <div class="banner-icon">{{ adequacy.icon }}</div>
@@ -450,8 +650,18 @@
                     <div class="banner-title">{{ t(adequacy.labelKey) }}</div>
                     <div>{{ t(adequacy.descKey, { n: oosTradeCount }) }}</div>
                 </div>
+</div>
+
+            <!-- Significance banner -->
+            <div v-if="significance" :class="['banner', significance.signif ? (significance.dir === 'degrade' ? 'danger' : 'success') : 'warn']">
+                <div class="banner-icon">{{ significance.signif ? (significance.dir === 'degrade' ? '✗' : '✓') : '~' }}</div>
+                <div class="banner-body">
+                    <div class="banner-title">{{ significance.signif ? (significance.dir === 'degrade' ? t('sigDegradeTitle') : t('sigImproveTitle')) : t('sigNoiseTitle') }}</div>
+                    <div>{{ t('sigDesc', { p: significance.p.toFixed(3), d: Math.abs(significance.d).toFixed(2), n1: significance.n1, n2: significance.n2 }) }}</div>
+                </div>
             </div>
 
+            <template v-if="activeIsStats && activeOosStats">
             <!-- Grade + Findings -->
             <div class="top-row">
                 <div :class="['grade-tile', 'grade-' + grade.letter]">
@@ -514,15 +724,462 @@
                             <td>—</td>
                         </tr>
                     </tbody>
-                </table>
+</table>
             </div>
+
+            <!-- Equity curves overlay -->
+            <div class="metric-card" v-if="activeTrades && activeTrades.oosOrders.length >= 2">
+                <h3 class="metric-card-title">{{ t('eqTitle') }}</h3>
+                <div class="chart-legend">
+                    <span class="legend-item"><span class="legend-dot" style="background:#3b82f6"></span>{{ t('colIS') }}</span>
+                    <span class="legend-item"><span class="legend-dot" style="background:#ef4444"></span>{{ t('colOOS') }}</span>
+                </div>
+                <div class="chart-wrap"><canvas id="degEquityCanvas"></canvas></div>
+                <div class="chart-note">{{ t('eqNote') }}</div>
+            </div>
+
+            <!-- Radar -->
+            <div class="metric-card" v-if="activeIsStats && activeOosStats">
+                <h3 class="metric-card-title">{{ t('radarTitle') }}</h3>
+                <div class="chart-legend">
+                    <span class="legend-item"><span class="legend-dot" style="background:#3b82f6"></span>{{ t('colIS') }}</span>
+                    <span class="legend-item"><span class="legend-dot" style="background:#ef4444"></span>{{ t('colOOS') }}</span>
+                </div>
+                <div class="chart-wrap"><canvas id="degRadarCanvas"></canvas></div>
+                <div class="chart-note">{{ t('radarNote') }}</div>
+            </div>
+
+            <!-- Bootstrap confidence -->
+            <div class="metric-card" v-if="bootGrade">
+                <h3 class="metric-card-title">{{ t('bootTitle') }}</h3>
+                <div class="boot-grid">
+                    <div class="boot-item"><span class="rand-lbl">{{ t('bootP5') }}</span><div class="rand-val">{{ bootGrade.p5 }}</div></div>
+                    <div class="boot-item"><span class="rand-lbl">{{ t('bootMedian') }}</span><div class="rand-val">{{ bootGrade.p50 }}</div></div>
+                    <div class="boot-item"><span class="rand-lbl">{{ t('bootP95') }}</span><div class="rand-val">{{ bootGrade.p95 }}</div></div>
+                </div>
+                <div class="boot-dist">
+                    <span v-for="g in ['A', 'B', 'C', 'D', 'F']" :key="g" class="boot-grade" :class="'boot-' + g">{{ g }}: {{ bootGrade.dist[g] }}%</span>
+                </div>
+                <div class="chart-note">{{ t('bootNote', { iters: bootGrade.iters }) }}</div>
+            </div>
+
+            <!-- Symbol / direction degradation -->
+            <div class="metric-card" v-if="degradationDeps">
+                <h3 class="metric-card-title">{{ t('depsTitle') }}</h3>
+                <div class="deps-grid">
+                    <div>
+                        <h4 class="deps-subtitle">{{ t('depsSymbols') }}</h4>
+                        <table class="metric-table">
+                            <thead><tr><th>{{ t('colMetric') }}</th><th>{{ t('colIS') }}</th><th>{{ t('colOOS') }}</th><th>Δ%</th></tr></thead>
+                            <tbody>
+                                <tr v-for="s in degradationDeps.symbols" :key="s.sym">
+                                    <td>{{ s.sym }}</td>
+                                    <td :class="s.isPnl >= 0 ? 'delta-positive' : 'delta-negative'">{{ fmtMoney(s.isPnl) }}</td>
+                                    <td :class="s.oosPnl >= 0 ? 'delta-positive' : 'delta-negative'">{{ fmtMoney(s.oosPnl) }}</td>
+                                    <td :class="s.delta >= 0 ? 'delta-positive' : 'delta-negative'">{{ s.deltaPct === null ? '—' : (s.deltaPct >= 0 ? '+' : '') + s.deltaPct.toFixed(0) + '%' }}</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <div>
+                        <h4 class="deps-subtitle">{{ t('depsDirection') }}</h4>
+                        <table class="metric-table">
+                            <thead><tr><th>{{ t('colMetric') }}</th><th>{{ t('colIS') }}</th><th>{{ t('colOOS') }}</th><th>Δ%</th></tr></thead>
+                            <tbody>
+                                <tr v-for="d in degradationDeps.directions" :key="d.key">
+                                    <td>{{ d.label }}</td>
+                                    <td :class="d.isPnl >= 0 ? 'delta-positive' : 'delta-negative'">{{ fmtMoney(d.isPnl) }}</td>
+                                    <td :class="d.oosPnl >= 0 ? 'delta-positive' : 'delta-negative'">{{ fmtMoney(d.oosPnl) }}</td>
+                                    <td :class="d.delta >= 0 ? 'delta-positive' : 'delta-negative'">{{ d.deltaPct === null ? '—' : (d.deltaPct >= 0 ? '+' : '') + d.deltaPct.toFixed(0) + '%' }}</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Annual degradation -->
+            <div class="metric-card" v-if="annualDegradation && annualDegradation.length">
+                <h3 class="metric-card-title">{{ t('annualTitle') }}</h3>
+                <table class="metric-table">
+                    <thead><tr><th>{{ t('annualYear') }}</th><th>{{ t('colTrades') }}</th><th>{{ t('colPnL') }}</th><th>{{ t('colPF') }}</th><th>{{ t('colScore') }}</th><th>{{ t('colGrade') }}</th></tr></thead>
+                    <tbody>
+                        <tr v-for="r in annualDegradation" :key="r.year">
+                            <td>{{ r.year }}</td>
+                            <td>{{ r.trades }}</td>
+                            <td :class="r.pnl >= 0 ? 'delta-positive' : 'delta-negative'">{{ fmtMoney(r.pnl) }}</td>
+                            <td :class="r.pf >= 1 ? 'delta-positive' : 'delta-negative'">{{ r.pf.toFixed(2) }}</td>
+                            <td>{{ r.score }}</td>
+                            <td><strong>{{ r.grade }}</strong></td>
+                        </tr>
+                    </tbody>
+                </table>
+                <div class="chart-note">{{ t('annualNote') }}</div>
+            </div>
+            </template>
         </div>
 
         <div class="disclaimer" v-html="tHtml('disclaimerHtml')"></div>
     </div>
 
     <script>
-        const { createApp, ref, computed, reactive, onMounted, onUnmounted } = Vue;
+        const { createApp, ref, computed, reactive, watch, nextTick, onMounted, onUnmounted } = Vue;
+
+        const INLINE_LOCALES = {"en":{
+  "title": "IS ↔ OOS Degradation Scorecard",
+  "subtitle": "Compares In-Sample and Out-of-Sample performance to detect overfit and quantify how well the strategy survives unseen data.",
+  "pluginInfoTitle": "OOS Degradation Scorecard",
+  "pluginInfoDesc": "Compares IS vs OOS and detects overfit. Score 0-100 with A-F grade. Evaluates OOS sample adequacy (Strong/Sufficient/Weak/Inadequate). 10 metrics: PF, R-Expectancy, Win Rate, Max DD%, Ret/DD, Sharpe, SQN, Stability, Profit/Month, Symmetry. Auto-generated narrative findings (PF flip, expectancy flip, DD doubled, Sharpe negative, OOS unprofitable). Per-metric tooltips with Weak/OK/Good thresholds.",
+
+  "noStrategySelected": "Select a strategy in the databank to begin.",
+  "loading": "Loading In-Sample and Out-of-Sample stats…",
+  "noOosBanner": "This backtest has no Out-of-Sample period. The scorecard requires an IS/OOS split to compute degradation.",
+  "noIsBanner": "This backtest has no In-Sample trades. Cannot compute degradation without an IS baseline.",
+  "noDataBanner": "No usable data found. The backtest has neither a real IS/OOS split nor enough trades (≥10 with valid timestamps) to emulate one.",
+
+  "emuBannerTitle": "Emulated Out-of-Sample",
+  "emuBannerDesc": "This backtest has no real Out-of-Sample period, so the scorecard below compares an artificially emulated IS/OOS split created from the full trade history. It is a robustness stress test — not a true out-of-sample result.",
+  "modeReal": "Real IS/OOS",
+  "modeEmulated": "Stress test · simulate ranges",
+  "emuMode": "Emulation mode",
+  "emuModeChrono": "Chronological walk-forward",
+  "emuModeRandom": "Random split (Monte Carlo)",
+  "emuModeRandomRanges": "Random date ranges",
+  "emuModeRanges": "Key ranges (period split)",
+  "emuModeKeyRanges": "Key market periods (COVID, 2008…)",
+  "emuFolds": "Folds",
+  "emuIters": "Iterations",
+  "emuSplit": "In-sample %",
+  "emuRangeLen": "OOS size %",
+  "emuRangeBy": "Split by",
+  "emuRangeYear": "Year",
+  "emuRangeEqual": "Equal segments",
+  "emuRun": "Run emulation",
+  "emuRunning": "Running…",
+  "emuHint": "Emulation splits the full trade history into an In-Sample and an Out-of-Sample subset, then grades the degradation with the same scorecard as real IS/OOS data.",
+  "emuNotEnough": "Not enough trades (need ≥ 20 with valid timestamps) to emulate an OOS split.",
+  "emuRunHint": "Run an emulation to see the degradation scorecard.",
+  "emuRunHintDesc": "Choose a mode above and click “Run emulation”. The resulting IS/OOS split is graded with the same A–F scorecard.",
+  "wfTitle": "Walk-forward breakdown",
+  "wfSub": "avg score across folds: {avg}",
+  "wfFold": "Fold",
+  "wfIsN": "IS trades",
+  "wfOosN": "OOS trades",
+  "wfOosPnl": "OOS P&L",
+  "wfOosPf": "OOS PF",
+  "wfScore": "Score",
+  "wfGrade": "Grade",
+  "emuRangesTitle": "Key ranges (period split)",
+  "emuRange": "Range",
+  "emuRangeDates": "Period",
+  "emuRangeN": "Trades",
+  "emuRangePnl": "P&L",
+  "emuRangePf": "PF",
+  "emuRangeWr": "Win %",
+  "emuRangeDd": "Max DD %",
+  "randDistTitle": "Monte Carlo distribution",
+  "randMedian": "Median score",
+  "randBest": "Best split",
+  "randWorst": "Worst split",
+  "randAB": "A/B splits",
+  "randDistDesc": "{iters} random IS/OOS splits at {isPct}% in-sample. The scorecard below uses the split closest to the median score.",
+  "randDistDescRR": "{iters} random date ranges with ~{len}% of trades as OOS. The scorecard below uses the range closest to the median score.",
+  "emuChronoLabel": "Walk-forward · {k} folds · last {oosN} of {total} trades as OOS",
+  "emuRandomLabel": "Random split · {iters} iterations at {isPct}% in-sample",
+  "emuRandomRangesLabel": "Random ranges · {iters} iterations · ~{len}% OOS",
+  "emuRangesLabel": "Period split · {n} ranges · testing on {oosLabel} as OOS",
+  "emuKeyRangesTitle": "Key market periods",
+  "emuKeyRange": "Period",
+  "emuKeyRangeWindow": "Window",
+  "emuKeyRangeOosN": "OOS trades",
+  "emuKeyRangeOosPnl": "OOS P&L",
+  "emuKeyRangeOosPf": "OOS PF",
+  "emuKeyRangeScore": "Score",
+  "emuKeyRangeGrade": "Grade",
+  "emuKeySelect": "Period to grade",
+  "emuKeyAutoWorst": "The scorecard shows the worst period (most stressful). You can change it below.",
+  "keyRangeCovidCrash": "COVID crash",
+  "keyRangeCovidRecovery": "COVID recovery",
+  "keyRangeCrisis2008": "2008 crisis",
+  "keyRangeChf2015": "CHF shock 2015",
+  "keyRangeEuDebt2011": "EU debt crisis 2011",
+  "keyRangeVol2018": "2018 volatility",
+  "keyRangeInflation2022": "2022 inflation",
+  "keyRangeRateShock2023": "2023 rate shock",
+
+  "adequacyStrongLabel": "Strong sample",
+  "adequacyStrongDesc": "{n} OOS trades — large enough for confident interpretation.",
+  "adequacySufficientLabel": "Sufficient sample",
+  "adequacySufficientDesc": "{n} OOS trades — enough for general direction, treat exact numbers with care.",
+  "adequacyWeakLabel": "Weak sample",
+  "adequacyWeakDesc": "Only {n} OOS trades — statistically weak. The grade is informative but not conclusive.",
+  "adequacyInadequateLabel": "Inadequate sample",
+  "adequacyInadequateDesc": "Only {n} OOS trades — too few to draw any conclusion. Treat the grade as anecdotal.",
+
+  "gradeLabel": "Grade",
+  "scoreLabel": "Score",
+  "gradeATag": "Fully preserved",
+  "gradeBTag": "Held up with minor decay",
+  "gradeCTag": "Mixed — some metrics decayed",
+  "gradeDTag": "Significant degradation",
+  "gradeFTag": "Likely overfit",
+
+  "findingsTitle": "Findings",
+  "findingsEmpty": "No notable findings.",
+  "findingAllStrong": "All key metrics within 10% of In-Sample — strong continuation.",
+  "findingPfFlip": "Profit Factor fell below 1.0 — strategy is unprofitable Out-of-Sample.",
+  "findingExpectancyFlip": "Expectancy flipped sign — average trade is now a loss.",
+  "findingSharpeFlip": "Sharpe Ratio fell below zero — risk-adjusted return is negative.",
+  "findingDdDoubled": "Max drawdown more than doubled ({isVal} → {oosVal}).",
+  "findingOosUnprofitable": "Out-of-Sample period is unprofitable.",
+  "findingMetricGood": "{label} held up ({isVal} → {oosVal}).",
+  "findingMetricWarn": "{label} decayed {deltaPct}% ({isVal} → {oosVal}).",
+  "findingMetricBad": "{label} collapsed ({isVal} → {oosVal}).",
+
+  "metricComparisonTitle": "Metric Comparison",
+  "colMetric": "Metric",
+  "colIS": "In-Sample",
+  "colOOS": "Out-of-Sample",
+  "colDelta": "Δ%",
+  "colScore": "Score",
+
+  "metricProfitFactor": "Profit Factor",
+  "metricProfitFactorTip": "Profit Factor — gross profit ÷ gross loss.\nA drop >20% from IS to OOS suggests the edge weakened.\nA flip below 1.0 means the strategy is unprofitable on unseen data.",
+
+  "metricRExpectancy": "R-Expectancy",
+  "metricRExpectancyTip": "R-Expectancy — average trade measured in units of risk.\nMeasures the edge per unit risked, independent of position size.\nA sign flip means the strategy now loses money per trade on average.",
+
+  "metricWinningPct": "Win Rate",
+  "metricWinningPctTip": "Win Rate — percentage of profitable trades.\nA drop of a few percentage points is normal noise; a drop >10pp is significant.\nWin rate alone can mislead — combine with average win/loss size.",
+
+  "metricPctDrawdown": "Max Drawdown %",
+  "metricPctDrawdownTip": "Max Drawdown % — worst peak-to-valley equity loss in percent.\nIf OOS DD is materially larger than IS DD, the realised risk profile is worse than training implied.\nA doubling is a serious red flag.",
+
+  "metricReturnDDRatio": "Return / DD",
+  "metricReturnDDRatioTip": "Return-to-Drawdown ratio.\nHow much reward per unit of pain. >3 healthy, >5 strong.\nIf this collapses OOS, the risk-reward balance broke down.",
+
+  "metricSharpeRatio": "Sharpe Ratio",
+  "metricSharpeRatioTip": "Sharpe Ratio — risk-adjusted return.\n>1 acceptable, >2 good. Penalises volatile returns.\nA fall toward zero or negative means returns no longer compensate for volatility.",
+
+  "metricSQN": "SQN",
+  "metricSQNTip": "System Quality Number (Van Tharp).\nCombines expectancy and trade count. >2.5 tradeable, >3.5 excellent.\nDirectly comparable across systems with similar trade counts.",
+
+  "metricStability": "Stability",
+  "metricStabilityTip": "Stability — how straight the equity curve is (R² of equity vs. linear fit).\n1.0 = perfect line, <0.7 = bumpy.\nA drop OOS means returns came from a few lucky trades, not steady performance.",
+
+  "metricAvgProfitByMonth": "Profit / Month",
+  "metricAvgProfitByMonthTip": "Average monthly profit — time-normalised, so IS and OOS are comparable despite different lengths.\nA drop here is the cleanest signal that monthly earning power weakened on unseen data.",
+
+  "metricSymmetry": "Long/Short Symmetry",
+  "metricSymmetryTip": "Symmetry — how balanced long-side and short-side profits are.\n1.0 = perfectly symmetric, 0 = one-sided.\nLow OOS symmetry indicates the strategy depends on a single market regime.",
+
+  "metricTradeCount": "Trade Count",
+  "metricTradeCountTip": "Number of trades in each sample. Informational — not part of the grade.\nA very small OOS count makes all other comparisons statistically weak.",
+
+  "sigDegradeTitle": "Significant degradation",
+  "sigImproveTitle": "Significant improvement",
+  "sigNoiseTitle": "Difference not significant",
+  "sigDesc": "Permutation test: IS vs OOS mean differ with p={p} (Cohen's d {d}, IS n={n1}, OOS n={n2}).",
+  "eqTitle": "Equity curves (IS vs OOS)",
+  "eqNote": "Cumulative P&L from the first trade of each sample. A red curve that diverges downward shows how the edge decays out-of-sample.",
+  "radarTitle": "Metric radar (IS vs OOS)",
+  "radarNote": "Each axis normalized to its own scale (higher = better, Max DD% inverted). Blue IS, red OOS.",
+  "bootTitle": "Grade confidence (bootstrap)",
+  "bootP5": "P5",
+  "bootMedian": "Median",
+  "bootP95": "P95",
+  "bootNote": "{iters} bootstrap resamples of the OOS trades, re-scored against the IS baseline.",
+  "depsTitle": "Where the degradation comes from",
+  "depsSymbols": "By symbol",
+  "depsDirection": "By direction",
+  "annualTitle": "Annual edge vs IS baseline",
+  "annualYear": "Year",
+  "annualNote": "Each year of the OOS period is re-scored against the In-Sample baseline to see if the edge decays over time.",
+  "colTrades": "Trades",
+  "colPF": "PF",
+  "colPnL": "P&L",
+  "colGrade": "Grade",
+  "dirLong": "Long",
+  "dirShort": "Short",
+  "disclaimerHtml": "This analysis is provided strictly for informational and educational purposes within StrategyQuant X. It does not constitute financial, investment, or trading advice. All results, including backtests and degradation scoring, are based on historical data and hypothetical performance, which may not reflect future market conditions. Past performance is not indicative of future results. Trading involves substantial risk, and you should conduct your own independent research and consult a licensed financial advisor before making any investment or trading decisions. <strong>The degradation score is a statistical heuristic based on the In-Sample / Out-of-Sample split configured for this backtest; passing this scorecard does not guarantee live performance.</strong> When no real Out-of-Sample period exists, this plugin emulates one by splitting the historical trades into artificial IS/OOS subsets — that is a stress test of robustness, not a true out-of-sample result, and conclusions drawn from it are subject to additional uncertainty."
+},"es":{
+  "title": "Scorecard de Degradación IS ↔ OOS",
+  "subtitle": "Compara el rendimiento In-Sample y Out-of-Sample para detectar overfit y cuantificar cuánto sobrevive la estrategia a datos no vistos.",
+  "pluginInfoTitle": "OOS Degradation Scorecard",
+  "pluginInfoDesc": "Compara IS vs OOS y detecta overfit. Score 0-100 con grado A-F. Evalúa la adecuación de la muestra OOS (Strong/Sufficient/Weak/Inadequate). 10 métricas: PF, R-Expectancy, Win Rate, Max DD%, Ret/DD, Sharpe, SQN, Stability, Profit/Month, Symmetry. Hallazgos narrativos auto-generados (PF flip, expectancy flip, DD duplicado, Sharpe negativo, OOS no rentable). Tooltips por métrica con umbrales Weak/OK/Good.",
+
+  "noStrategySelected": "Selecciona una estrategia en el databank para comenzar.",
+  "loading": "Cargando estadísticas In-Sample y Out-of-Sample…",
+  "noDataBanner": "No se encontraron datos utilizables. El backtest no tiene un split IS/OOS real ni suficientes trades (≥10 con timestamps válidos) para emular uno.",
+  "noIsBanner": "Este backtest no tiene trades In-Sample. No se puede calcular la degradación sin una línea base IS.",
+  "noOosBanner": "Este backtest no tiene periodo Out-of-Sample. El scorecard requiere un split IS/OOS para calcular la degradación.",
+
+  "adequacyStrongLabel": "Muestra sólida",
+  "adequacyStrongDesc": "{n} trades OOS — suficiente para una interpretación con confianza.",
+  "adequacySufficientLabel": "Muestra suficiente",
+  "adequacySufficientDesc": "{n} trades OOS — suficiente para la dirección general; trata los números exactos con cuidado.",
+  "adequacyWeakLabel": "Muestra débil",
+  "adequacyWeakDesc": "Solo {n} trades OOS — estadísticamente débil. El grado es informativo pero no concluyente.",
+  "adequacyInadequateLabel": "Muestra inadecuada",
+  "adequacyInadequateDesc": "Solo {n} trades OOS — demasiado pocos para sacar conclusiones. Trata el grado como anecdótico.",
+
+  "gradeLabel": "Grado",
+  "scoreLabel": "Score",
+  "gradeATag": "Totalmente preservado",
+  "gradeBTag": "Se mantuvo con decaimiento menor",
+  "gradeCTag": "Mixto — algunas métricas decayeron",
+  "gradeDTag": "Degradación significativa",
+  "gradeFTag": "Probablemente overfit",
+
+  "findingsTitle": "Hallazgos",
+  "findingsEmpty": "Sin hallazgos notables.",
+  "findingAllStrong": "Todas las métricas clave dentro del 10% del In-Sample — continuación sólida.",
+  "findingPfFlip": "Profit Factor cayó por debajo de 1.0 — la estrategia no es rentable Out-of-Sample.",
+  "findingExpectancyFlip": "Expectancy cambió de signo — el trade promedio ahora es una pérdida.",
+  "findingSharpeFlip": "Sharpe Ratio cayó por debajo de cero — el retorno ajustado por riesgo es negativo.",
+  "findingDdDoubled": "El drawdown máximo se más que duplicó ({isVal} → {oosVal}).",
+  "findingOosUnprofitable": "El periodo Out-of-Sample no es rentable.",
+  "findingMetricGood": "{label} se mantuvo ({isVal} → {oosVal}).",
+  "findingMetricWarn": "{label} decayó {deltaPct}% ({isVal} → {oosVal}).",
+  "findingMetricBad": "{label} colapsó ({isVal} → {oosVal}).",
+
+  "metricComparisonTitle": "Comparación de Métricas",
+  "colMetric": "Métrica",
+  "colIS": "In-Sample",
+  "colOOS": "Out-of-Sample",
+  "colDelta": "Δ%",
+  "colScore": "Score",
+
+  "metricProfitFactor": "Profit Factor",
+  "metricProfitFactorTip": "Profit Factor — ganancia bruta ÷ pérdida bruta.\nUna caída >20% de IS a OOS sugiere que el edge se debilitó.\nUn flip por debajo de 1.0 significa que la estrategia no es rentable en datos no vistos.",
+
+  "metricRExpectancy": "R-Expectancy",
+  "metricRExpectancyTip": "R-Expectancy — trade promedio medido en unidades de riesgo.\nMide el edge por unidad de riesgo, independiente del tamaño de posición.\nUn cambio de signo significa que la estrategia pierde dinero por trade en promedio.",
+
+  "metricWinningPct": "Win Rate",
+  "metricWinningPctTip": "Win Rate — porcentaje de trades rentables.\nUna caída de pocos puntos porcentuales es ruido normal; una caída >10pp es significativa.\nEl win rate solo puede engañar — combínalo con el tamaño promedio de ganadores/perdedores.",
+
+  "metricPctDrawdown": "Max Drawdown %",
+  "metricPctDrawdownTip": "Max Drawdown % — peor pérdida pico-valle de equity en porcentaje.\nSi el DD OOS es materialmente mayor que el IS, el perfil de riesgo real es peor que el implícito en el entrenamiento.\nUna duplicación es una señal de alarma seria.",
+
+  "metricReturnDDRatio": "Return / DD",
+  "metricReturnDDRatioTip": "Ratio Retorno-Drawdown.\nCuánta recompensa por unidad de dolor. >3 saludable, >5 fuerte.\nSi colapsa OOS, el equilibrio riesgo-recompensa se rompió.",
+
+  "metricSharpeRatio": "Sharpe Ratio",
+  "metricSharpeRatioTip": "Sharpe Ratio — retorno ajustado por riesgo.\n>1 aceptable, >2 bueno. Penaliza retornos volátiles.\nUna caída hacia cero o negativo significa que los retornos ya no compensan la volatilidad.",
+
+  "metricSQN": "SQN",
+  "metricSQNTip": "System Quality Number (Van Tharp).\nCombina expectancy y número de trades. >2.5 operativo, >3.5 excelente.\nDirectamente comparable entre sistemas con conteos de trades similares.",
+
+  "metricStability": "Stability",
+  "metricStabilityTip": "Stability — qué tan recta es la curva de equity (R² de la equity vs. ajuste lineal).\n1.0 = línea perfecta, <0.7 = irregular.\nUna caída OOS significa que los retornos vinieron de pocos trades afortunados, no de rendimiento constante.",
+
+  "metricAvgProfitByMonth": "Profit / Mes",
+  "metricAvgProfitByMonthTip": "Profit mensual promedio — normalizado por tiempo, por lo que IS y OOS son comparables aunque tengan longitudes distintas.\nUna caída aquí es la señal más limpia de que el poder de ganancia mensual se debilitó en datos no vistos.",
+
+  "metricSymmetry": "Simetría Long/Short",
+  "metricSymmetryTip": "Simetría — qué tan balanceados son los profits del lado largo y corto.\n1.0 = perfectamente simétrico, 0 = de un solo lado.\nUna simetría OOS baja indica que la estrategia depende de un solo régimen de mercado.",
+
+  "metricTradeCount": "Número de Trades",
+  "metricTradeCountTip": "Número de trades en cada muestra. Informativo — no forma parte del grado.\nUn conteo OOS muy pequeño debilita estadísticamente todas las demás comparaciones.",
+
+  "emuBannerTitle": "Out-of-Sample Emulado",
+  "emuBannerDesc": "Este backtest no tiene un periodo Out-of-Sample real, por lo que el scorecard compara un split IS/OOS emulado artificialmente a partir de todo el historial de trades. Es un test de estrés de robustez — no un resultado out-of-sample real.",
+  "modeReal": "IS/OOS real",
+  "modeEmulated": "Stress test · simular rangos",
+  "emuMode": "Modo de emulación",
+  "emuModeChrono": "Walk-forward cronológico",
+  "emuModeRandom": "Split aleatorio (Monte Carlo)",
+  "emuModeRandomRanges": "Rangos de fecha aleatorios",
+  "emuModeRanges": "Rangos clave (split del periodo)",
+  "emuModeKeyRanges": "Periodos clave de mercado (COVID, 2008…)",
+  "emuFolds": "Pliegues",
+  "emuIters": "Iteraciones",
+  "emuSplit": "% in-sample",
+  "emuRangeLen": "Tamaño OOS %",
+  "emuRangeBy": "Dividir por",
+  "emuRangeYear": "Año",
+  "emuRangeEqual": "Segmentos iguales",
+  "emuRun": "Ejecutar emulación",
+  "emuRunning": "Ejecutando…",
+  "emuHint": "La emulación divide todo el historial de trades en un subconjunto In-Sample y otro Out-of-Sample, y luego evalúa la degradación con el mismo scorecard que los datos IS/OOS reales.",
+  "emuNotEnough": "No hay suficientes trades (se necesitan ≥ 20 con timestamps válidos) para emular un split OOS.",
+  "emuRunHint": "Ejecuta una emulación para ver el scorecard de degradación.",
+  "emuRunHintDesc": "Elige un modo arriba y haz clic en «Ejecutar emulación». El split IS/OOS resultante se evalúa con el mismo scorecard A–F.",
+  "wfTitle": "Desglose walk-forward",
+  "wfSub": "score promedio entre pliegues: {avg}",
+  "wfFold": "Pliegue",
+  "wfIsN": "Trades IS",
+  "wfOosN": "Trades OOS",
+  "wfOosPnl": "P&L OOS",
+  "wfOosPf": "PF OOS",
+  "wfScore": "Score",
+  "wfGrade": "Grado",
+  "emuRangesTitle": "Rangos clave (split del periodo)",
+  "emuRange": "Rango",
+  "emuRangeDates": "Periodo",
+  "emuRangeN": "Trades",
+  "emuRangePnl": "P&L",
+  "emuRangePf": "PF",
+  "emuRangeWr": "Win %",
+  "emuRangeDd": "Max DD %",
+  "randDistTitle": "Distribución Monte Carlo",
+  "randMedian": "Score mediana",
+  "randBest": "Mejor split",
+  "randWorst": "Peor split",
+  "randAB": "Splits A/B",
+  "randDistDesc": "{iters} splits IS/OOS aleatorios al {isPct}% in-sample. El scorecard usa el split más cercano a la mediana.",
+  "randDistDescRR": "{iters} rangos de fecha aleatorios con ~{len}% de trades como OOS. El scorecard usa el rango más cercano a la mediana.",
+  "emuChronoLabel": "Walk-forward · {k} pliegues · últimos {oosN} de {total} trades como OOS",
+  "emuRandomLabel": "Split aleatorio · {iters} iteraciones al {isPct}% in-sample",
+  "emuRandomRangesLabel": "Rangos aleatorios · {iters} iteraciones · ~{len}% OOS",
+  "emuRangesLabel": "Split de periodo · {n} rangos · testeando {oosLabel} como OOS",
+  "emuKeyRangesTitle": "Periodos clave de mercado",
+  "emuKeyRange": "Periodo",
+  "emuKeyRangeWindow": "Ventana",
+  "emuKeyRangeOosN": "Trades OOS",
+  "emuKeyRangeOosPnl": "P&L OOS",
+  "emuKeyRangeOosPf": "PF OOS",
+  "emuKeyRangeScore": "Score",
+  "emuKeyRangeGrade": "Grado",
+  "emuKeySelect": "Periodo a evaluar",
+  "emuKeyAutoWorst": "El scorecard muestra el peor periodo (el más estresante). Puedes cambiarlo abajo.",
+  "keyRangeCovidCrash": "COVID crash",
+  "keyRangeCovidRecovery": "Recuperación COVID",
+  "keyRangeCrisis2008": "Crisis 2008",
+  "keyRangeChf2015": "Shock CHF 2015",
+  "keyRangeEuDebt2011": "Crisis deuda UE 2011",
+  "keyRangeVol2018": "Volatilidad 2018",
+  "keyRangeInflation2022": "Inflación 2022",
+  "keyRangeRateShock2023": "Shock de tipos 2023",
+
+  "sigDegradeTitle": "Degradación significativa",
+  "sigImproveTitle": "Mejora significativa",
+  "sigNoiseTitle": "Diferencia no significativa",
+  "sigDesc": "Test de permutación: las medias de IS y OOS difieren con p={p} (d de Cohen {d}, n IS={n1}, n OOS={n2}).",
+  "eqTitle": "Curvas de equity (IS vs OOS)",
+  "eqNote": "P&L acumulado desde el primer trade de cada muestra. Una curva roja que diverge hacia abajo muestra cómo decae el edge fuera de muestra.",
+  "radarTitle": "Radar de métricas (IS vs OOS)",
+  "radarNote": "Cada eje normalizado a su propia escala (mayor = mejor, Max DD% invertido). Azul IS, rojo OOS.",
+  "bootTitle": "Confianza del grado (bootstrap)",
+  "bootP5": "P5",
+  "bootMedian": "Mediana",
+  "bootP95": "P95",
+  "bootNote": "{iters} remuestreos bootstrap de los trades OOS, re-evaluados contra la línea base IS.",
+  "depsTitle": "De dónde viene la degradación",
+  "depsSymbols": "Por símbolo",
+  "depsDirection": "Por dirección",
+  "annualTitle": "Edge anual vs línea base IS",
+  "annualYear": "Año",
+  "annualNote": "Cada año del periodo OOS se re-evalúa contra la línea base In-Sample para ver si el edge decae con el tiempo.",
+  "colTrades": "Trades",
+  "colPF": "PF",
+  "colPnL": "P&L",
+  "colGrade": "Grado",
+  "dirLong": "Largos",
+  "dirShort": "Cortos",
+  "disclaimerHtml": "Este análisis se proporciona estrictamente con fines informativos y educativos dentro de StrategyQuant X. No constituye asesoramiento financiero, de inversión o de trading. Todos los resultados, incluidos backtests y el scoring de degradación, se basan en datos históricos y rendimiento hipotético, que pueden no reflejar las condiciones futuras del mercado. El rendimiento pasado no es indicativo de resultados futuros. El trading implica un riesgo sustancial, y debes realizar tu propia investigación independiente y consultar a un asesor financiero autorizado antes de tomar decisiones de inversión o trading. <strong>El score de degradación es una heurística estadística basada en el split In-Sample / Out-of-Sample configurado en este backtest; aprobar este scorecard no garantiza el rendimiento en vivo.</strong> Cuando no existe un periodo Out-of-Sample real, este plugin emula uno dividiendo los trades históricos en subconjuntos IS/OOS artificiales — eso es un test de estrés de robustez, no un resultado out-of-sample real, y las conclusiones que se deriven están sujetas a incertidumbre adicional."
+}};
 
         // ============================================================
         // METRIC CONFIG — single source of truth for what is graded
@@ -546,6 +1203,18 @@
         ];
 
         const NOT_DEFINED = -99999999;
+
+        // Key market regimes (date windows) used by the 'key-ranges' emulation mode.
+        const KEY_RANGES = [
+            { id: 'covid-crash',    nameKey: 'keyRangeCovidCrash',    start: '2020-02-20', end: '2020-04-30' },
+            { id: 'covid-recovery', nameKey: 'keyRangeCovidRecovery', start: '2020-05-01', end: '2020-12-31' },
+            { id: 'crisis-2008',    nameKey: 'keyRangeCrisis2008',    start: '2008-09-01', end: '2009-03-31' },
+            { id: 'chf-2015',       nameKey: 'keyRangeChf2015',       start: '2015-01-01', end: '2015-01-31' },
+            { id: 'eu-debt-2011',   nameKey: 'keyRangeEuDebt2011',    start: '2011-07-01', end: '2011-12-31' },
+            { id: 'vol-2018',       nameKey: 'keyRangeVol2018',       start: '2018-01-01', end: '2018-12-31' },
+            { id: 'inflation-2022', nameKey: 'keyRangeInflation2022', start: '2022-01-01', end: '2022-12-31' },
+            { id: 'rate-shock-2023',nameKey: 'keyRangeRateShock2023', start: '2023-03-01', end: '2023-10-31' }
+        ];
 
         // ============================================================
         // Helpers
@@ -630,24 +1299,11 @@
         // ============================================================
         createApp({
             setup() {
-                // ----- i18n -----
+                // ----- i18n (locales embedded inline — no fetch needed) -----
                 const theme = ref('light');
                 const lang = ref('en');
                 const localeVersion = ref(0);
-                const messages = reactive({});
-                const loadedLocales = new Set();
-
-                async function loadLocale(localeKey) {
-                    if (!localeKey || loadedLocales.has(localeKey)) return;
-                    try {
-                        const resp = await fetch(`./locales/${localeKey}.json`, { credentials: 'same-origin' });
-                        if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
-                        messages[localeKey] = await resp.json();
-                        loadedLocales.add(localeKey);
-                    } catch (e) {
-                        if (localeKey !== 'en') await loadLocale('en');
-                    }
-                }
+                const messages = reactive(INLINE_LOCALES);
 
                 const t = (key, vars) => {
                     localeVersion.value; // touch for reactivity
@@ -662,6 +1318,14 @@
                 };
                 const tHtml = (key, vars) => t(key, vars);
 
+                // Normalize a locale code ('es', 'es-ES', 'es_ES', {language:'es'}, {flag:'es'}) to its base.
+                function normalizeLocale(l) {
+                    const raw = (typeof l === 'string' ? l : (l?.language || l?.data || l?.flag || '')).trim();
+                    if (!raw) return 'en';
+                    const base = String(raw).toLowerCase().split(/[-_]/)[0];
+                    return base || 'en';
+                }
+
                 // ----- Fetch state -----
                 const strategyInfo = ref({});
                 const isStats = ref(null);
@@ -674,12 +1338,348 @@
                     oosStats.value = null;
                     awaiting.value = null;
                     fetchGeneration.value++;
+                    allOrders.value = [];
+                    ordersLoaded.value = false;
+                    emuResult.value = null;
+                    emuError.value = '';
+                    keySelected.value = '';
+                    mode.value = 'real';
                 }
 
                 function isStrategySelected(info) {
                     return !!(info?.projectName && String(info.projectName).trim() !== ''
                            && info?.databankName && String(info.databankName).trim() !== ''
                            && info?.strategyName && String(info.strategyName).trim() !== '');
+                }
+
+                // ============================================================
+                // OOS emulation state (used when the backtest has no real OOS)
+                // ============================================================
+                const mode = ref('real');            // 'real' | 'emulated'
+                const emuMode = ref('chrono');       // 'chrono' | 'random' | 'ranges'
+                const emuFolds = ref(3);
+                const emuIters = ref(100);
+                const emuSplit = ref(70);
+                const emuRangeBy = ref('year');
+                const emuRangeCount = ref(4);
+                const emuRangeLen = ref(30);           // OOS share % for random date ranges
+                const keySelected = ref('');           // regime id for key-market-periods mode
+                const emuResult = ref(null);
+                const emuRunning = ref(false);
+                const emuError = ref('');
+                const allOrders = ref([]);
+                const ordersLoaded = ref(false);
+
+                function toDate(v) {
+                    if (v == null) return null;
+                    if (typeof v === 'number') { const d = new Date(v); return isFinite(d.getTime()) ? d : null; }
+                    if (typeof v === 'string' && /^\d+$/.test(v.trim())) { const d = new Date(Number(v)); return isFinite(d.getTime()) ? d : null; }
+                    const iso = String(v).replace(/\./g, '-').replace(' ', 'T');
+                    const d = new Date(iso);
+                    return isFinite(d.getTime()) ? d : null;
+                }
+                function orderTime(o) { return toDate(o.CloseTime || o.OpenTime); }
+                function fmtDate(v) { if (!v) return '—'; return String(v.getFullYear()).slice(2) + '-' + String(v.getMonth() + 1).padStart(2, '0') + '-' + String(v.getDate()).padStart(2, '0'); }
+                function plOf(o) { const v = o.ProfitLoss != null ? o.ProfitLoss : o['Profit/Loss']; return (v == null || v === NOT_DEFINED) ? 0 : (parseFloat(v) || 0); }
+                function isLongT(t) { const n = parseInt(t); return n === 1 || n === 3 || n === 5 || n === 7 || n === 100 || n === 101 || n === 102 || n === 103; }
+                function isShortT(t) { const n = parseInt(t); return n === 2 || n === 4 || n === 6 || n === 8; }
+                function shuffle(arr) { const a = [...arr]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+
+                // Build a SQX-stats-shaped object from an orders array so the
+                // existing scorecard (METRICS / scoreMetric) can be reused as-is.
+                function computeStatsFromOrders(arr) {
+                    const pls = arr.map(o => plOf(o));
+                    const n = pls.length;
+                    if (!n) return null;
+                    const wins = pls.filter(p => p > 0);
+                    const losses = pls.filter(p => p < 0);
+                    const grossProfit = wins.reduce((a, b) => a + b, 0);
+                    const grossLoss = Math.abs(losses.reduce((a, b) => a + b, 0));
+                    const netProfit = pls.reduce((a, b) => a + b, 0);
+                    const profitFactor = grossLoss > 0 ? grossProfit / grossLoss : (grossProfit > 0 ? 999 : 0);
+                    const winningPct = n ? (wins.length / n) * 100 : 0;
+                    const avgWin = wins.length ? grossProfit / wins.length : 0;
+                    const avgLoss = losses.length ? grossLoss / losses.length : 0;
+                    const wr = n ? wins.length / n : 0;
+                    const expectancy = (avgWin > 0 || avgLoss > 0) ? wr * avgWin - (1 - wr) * avgLoss : 0;
+                    const rExpectancy = avgLoss > 0 ? expectancy / avgLoss : 0;
+
+                    let bal = 0, peak = 0, maxDD = 0, maxDDPct = 0;
+                    for (const p of pls) {
+                        bal += p;
+                        if (bal > peak) peak = bal;
+                        const dd = peak - bal;
+                        if (dd > maxDD) maxDD = dd;
+                        if (peak > 0) { const dp = (dd / peak) * 100; if (dp > maxDDPct) maxDDPct = dp; }
+                    }
+                    const returnDDRatio = maxDD > 0 ? netProfit / maxDD : 0;
+
+                    const mean = netProfit / n;
+                    const std = n > 1 ? Math.sqrt(pls.reduce((s, p) => s + (p - mean) ** 2, 0) / (n - 1)) : 0;
+                    const sharpe = std > 0 ? (mean / std) * Math.sqrt(252) : 0;
+                    const sqn = std > 0 ? (mean / std) * Math.sqrt(n) : 0;
+
+                    const byMonth = new Map();
+                    for (const o of arr) {
+                        const d = orderTime(o);
+                        if (!d) continue;
+                        const mk = d.getFullYear() * 12 + d.getMonth();
+                        byMonth.set(mk, (byMonth.get(mk) || 0) + plOf(o));
+                    }
+                    const monthVals = Array.from(byMonth.values());
+                    const avgProfitByMonth = monthVals.length ? monthVals.reduce((a, b) => a + b, 0) / monthVals.length : 0;
+
+                    let stability = 1;
+                    if (n >= 3) {
+                        const ys = new Array(n);
+                        let cum = 0;
+                        for (let i = 0; i < n; i++) { cum += pls[i]; ys[i] = cum; }
+                        const my = netProfit / n;
+                        const mx = (n - 1) / 2;
+                        let ssTot = 0, sxy = 0, sxx = 0;
+                        for (let i = 0; i < n; i++) { ssTot += (ys[i] - my) ** 2; sxy += (i - mx) * (ys[i] - my); sxx += (i - mx) ** 2; }
+                        if (ssTot > 0 && sxx > 0) {
+                            const b = sxy / sxx;
+                            const a = my - b * mx;
+                            let ssRes = 0;
+                            for (let i = 0; i < n; i++) { const pred = a + b * i; ssRes += (ys[i] - pred) ** 2; }
+                            stability = Math.max(0, Math.min(1, 1 - ssRes / ssTot));
+                        }
+                    }
+
+                    const longPL = arr.filter(o => isLongT(o.Type)).reduce((a, o) => a + plOf(o), 0);
+                    const shortPL = arr.filter(o => isShortT(o.Type)).reduce((a, o) => a + plOf(o), 0);
+                    const totalDir = Math.abs(longPL) + Math.abs(shortPL);
+                    const symmetry = totalDir > 0 ? 1 - Math.abs(longPL - shortPL) / totalDir : 1;
+
+                    return {
+                        NumberOfTrades: n,
+                        NetProfit: netProfit,
+                        ProfitFactor: profitFactor,
+                        WinningPct: winningPct,
+                        RExpectancy: rExpectancy,
+                        PctDrawdown: maxDDPct,
+                        MaxDrawdown: maxDD,
+                        ReturnDDRatio: returnDDRatio,
+                        SharpeRatio: sharpe,
+                        Stability: stability,
+                        SQN: sqn,
+                        AvgProfitByMonth: avgProfitByMonth,
+                        Symmetry: symmetry
+                    };
+                }
+
+                // Composite score for an arbitrary IS/OOS stats pair (0-100).
+                function computeComposite(isStats, oosStats) {
+                    if (!isStats || !oosStats) return 0;
+                    let total = 0, ws = 0;
+                    for (const cfg of METRICS) {
+                        const isV = safeNum(isStats[cfg.field]);
+                        const oosV = safeNum(oosStats[cfg.field]);
+                        const s = scoreMetric(isV, oosV, cfg.direction, cfg.signFlipPoint);
+                        if (s === null) continue;
+                        total += s * cfg.weight;
+                        ws += cfg.weight;
+                    }
+                    return ws > 0 ? Math.round(total / ws) : 0;
+                }
+
+                function runEmuChrono() {
+                    const sorted = allOrders.value.filter(o => orderTime(o)).sort((a, b) => orderTime(a) - orderTime(b));
+                    if (sorted.length < 20) return null;
+                    const k = Math.max(2, Math.min(6, emuFolds.value));
+                    const foldSize = Math.ceil(sorted.length / k);
+                    const folds = [];
+                    for (let i = 0; i < k; i++) {
+                        const start = i * foldSize;
+                        if (start >= sorted.length) break;
+                        folds.push(sorted.slice(start, Math.min(start + foldSize, sorted.length)));
+                    }
+                    if (folds.length < 2) return null;
+                    const rows = [];
+                    let endSoFar = 0;
+                    for (let i = 1; i < folds.length; i++) {
+                        const isArr = sorted.slice(0, endSoFar + folds[i - 1].length);
+                        const oosArr = folds[i];
+                        const isS = computeStatsFromOrders(isArr);
+                        const oosS = computeStatsFromOrders(oosArr);
+                        const score = computeComposite(isS, oosS);
+                        rows.push({ fold: i, isN: isS.NumberOfTrades, oosN: oosS.NumberOfTrades, oosPnl: oosS.NetProfit, oosPf: oosS.ProfitFactor, score, grade: gradeFor(score).letter });
+                        endSoFar += folds[i - 1].length;
+                    }
+                    const last = folds[folds.length - 1];
+                    const isStats = computeStatsFromOrders(sorted.slice(0, sorted.length - last.length));
+                    const oosStats = computeStatsFromOrders(last);
+const avgScore = Math.round(rows.reduce((a, r) => a + r.score, 0) / rows.length);
+                    return { mode: 'chrono', label: t('emuChronoLabel', { k: folds.length, oosN: last.length, total: sorted.length }), isStats, oosStats, isOrders: sorted.slice(0, sorted.length - last.length), oosOrders: last, folds: rows, avgScore };
+                }
+
+                function runEmuRandom() {
+                    const arr = allOrders.value;
+                    if (arr.length < 20) return null;
+                    const iters = Math.max(20, Math.min(500, emuIters.value));
+                    const isPct = Math.max(50, Math.min(85, emuSplit.value)) / 100;
+                    const scores = [];
+                    let bestSplit = null, worstSplit = null;
+                    for (let it = 0; it < iters; it++) {
+                        const sh = shuffle(arr);
+                        const nIs = Math.max(1, Math.round(sh.length * isPct));
+                        const isS = computeStatsFromOrders(sh.slice(0, nIs));
+                        const oosS = computeStatsFromOrders(sh.slice(nIs));
+                        const sc = computeComposite(isS, oosS);
+                        scores.push(sc);
+                        if (!bestSplit || sc > bestSplit.score) bestSplit = { is: isS, oos: oosS, score: sc };
+                        if (!worstSplit || sc < worstSplit.score) worstSplit = { is: isS, oos: oosS, score: sc };
+                    }
+                    if (!scores.length) return null;
+                    scores.sort((a, b) => a - b);
+                    const medianScore = scores[Math.floor(scores.length / 2)];
+let closest = null;
+                    for (let it = 0; it < iters; it++) {
+                        const sh = shuffle(arr);
+                        const nIs = Math.max(1, Math.round(sh.length * isPct));
+                        const isArr = sh.slice(0, nIs);
+                        const oosArr = sh.slice(nIs);
+                        const isS = computeStatsFromOrders(isArr);
+                        const oosS = computeStatsFromOrders(oosArr);
+                        const sc = computeComposite(isS, oosS);
+                        if (!closest || Math.abs(sc - medianScore) < Math.abs(closest.score - medianScore)) closest = { is: isS, oos: oosS, score: sc, isOrders: isArr, oosOrders: oosArr };
+                    }
+                    const abCount = scores.filter(s => { const g = gradeFor(s).letter; return g === 'A' || g === 'B'; }).length;
+                    return {
+                        mode: 'random',
+                        label: t('emuRandomLabel', { iters, isPct: Math.round(isPct * 100) }),
+                        isStats: closest.is, oosStats: closest.oos,
+                        isOrders: closest.isOrders, oosOrders: closest.oosOrders,
+                        iterations: iters, isPct: Math.round(isPct * 100),
+                        medianScore, bestScore: bestSplit.score, worstScore: worstSplit.score,
+                        abPct: Math.round(abCount / scores.length * 100)
+                    };
+                }
+
+                function runEmuRanges() {
+                    const sorted = allOrders.value.filter(o => orderTime(o)).sort((a, b) => orderTime(a) - orderTime(b));
+                    if (sorted.length < 20) return null;
+                    let groups = [];
+                    if (emuRangeBy.value === 'year') {
+                        const byYear = new Map();
+                        for (const o of sorted) { const y = orderTime(o).getFullYear(); if (!byYear.has(y)) byYear.set(y, []); byYear.get(y).push(o); }
+                        groups = Array.from(byYear.entries()).sort((a, b) => a[0] - b[0]).map(([y, arr]) => ({ label: String(y), arr }));
+                    } else {
+                        const k = Math.max(2, Math.min(12, emuRangeCount.value));
+                        const seg = Math.max(1, Math.ceil(sorted.length / k));
+                        const total = Math.ceil(sorted.length / seg);
+                        for (let i = 0; i < sorted.length; i += seg) groups.push({ label: (groups.length + 1) + '/' + total, arr: sorted.slice(i, i + seg) });
+                    }
+                    if (groups.length < 2) return null;
+                    const ranges = groups.map(g => {
+                        const st = computeStatsFromOrders(g.arr);
+                        const first = orderTime(g.arr[0]), last = orderTime(g.arr[g.arr.length - 1]);
+                        return { label: g.label, dateRange: fmtDate(first) + ' — ' + fmtDate(last), trades: st.NumberOfTrades, pnl: st.NetProfit, pf: st.ProfitFactor, wr: st.WinningPct, dd: st.PctDrawdown };
+                    });
+const oosArr = groups[groups.length - 1].arr;
+                    const isStats = computeStatsFromOrders(sorted.slice(0, sorted.length - oosArr.length));
+                    const oosStats = computeStatsFromOrders(oosArr);
+                    return { mode: 'ranges', label: t('emuRangesLabel', { n: groups.length, oosLabel: groups[groups.length - 1].label }), isStats, oosStats, isOrders: sorted.slice(0, sorted.length - oosArr.length), oosOrders: oosArr, ranges };
+                }
+
+                function runEmuRandomRanges() {
+                    const sorted = allOrders.value.filter(o => orderTime(o)).sort((a, b) => orderTime(a) - orderTime(b));
+                    if (sorted.length < 20) return null;
+                    const iters = Math.max(20, Math.min(500, emuIters.value));
+                    const len = Math.max(10, Math.min(50, emuRangeLen.value));
+                    const oosShare = len / 100;
+                    const minLen = Math.max(10, Math.round(sorted.length * 0.05));
+                    const maxLen = Math.max(minLen + 1, Math.round(sorted.length * oosShare));
+                    const scores = [];
+                    let bestSplit = null, worstSplit = null;
+                    for (let it = 0; it < iters; it++) {
+                        const start = Math.floor(Math.random() * Math.max(1, sorted.length - minLen));
+                        const wantLen = minLen + Math.floor(Math.random() * (maxLen - minLen + 1));
+                        const end = Math.min(sorted.length, start + wantLen);
+                        const oosArr = sorted.slice(start, end);
+                        if (oosArr.length < minLen) continue;
+                        const isArr = [...sorted.slice(0, start), ...sorted.slice(end)];
+                        const isS = computeStatsFromOrders(isArr);
+                        const oosS = computeStatsFromOrders(oosArr);
+                        const sc = computeComposite(isS, oosS);
+                        scores.push(sc);
+                        if (!bestSplit || sc > bestSplit.score) bestSplit = { is: isS, oos: oosS, score: sc };
+                        if (!worstSplit || sc < worstSplit.score) worstSplit = { is: isS, oos: oosS, score: sc };
+                    }
+                    if (!scores.length) return null;
+                    scores.sort((a, b) => a - b);
+                    const medianScore = scores[Math.floor(scores.length / 2)];
+let closest = null;
+                    for (let it = 0; it < iters; it++) {
+                        const start = Math.floor(Math.random() * Math.max(1, sorted.length - minLen));
+                        const wantLen = minLen + Math.floor(Math.random() * (maxLen - minLen + 1));
+                        const end = Math.min(sorted.length, start + wantLen);
+                        const oosArr = sorted.slice(start, end);
+                        if (oosArr.length < minLen) continue;
+                        const isArr = [...sorted.slice(0, start), ...sorted.slice(end)];
+                        const isS = computeStatsFromOrders(isArr);
+                        const oosS = computeStatsFromOrders(oosArr);
+                        const sc = computeComposite(isS, oosS);
+                        if (!closest || Math.abs(sc - medianScore) < Math.abs(closest.score - medianScore)) closest = { is: isS, oos: oosS, score: sc, isOrders: isArr, oosOrders: oosArr };
+                    }
+                    const abCount = scores.filter(s => { const g = gradeFor(s).letter; return g === 'A' || g === 'B'; }).length;
+                    return {
+                        mode: 'random-ranges',
+                        label: t('emuRandomRangesLabel', { iters, len: Math.round(oosShare * 100) }),
+                        isStats: closest.is, oosStats: closest.oos,
+                        isOrders: closest.isOrders, oosOrders: closest.oosOrders,
+                        iterations: iters, len: Math.round(oosShare * 100),
+                        medianScore, bestScore: bestSplit.score, worstScore: worstSplit.score,
+                        abPct: Math.round(abCount / scores.length * 100)
+                    };
+                }
+
+                function runEmuKeyRanges() {
+                    const sorted = allOrders.value.filter(o => orderTime(o)).sort((a, b) => orderTime(a) - orderTime(b));
+                    if (sorted.length < 20) return null;
+                    const regimes = [];
+                    for (const kr of KEY_RANGES) {
+                        const t0 = new Date(kr.start + 'T00:00:00').getTime();
+                        const t1 = new Date(kr.end + 'T23:59:59').getTime();
+                        const oosArr = sorted.filter(o => { const t = orderTime(o).getTime(); return t >= t0 && t <= t1; });
+                        if (oosArr.length < 10) continue;
+                        const isArr = sorted.filter(o => { const t = orderTime(o).getTime(); return t < t0 || t > t1; });
+                        const isStats = computeStatsFromOrders(isArr);
+                        const oosStats = computeStatsFromOrders(oosArr);
+                        const score = computeComposite(isStats, oosStats);
+                        regimes.push({ id: kr.id, name: t(kr.nameKey), window: kr.start + ' → ' + kr.end, isStats, oosStats, isOrders: isArr, oosOrders: oosArr, isN: isStats.NumberOfTrades, oosN: oosStats.NumberOfTrades, oosPnl: oosStats.NetProfit, oosPf: oosStats.ProfitFactor, score, grade: gradeFor(score).letter });
+                    }
+                    if (!regimes.length) return null;
+                    regimes.sort((a, b) => a.score - b.score);   // worst first
+                    if (!keySelected.value || !regimes.some(r => r.id === keySelected.value)) {
+                        keySelected.value = regimes[0].id;
+                    }
+                    const sel = regimes.find(r => r.id === keySelected.value) || regimes[0];
+                    return { mode: 'key-ranges', label: t('emuKeyRangesTitle'), isStats: sel.isStats, oosStats: sel.oosStats, regimes, selected: keySelected.value };
+                }
+
+                function runEmulation() {
+                    if (!allOrders.value.length || emuRunning.value) return;
+                    emuRunning.value = true;
+                    emuError.value = '';
+                    setTimeout(() => {
+                        try {
+                            let res = null;
+                            if (emuMode.value === 'chrono') res = runEmuChrono();
+                            else if (emuMode.value === 'random') res = runEmuRandom();
+                            else if (emuMode.value === 'random-ranges') res = runEmuRandomRanges();
+                            else if (emuMode.value === 'key-ranges') res = runEmuKeyRanges();
+                            else res = runEmuRanges();
+                            emuResult.value = res;
+                            if (res) { mode.value = 'emulated'; emuError.value = ''; }
+                            else { emuError.value = t('emuNotEnough'); }
+                        } catch (e) {
+                            emuResult.value = null;
+                            emuError.value = 'runEmulation: ' + e.message;
+                        }
+                        emuRunning.value = false;
+                    }, 0);
                 }
 
                 // ----- PostMessage requests -----
@@ -698,40 +1698,73 @@
                 function startFetch() {
                     awaiting.value = 'IS';
                     requestStats('10');
+                    window.parent.postMessage({
+                        type: 'GET_ORDERS',
+                        params: { resultKey: 'Portfolio', direction: '0', sampleType: '127' }
+                    }, '*');
                 }
 
-                // ----- Computed: trade counts -----
+                // ----- Computed: active pair (real or emulated) -----
+                const hasRealPair = computed(() => {
+                    const isN = safeNum(isStats.value?.NumberOfTrades);
+                    const oosN = safeNum(oosStats.value?.NumberOfTrades);
+                    return (isN !== null && isN > 0) && (oosN !== null && oosN > 0);
+                });
+
+                const effMode = computed(() => hasRealPair.value ? mode.value : 'emulated');
+                const isEmulated = computed(() => effMode.value === 'emulated');
+
+                const activeIsStats = computed(() => {
+                    if (effMode.value !== 'emulated') return isStats.value;
+                    const r = emuResult.value;
+                    if (!r) return null;
+                    if (r.mode === 'key-ranges' && r.regimes) {
+                        const sel = r.regimes.find(x => x.id === keySelected.value) || r.regimes[0];
+                        return sel ? sel.isStats : null;
+                    }
+                    return r.isStats ?? null;
+                });
+                const activeOosStats = computed(() => {
+                    if (effMode.value !== 'emulated') return oosStats.value;
+                    const r = emuResult.value;
+                    if (!r) return null;
+                    if (r.mode === 'key-ranges' && r.regimes) {
+                        const sel = r.regimes.find(x => x.id === keySelected.value) || r.regimes[0];
+                        return sel ? sel.oosStats : null;
+                    }
+                    return r.oosStats ?? null;
+                });
+
+                // ----- Computed: view (drives top-level branching) -----
+                const view = computed(() => {
+                    if (!isStrategySelected(strategyInfo.value)) return 'no-strategy';
+                    if (hasRealPair.value) return 'ready';
+                    if (!ordersLoaded.value && isStats.value === null && oosStats.value === null) return 'loading';
+                    if (allOrders.value.length >= 10) return 'emulation';
+                    return 'no-data';
+                });
+
+                // ----- Computed: trade counts (active pair) -----
                 const isTradeCount = computed(() => {
-                    const n = safeNum(isStats.value?.NumberOfTrades);
+                    const n = safeNum(activeIsStats.value?.NumberOfTrades);
                     return n === null ? '—' : Math.round(n);
                 });
 
                 const oosTradeCount = computed(() => {
-                    const n = safeNum(oosStats.value?.NumberOfTrades);
+                    const n = safeNum(activeOosStats.value?.NumberOfTrades);
                     return n === null ? '—' : Math.round(n);
                 });
 
-                const oosTradeCountNum = computed(() => safeNum(oosStats.value?.NumberOfTrades));
-                const isTradeCountNum = computed(() => safeNum(isStats.value?.NumberOfTrades));
-
-                // ----- Computed: status (drives top-level branching) -----
-                const status = computed(() => {
-                    if (!isStrategySelected(strategyInfo.value)) return 'no-strategy';
-                    if (!isStats.value || !oosStats.value) return 'loading';
-                    const isN = isTradeCountNum.value;
-                    const oosN = oosTradeCountNum.value;
-                    if (isN === null || isN === 0) return 'no-is';
-                    if (oosN === null || oosN === 0) return 'no-oos';
-                    return 'ready';
-                });
+                const oosTradeCountNum = computed(() => safeNum(activeOosStats.value?.NumberOfTrades));
+                const isTradeCountNum = computed(() => safeNum(activeIsStats.value?.NumberOfTrades));
 
                 // ----- Computed: per-metric rows -----
                 const metricRows = computed(() => {
-                    if (status.value !== 'ready') return [];
+                    if (!activeIsStats.value || !activeOosStats.value) return [];
 
                     return METRICS.map(cfg => {
-                        const isV = safeNum(isStats.value[cfg.field]);
-                        const oosV = safeNum(oosStats.value[cfg.field]);
+                        const isV = safeNum(activeIsStats.value[cfg.field]);
+                        const oosV = safeNum(activeOosStats.value[cfg.field]);
                         const score = scoreMetric(isV, oosV, cfg.direction, cfg.signFlipPoint);
                         const d = deltaPct(isV, oosV);
 
@@ -789,10 +1822,10 @@
 
                 // ----- Computed: findings -----
                 const findings = computed(() => {
-                    if (status.value !== 'ready') return [];
+                    if (!activeIsStats.value || !activeOosStats.value) return [];
                     const rows = metricRows.value;
-                    const is = isStats.value;
-                    const oos = oosStats.value;
+                    const is = activeIsStats.value;
+                    const oos = activeOosStats.value;
 
                     // Short-circuit: everything held strong
                     const allStrong = rows.every(r => r.score === null || r.score >= 80);
@@ -899,11 +1932,297 @@
                     return [...bads, ...warns, ...goods];
                 });
 
-                // ----- Computed: adequacy -----
+// ----- Computed: adequacy -----
                 const adequacy = computed(() => {
-                    if (status.value !== 'ready') return null;
+                    if (!activeOosStats.value) return null;
                     return adequacyFor(oosTradeCountNum.value);
                 });
+
+                // ============================================================
+                // Degradation depth analysis (significance, charts, deps, annual)
+                // ============================================================
+                const activeTrades = computed(() => {
+                    if (effMode.value === 'emulated') {
+                        const r = emuResult.value;
+                        if (!r) return null;
+                        if (r.mode === 'key-ranges' && r.regimes) {
+                            const sel = r.regimes.find(x => x.id === keySelected.value) || r.regimes[0];
+                            return sel ? { isOrders: sel.isOrders, oosOrders: sel.oosOrders } : null;
+                        }
+                        return { isOrders: r.isOrders, oosOrders: r.oosOrders };
+                    }
+                    return {
+                        isOrders: allOrders.value.filter(o => o.SampleType === 10),
+                        oosOrders: allOrders.value.filter(o => o.SampleType === 20)
+                    };
+                });
+
+                const meanArr = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : 0;
+                function clamp01(v) { return Math.max(0, Math.min(1, v)); }
+                function shortNum(v) {
+                    const abs = Math.abs(v);
+                    if (abs >= 1e6) return (v / 1e6).toFixed(1) + 'M';
+                    if (abs >= 1e3) return (v / 1e3).toFixed(1) + 'K';
+                    return Number(v).toFixed(0);
+                }
+                const fmtMoney = (v) => fmt(v, 'money');
+
+                // Significance of the IS→OOS mean difference (permutation test).
+                const significance = computed(() => {
+                    const tr = activeTrades.value;
+                    if (!tr || tr.isOrders.length < 5 || tr.oosOrders.length < 5) return null;
+                    const a = tr.isOrders.map(o => plOf(o));
+                    const b = tr.oosOrders.map(o => plOf(o));
+                    const m1 = meanArr(a), m2 = meanArr(b);
+                    const obs = m1 - m2;
+                    const all = [...a, ...b];
+                    const n1 = a.length;
+                    const iters = 2000;
+                    let count = 0;
+                    for (let i = 0; i < iters; i++) {
+                        const sh = shuffle(all);
+                        const mm = meanArr(sh.slice(0, n1)) - meanArr(sh.slice(n1));
+                        if (Math.abs(mm) >= Math.abs(obs)) count++;
+                    }
+                    const p = (count + 1) / (iters + 1);
+                    const v1 = a.length > 1 ? a.reduce((s, x) => s + (x - m1) ** 2, 0) / (a.length - 1) : 0;
+                    const v2 = b.length > 1 ? b.reduce((s, x) => s + (x - m2) ** 2, 0) / (b.length - 1) : 0;
+                    const sp = Math.sqrt((v1 + v2) / 2);
+                    const d = sp > 0 ? obs / sp : 0;
+                    return { p, d, m1, m2, n1: a.length, n2: b.length, signif: p < 0.05, dir: obs < 0 ? 'degrade' : 'improve' };
+                });
+
+                // Bootstrap confidence interval of the composite grade.
+                const bootGrade = computed(() => {
+                    const tr = activeTrades.value;
+                    if (!tr || tr.oosOrders.length < 10 || !activeIsStats.value) return null;
+                    const n = tr.oosOrders.length;
+                    const iters = 400;
+                    const scores = [];
+                    for (let i = 0; i < iters; i++) {
+                        const sample = Array.from({ length: n }, () => tr.oosOrders[Math.floor(Math.random() * n)]);
+                        const s = computeStatsFromOrders(sample);
+                        const sc = computeComposite(activeIsStats.value, s);
+                        if (sc) scores.push(sc);
+                    }
+                    if (!scores.length) return null;
+                    scores.sort((a, b) => a - b);
+                    const pct = p => scores[Math.min(scores.length - 1, Math.max(0, Math.floor(p * (scores.length - 1))))];
+                    const dist = { A: 0, B: 0, C: 0, D: 0, F: 0 };
+                    for (const s of scores) dist[gradeFor(s).letter]++;
+                    for (const k of Object.keys(dist)) dist[k] = Math.round(dist[k] / scores.length * 100);
+                    return { p5: pct(0.05), p50: pct(0.5), p95: pct(0.95), dist, iters: scores.length };
+                });
+
+                // Degradation by symbol and direction.
+                const degradationDeps = computed(() => {
+                    const tr = activeTrades.value;
+                    if (!tr || !tr.oosOrders.length) return null;
+                    const bySym = new Map();
+                    const add = (arr, side) => { for (const o of arr) { const sym = o.Symbol || '?'; if (!bySym.has(sym)) bySym.set(sym, { sym, isPnl: 0, oosPnl: 0 }); bySym.get(sym)[side] += plOf(o); } };
+                    add(tr.isOrders, 'isPnl');
+                    add(tr.oosOrders, 'oosPnl');
+                    const symbols = Array.from(bySym.values())
+                        .map(r => ({ ...r, delta: r.oosPnl - r.isPnl, deltaPct: r.isPnl !== 0 ? (r.oosPnl - r.isPnl) / Math.abs(r.isPnl) * 100 : null }))
+                        .sort((a, b) => b.delta - a.delta);
+                    const dirCalc = (arr) => {
+                        const long = arr.filter(o => isLongT(o.Type)).reduce((a, o) => a + plOf(o), 0);
+                        const short = arr.filter(o => isShortT(o.Type)).reduce((a, o) => a + plOf(o), 0);
+                        return { long, short };
+                    };
+                    const isD = dirCalc(tr.isOrders), oosD = dirCalc(tr.oosOrders);
+                    const directions = [
+                        { key: 'long', label: t('dirLong'), isPnl: isD.long, oosPnl: oosD.long },
+                        { key: 'short', label: t('dirShort'), isPnl: isD.short, oosPnl: oosD.short }
+                    ].map(r => ({ ...r, delta: r.oosPnl - r.isPnl, deltaPct: r.isPnl !== 0 ? (r.oosPnl - r.isPnl) / Math.abs(r.isPnl) * 100 : null }));
+                    return { symbols, directions };
+                });
+
+                // Year-by-year edge vs the IS baseline.
+                const annualDegradation = computed(() => {
+                    if (!activeIsStats.value) return null;
+                    const oos = activeTrades.value?.oosOrders;
+                    if (!oos || oos.length < 5) return null;
+                    const byYear = new Map();
+                    for (const o of oos) {
+                        const y = orderTime(o).getFullYear();
+                        if (!byYear.has(y)) byYear.set(y, []);
+                        byYear.get(y).push(o);
+                    }
+                    return Array.from(byYear.entries()).sort((a, b) => a[0] - b[0]).map(([y, arr]) => {
+                        const st = computeStatsFromOrders(arr);
+                        const score = computeComposite(activeIsStats.value, st);
+                        return { year: y, trades: st.NumberOfTrades, pnl: st.NetProfit, pf: st.ProfitFactor, score, grade: gradeFor(score).letter };
+                    });
+                });
+
+                // ----- Canvas: equity overlay + radar -----
+                const RADAR_METRICS = [
+                    { field: 'ProfitFactor', labelKey: 'metricProfitFactor', norm: v => clamp01(v / 3) },
+                    { field: 'RExpectancy', labelKey: 'metricRExpectancy', norm: v => clamp01(Math.max(0, v) / 1) },
+                    { field: 'PctDrawdown', labelKey: 'metricPctDrawdown', norm: v => clamp01(1 - v / 50) },
+                    { field: 'ReturnDDRatio', labelKey: 'metricReturnDDRatio', norm: v => clamp01(Math.max(0, v) / 6) },
+                    { field: 'SharpeRatio', labelKey: 'metricSharpeRatio', norm: v => clamp01((Math.max(-1, Math.min(4, v)) + 1) / 5) },
+                    { field: 'WinningPct', labelKey: 'metricWinningPct', norm: v => clamp01(v / 100) },
+                    { field: 'Stability', labelKey: 'metricStability', norm: v => clamp01(v) },
+                    { field: 'SQN', labelKey: 'metricSQN', norm: v => clamp01(Math.max(0, v) / 5) },
+                    { field: 'AvgProfitByMonth', labelKey: 'metricAvgProfitByMonth', norm: null },
+                    { field: 'Symmetry', labelKey: 'metricSymmetry', norm: v => clamp01(Math.max(0, v)) }
+                ];
+                let eqObs = null, radarObs = null;
+
+                function drawEquityOverlay() {
+                    const canvas = document.getElementById('degEquityCanvas');
+                    if (!canvas || !canvas.isConnected) return;
+                    const tr = activeTrades.value;
+                    if (!tr || tr.isOrders.length < 2 || tr.oosOrders.length < 2) return;
+                    const wrap = canvas.parentElement;
+                    const w = Math.max(240, wrap.clientWidth || 600);
+                    const h = 240;
+                    const dpr = window.devicePixelRatio || 1;
+                    canvas.width = Math.round(w * dpr);
+                    canvas.height = Math.round(h * dpr);
+                    canvas.style.width = w + 'px';
+                    canvas.style.height = h + 'px';
+                    const ctx = canvas.getContext('2d');
+                    if (!ctx) return;
+                    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+                    ctx.clearRect(0, 0, w, h);
+                    const dark = document.documentElement.getAttribute('data-theme') === 'dark';
+                    const grid = dark ? '#2e3040' : '#eceef2';
+                    const axis = dark ? '#9ca0af' : '#666';
+                    const series = [
+                        { color: '#3b82f6', orders: tr.isOrders },
+                        { color: '#ef4444', orders: tr.oosOrders }
+                    ];
+                    const cum = series.map(s => { let bal = 0; return s.orders.map(o => (bal += plOf(o))); });
+                    const maxT = Math.max(...cum.map(c => c.length), 1);
+                    const allVals = cum.flat();
+                    let mn = Math.min(0, ...allVals), mx = Math.max(0, ...allVals);
+                    if (mx - mn < 1) mx = mn + 1;
+                    const span = mx - mn;
+                    const pad = { top: 12, right: 60, bottom: 22, left: 52 };
+                    const cw = w - pad.left - pad.right, ch = h - pad.top - pad.bottom;
+                    ctx.font = '10px "Segoe UI", Arial, sans-serif';
+                    ctx.fillStyle = axis;
+                    ctx.strokeStyle = grid;
+                    ctx.lineWidth = 1;
+                    for (let i = 0; i <= 4; i++) {
+                        const v = mn + span / 4 * i;
+                        const y = pad.top + ch - ((v - mn) / span) * ch;
+                        ctx.beginPath(); ctx.moveTo(pad.left, y); ctx.lineTo(w - pad.right, y); ctx.stroke();
+                        ctx.textAlign = 'right';
+                        ctx.fillText(shortNum(v), pad.left - 6, y + 3);
+                    }
+                    if (mn < 0 && mx > 0) {
+                        const y0 = pad.top + ch - ((0 - mn) / span) * ch;
+                        ctx.setLineDash([3, 3]); ctx.strokeStyle = axis;
+                        ctx.beginPath(); ctx.moveTo(pad.left, y0); ctx.lineTo(w - pad.right, y0); ctx.stroke(); ctx.setLineDash([]);
+                    }
+                    ctx.textAlign = 'center';
+                    for (const frac of [0, 0.5, 1]) ctx.fillText(String(Math.round(maxT * frac)), pad.left + cw * frac, h - 6);
+                    ctx.lineWidth = 1.8;
+                    for (let si = 0; si < series.length; si++) {
+                        const pts = cum[si];
+                        if (!pts.length) continue;
+                        ctx.strokeStyle = series[si].color;
+                        ctx.beginPath();
+                        for (let i = 0; i < pts.length; i++) {
+                            const x = pad.left + (maxT === 1 ? 0 : i / (maxT - 1) * cw);
+                            const y = pad.top + ch - ((pts[i] - mn) / span) * ch;
+                            if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+                        }
+                        ctx.stroke();
+                        const xe = pad.left + (maxT === 1 ? 0 : (pts.length - 1) / (maxT - 1) * cw);
+                        const ye = pad.top + ch - ((pts[pts.length - 1] - mn) / span) * ch;
+                        ctx.fillStyle = series[si].color;
+                        ctx.beginPath(); ctx.arc(xe, ye, 2.6, 0, Math.PI * 2); ctx.fill();
+                        ctx.font = 'bold 10px "Segoe UI", Arial, sans-serif';
+                        ctx.textAlign = 'left';
+                        ctx.fillText(fmtMoney(pts[pts.length - 1]), Math.min(xe + 6, w - pad.right - 4), ye - 6);
+                    }
+                }
+
+                function drawRadar() {
+                    const canvas = document.getElementById('degRadarCanvas');
+                    if (!canvas || !canvas.isConnected) return;
+                    const is = activeIsStats.value, oos = activeOosStats.value;
+                    if (!is || !oos) return;
+                    const wrap = canvas.parentElement;
+                    const w = Math.max(240, wrap.clientWidth || 600);
+                    const h = 290;
+                    const dpr = window.devicePixelRatio || 1;
+                    canvas.width = Math.round(w * dpr);
+                    canvas.height = Math.round(h * dpr);
+                    canvas.style.width = w + 'px';
+                    canvas.style.height = h + 'px';
+                    const ctx = canvas.getContext('2d');
+                    if (!ctx) return;
+                    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+                    ctx.clearRect(0, 0, w, h);
+                    const dark = document.documentElement.getAttribute('data-theme') === 'dark';
+                    const grid = dark ? '#2e3040' : '#e5e7eb';
+                    const axis = dark ? '#9ca0af' : '#666';
+                    const cx = w / 2, cy = h / 2 + 6;
+                    const R = Math.min(w, h) / 2 - 48;
+                    const n = RADAR_METRICS.length;
+                    const vals = RADAR_METRICS.map(m => {
+                        const isV = safeNum(is[m.field]), oosV = safeNum(oos[m.field]);
+                        let nIs = 0, nOos = 0;
+                        if (m.norm) { nIs = isV === null ? 0 : m.norm(isV); nOos = oosV === null ? 0 : m.norm(oosV); }
+                        else {
+                            const mx = Math.max(1, Math.abs(isV || 0), Math.abs(oosV || 0));
+                            nIs = clamp01((isV || 0) / mx);
+                            nOos = clamp01((oosV || 0) / mx);
+                        }
+                        return { label: t(m.labelKey), nIs, nOos };
+                    });
+                    const pt = (i, r) => { const ang = -Math.PI / 2 + (2 * Math.PI * i) / n; return [cx + r * Math.cos(ang), cy + r * Math.sin(ang)]; };
+                    ctx.strokeStyle = grid;
+                    ctx.lineWidth = 1;
+                    for (let ring = 1; ring <= 4; ring++) {
+                        const r = R * ring / 4;
+                        ctx.beginPath();
+                        for (let i = 0; i < n; i++) { const [x, y] = pt(i, r); if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y); }
+                        ctx.closePath(); ctx.stroke();
+                    }
+                    ctx.fillStyle = axis;
+                    ctx.font = '10px "Segoe UI", Arial, sans-serif';
+                    for (let i = 0; i < n; i++) {
+                        const [x0, y0] = pt(i, R);
+                        ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(x0, y0); ctx.stroke();
+                        const [lx, ly] = pt(i, R + 14);
+                        ctx.textAlign = i === 0 || i === n / 2 ? 'center' : (lx < cx ? 'right' : 'left');
+                        ctx.textBaseline = 'middle';
+                        ctx.fillText(vals[i].label, lx, ly);
+                    }
+                    ctx.textBaseline = 'alphabetic';
+                    const poly = (arr, color) => {
+                        ctx.beginPath();
+                        for (let i = 0; i < n; i++) { const [x, y] = pt(i, R * clamp01(arr[i])); if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y); }
+                        ctx.closePath();
+                        ctx.fillStyle = color + '33';
+                        ctx.fill();
+                        ctx.strokeStyle = color;
+                        ctx.lineWidth = 1.6;
+                        ctx.stroke();
+                    };
+                    poly(vals.map(v => v.nIs), '#3b82f6');
+                    poly(vals.map(v => v.nOos), '#ef4444');
+                }
+
+                function ensureCharts() {
+                    const eq = document.getElementById('degEquityCanvas');
+                    const radar = document.getElementById('degRadarCanvas');
+                    if (!eq || !radar) return;
+                    if (!eqObs && typeof ResizeObserver !== 'undefined') {
+                        eqObs = new ResizeObserver(() => { drawEquityOverlay(); drawRadar(); });
+                        eqObs.observe(eq.parentElement);
+                        eqObs.observe(radar.parentElement);
+                    }
+                    drawEquityOverlay();
+                    drawRadar();
+                }
 
                 // ============================================================
                 // PostMessage handler
@@ -941,38 +2260,55 @@
                         }
                     }
                     else if (type === 'SET_LANGUAGE') {
-                        const language = event.data.language || payload;
-                        const nextLocale = (typeof language === 'string' ? language : language?.flag || 'en').trim();
+                        const nextLocale = normalizeLocale(event.data.language || payload);
                         lang.value = nextLocale;
-                        localeVersion.value++;
+localeVersion.value++;
                         document.documentElement.setAttribute('lang', nextLocale);
-                        loadLocale(nextLocale).then(() => { localeVersion.value++; });
+                    }
+                    else if (type === 'ORDERS_RESPONSE') {
+                        allOrders.value = (payload?.orders || []).filter(o => orderTime(o));
+                        ordersLoaded.value = true;
                     }
                 }
 
-                onMounted(() => {
+onMounted(() => {
                     // Default theme from system preference (in case SET_THEME hasn't fired yet).
                     const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
                     theme.value = prefersDark ? 'dark' : 'light';
                     document.documentElement.setAttribute('data-theme', theme.value);
 
-                    loadLocale('en').then(() => { localeVersion.value++; });
+                    // Seed the locale from the browser as a fallback; a SET_LANGUAGE message overrides it.
+                    const initial = normalizeLocale(typeof navigator !== 'undefined' && navigator.language ? navigator.language : 'en');
+                    lang.value = initial;
                     window.addEventListener('message', handleMessage);
+
+                    // Redraw canvas charts on theme change.
+                    const themeObs = new MutationObserver(() => { drawEquityOverlay(); drawRadar(); });
+                    themeObs.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+                    nextTick(() => ensureCharts());
+                });
+
+                watch([activeTrades, activeIsStats, activeOosStats], () => {
+                    nextTick(() => ensureCharts());
                 });
 
                 onUnmounted(() => {
                     window.removeEventListener('message', handleMessage);
                 });
 
-                return {
+return {
                     t, tHtml,
-                    status,
+                    view, hasRealPair, mode, isEmulated, activeIsStats, activeOosStats,
                     strategyInfo,
                     isTradeCount, oosTradeCount,
                     metricRows,
                     composite, grade,
                     findings,
-                    adequacy
+                    adequacy,
+                    significance, bootGrade, degradationDeps, annualDegradation, activeTrades,
+                    fmtMoney,
+                    emuMode, emuFolds, emuIters, emuSplit, emuRangeBy, emuRangeCount, emuRangeLen, keySelected,
+                    emuResult, emuRunning, emuError, runEmulation
                 };
             }
         }).mount('#app');
