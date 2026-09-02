@@ -1,0 +1,562 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<title>Risk of Ruin & Capital Planner</title>
+<script src="vue.global.prod.js"></script>
+<style>
+:root{--bg-body:#fff;--bg-surface:#ffffff;--bg-surface-2:#f4f5f7;--text-main:#2d333b;--text-muted:#8b949e;--border-color:#e2e4e8;--primary:#337ab7;--primary-hover:#286090;--success:#2e9e5b;--warning:#e8a33d;--danger:#d64545;--info:#3aa8c9;--shadow:0 1px 3px rgba(0,0,0,.08)}
+[data-theme="dark"]{--bg-body:#14161a;--bg-surface:#1d2026;--bg-surface-2:#262a31;--text-main:#e3e6ea;--text-muted:#9aa3ad;--border-color:#33383f;--primary:#4a90c9;--primary-hover:#66a4d4;--success:#3fae6e;--warning:#e8a33d;--danger:#e06c6c;--info:#45b2d4;--shadow:0 1px 3px rgba(0,0,0,.4)}
+*,*::before,*::after{box-sizing:border-box}
+body{margin:0;padding:0;background:var(--bg-body);color:var(--text-main);font-family:"Open Sans",Helvetica,Arial,sans-serif;font-size:14px;height:100vh;overflow:hidden;display:flex;flex-direction:column}
+#app{display:flex;flex-direction:column;height:100%;width:100%}
+.header{flex-shrink:0;padding:14px 20px 12px;border-bottom:1px solid var(--border-color);background:var(--bg-surface)}
+.header-top{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.header-top h2{margin:0;font-size:16px;font-weight:700}
+.strategy-chip{font-size:12px;font-weight:600;color:var(--primary);background:rgba(51,122,183,.12);border:1px solid rgba(51,122,183,.3);padding:3px 10px;border-radius:12px}
+.header-meta{margin-top:4px;display:flex;gap:8px;font-size:11px;color:var(--text-muted);flex-wrap:wrap}
+.main-content{flex:1;overflow-y:auto;padding:16px 20px 8px}
+.main-content::-webkit-scrollbar{width:8px}
+.main-content::-webkit-scrollbar-track{background:transparent}
+.main-content::-webkit-scrollbar-thumb{background:var(--border-color);border-radius:4px}
+.main-content::-webkit-scrollbar-thumb:hover{background:var(--text-muted)}
+.empty-state{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:36vh;color:var(--text-muted);text-align:center;padding:24px 0}
+.empty-state-icon{font-size:48px;margin-bottom:12px;opacity:.5}
+.controls{display:flex;gap:16px;align-items:center;flex-wrap:wrap;margin-bottom:16px;padding:10px 14px;background:var(--bg-surface);border:1px solid var(--border-color);border-radius:8px;box-shadow:var(--shadow)}
+.ctl-group{display:flex;gap:8px;align-items:center}
+.ctl-label{font-size:11px;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:.5px}
+.seg{display:inline-flex;border:1px solid var(--border-color);border-radius:6px;overflow:hidden;background:var(--bg-surface-2)}
+.seg button{padding:5px 12px;font-size:12px;background:transparent;border:none;cursor:pointer;color:var(--text-muted);font-family:inherit;transition:background .15s}
+.seg button:hover{background:var(--bg-surface-2)}
+.seg button.active{background:var(--primary);color:#fff}
+.trade-chip{font-size:11px;color:var(--text-muted);background:var(--bg-surface-2);border:1px solid var(--border-color);padding:4px 10px;border-radius:12px;font-weight:600}
+.num-inp{background:var(--bg-body);color:var(--text-main);border:1px solid var(--border-color);border-radius:5px;padding:5px 8px;font-size:12px;font-family:inherit;width:72px}
+.kpi-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px}
+@media(max-width:800px){.kpi-grid{grid-template-columns:repeat(2,1fr)}}
+.kpi{background:var(--bg-surface);border:1px solid var(--border-color);border-radius:8px;padding:14px 16px;text-align:center;box-shadow:var(--shadow)}
+.kpi-label{font-size:11px;color:var(--text-muted);margin-bottom:6px;text-transform:uppercase;letter-spacing:.5px;font-weight:600}
+.kpi-value{font-size:26px;font-weight:700;line-height:1.1}
+.kpi-sub{font-size:11px;color:var(--text-muted);margin-top:5px}
+.kpi-good .kpi-value{color:var(--success)}
+.kpi-bad .kpi-value{color:var(--danger)}
+.kpi-avg .kpi-value{color:var(--primary)}
+.section{background:var(--bg-surface);border:1px solid var(--border-color);border-radius:8px;padding:16px;margin-bottom:16px;box-shadow:var(--shadow)}
+.section-head{display:flex;align-items:center;gap:6px;margin-bottom:12px}
+.section-title{margin:0;font-size:12px;font-weight:700;color:var(--text-main);text-transform:uppercase;letter-spacing:.5px}
+.metric-name{cursor:help;border-bottom:1px dotted var(--text-muted);position:relative}
+.metric-name:hover::after{content:attr(data-tip);position:absolute;left:0;top:100%;margin-top:6px;white-space:pre-line;background:var(--bg-surface-2);color:var(--text-main);border:1px solid var(--border-color);padding:12px 16px;border-radius:6px;font-size:12px;line-height:1.6;width:max-content;max-width:340px;min-width:220px;z-index:100;box-shadow:0 4px 12px rgba(0,0,0,.25);pointer-events:none;font-weight:400;text-transform:none;letter-spacing:0}
+.hint{font-size:13px;color:var(--info);cursor:help}
+.value-good{color:var(--success);font-weight:600}
+.value-mid{color:var(--warning);font-weight:600}
+.value-bad{color:var(--danger);font-weight:600}
+.table-scroll{overflow-x:auto;border:1px solid var(--border-color);border-radius:6px}
+.data-table{width:100%;border-collapse:collapse;font-size:11px}
+.data-table th{background:var(--bg-surface-2);text-align:left;padding:6px 8px;border-bottom:1px solid var(--border-color);font-size:10px;text-transform:uppercase;letter-spacing:.4px;color:var(--text-muted);font-weight:700;white-space:nowrap}
+.data-table td{padding:5px 8px;border-bottom:1px solid var(--border-color);font-family:"JetBrains Mono",Consolas,monospace;font-size:11px;white-space:nowrap}
+.data-table tr:last-child td{border-bottom:none}
+.data-table tr:hover td{background:rgba(51,122,183,.06)}
+.data-table tr.rec td{background:rgba(46,158,91,.08)}
+.badge{display:inline-block;padding:2px 8px;border-radius:4px;font-size:11px;font-weight:600}
+.badge-good{background:rgba(46,158,91,.15);color:var(--success)}
+.badge-warn{background:rgba(232,163,61,.15);color:var(--warning)}
+.badge-bad{background:rgba(214,69,69,.15);color:var(--danger)}
+.info-box{background:rgba(58,168,201,.1);border-left:3px solid var(--info);padding:10px 14px;border-radius:4px;font-size:12px;margin-top:10px}
+.info-box strong{color:var(--info)}
+.warn-box{background:rgba(232,163,61,.1);border-left:3px solid var(--warning);padding:10px 14px;border-radius:4px;font-size:12px;margin-top:10px}
+.warn-box strong{color:var(--warning)}
+.kv-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin-bottom:12px}
+.kv{background:var(--bg-surface-2);border-radius:6px;padding:10px 12px}
+.kv .k{font-size:11px;color:var(--text-muted);text-transform:uppercase;letter-spacing:.4px;font-weight:600;margin-bottom:4px}
+.kv .v{font-size:17px;font-weight:700}
+.eq-wrap{position:relative;height:240px;margin-top:8px}
+#eqCanvas{position:absolute;inset:0;width:100%;height:100%}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:11px;color:var(--text-muted);margin-top:8px;align-items:center}
+.legend-item{display:flex;align-items:center;gap:5px}
+.legend-swatch{display:inline-block;width:14px;height:3px;border-radius:2px}
+.loading{text-align:center;padding:40px;color:var(--text-muted)}
+.spinner{display:inline-block;width:24px;height:24px;border:3px solid var(--border-color);border-top-color:var(--primary);border-radius:50%;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.disclaimer{margin-top:20px;padding-top:15px;border-top:1px solid var(--border-color);font-size:11px;color:var(--text-muted);line-height:1.5;text-align:justify;flex-shrink:0;padding-bottom:12px}
+</style>
+</head>
+<body>
+<div id="app">
+<div class="header">
+<div class="header-top">
+<h2>🛡 Risk of Ruin & Capital Planner</h2>
+<div class="strategy-chip" v-if="strategy?.strategyName">{{ strategy.strategyName }}</div>
+</div>
+<div class="header-meta" v-if="strategy?.projectName">
+<span>{{ strategy.projectName }}</span><span>·</span><span>{{ strategy.databankName }}</span>
+</div>
+</div>
+<div class="main-content">
+<div v-if="!strategy?.projectName" class="empty-state"><div class="empty-state-icon">🎯</div><p>{{ t('selectStrategy') }}</p></div>
+<template v-else>
+
+<div class="controls">
+<div class="ctl-group">
+<span class="ctl-label">{{ t('direction') }}</span>
+<div class="seg">
+<button :class="{active:directionFilter==='all'}" @click="directionFilter='all'">{{ t('dirAll') }}</button>
+<button :class="{active:directionFilter==='1'}" @click="directionFilter='1'">{{ t('dirLong') }}</button>
+<button :class="{active:directionFilter==='-1'}" @click="directionFilter='-1'">{{ t('dirShort') }}</button>
+</div>
+</div>
+<div class="ctl-group">
+<span class="metric-name ctl-label" :data-tip="t('ctlCapitalTip')">{{ t('ctlCapital') }}</span>
+<input class="num-inp" type="number" v-model.number="startEquity" min="100" step="100">
+</div>
+<div class="ctl-group">
+<span class="metric-name ctl-label" :data-tip="t('ctlTargetTip')">{{ t('ctlTarget') }}</span>
+<input class="num-inp" type="number" v-model.number="targetPct" min="1" step="5">
+</div>
+<div class="ctl-group">
+<span class="metric-name ctl-label" :data-tip="t('ctlFloorTip')">{{ t('ctlFloor') }}</span>
+<input class="num-inp" type="number" v-model.number="floorPct" min="1" step="5">
+</div>
+<div class="ctl-group">
+<span class="ctl-label">{{ t('ctlSims') }}</span>
+<select class="num-inp" v-model.number="sims">
+<option :value="200">200</option>
+<option :value="500">500</option>
+<option :value="1000">1,000</option>
+<option :value="2000">2,000</option>
+</select>
+</div>
+<span class="trade-chip">{{ t('showingN').replace('{n}', base?.trades ?? 0) }}</span>
+</div>
+
+<div v-if="loading" class="loading"><div class="spinner"></div><p style="margin-top:10px">{{ t('loading') }}</p></div>
+<div v-else-if="!base" class="empty-state"><div class="empty-state-icon">📊</div><p>{{ base==null && filterEmpty ? t('noFilterTrades') : t('noData') }}</p></div>
+<template v-else-if="base.trades<5">
+<div class="empty-state"><div class="empty-state-icon">📉</div><p>{{ t('noData') }}</p></div>
+</template>
+<template v-else>
+
+<div class="kpi-grid">
+<div class="kpi kpi-avg">
+<div class="kpi-label metric-name" :data-tip="t('kpiWinRateTip')">{{ t('kpiWinRate') }}</div>
+<div class="kpi-value">{{ base.winRate.toFixed(1) }}%</div>
+<div class="kpi-sub">{{ base.wins }} / {{ base.trades }}</div>
+</div>
+<div class="kpi kpi-avg">
+<div class="kpi-label metric-name" :data-tip="t('kpiPayoffTip')">{{ t('kpiPayoff') }}</div>
+<div class="kpi-value">{{ base.payoff.toFixed(2) }}</div>
+<div class="kpi-sub">{{ t('avgWinLoss') }}</div>
+</div>
+<div class="kpi" :class="base.kelly>0?'kpi-good':'kpi-bad'">
+<div class="kpi-label metric-name" :data-tip="t('kpiKellyTip')">{{ t('kpiKelly') }}</div>
+<div class="kpi-value">{{ (base.kelly*100).toFixed(1) }}%</div>
+<div class="kpi-sub">{{ t('kellyHalf').replace('{h}', (base.kelly*50).toFixed(1)) }}</div>
+</div>
+<div class="kpi" :class="sim?.recommended && sim.recommended.ruinP<=1?'kpi-good':(sim?.recommended?'kpi-avg':'kpi-bad')">
+<div class="kpi-label metric-name" :data-tip="t('kpiRecRiskTip')">{{ t('kpiRecRisk') }}</div>
+<div class="kpi-value">{{ sim?.recommended ? sim.recommended.risk.toFixed(2)+'%' : '—' }}</div>
+<div class="kpi-sub">{{ sim?.recommended ? t('ruinP').replace('{p}', sim.recommended.ruinP.toFixed(1)) : t('waiting') }}</div>
+</div>
+</div>
+
+<div class="section">
+<div class="section-head">
+<h4 class="section-title">🎲 {{ t('bootTitle') }}</h4>
+<span class="hint metric-name" :data-tip="t('bootTip')">ⓘ</span>
+</div>
+<div v-if="sim">
+<div class="kv-grid">
+<div class="kv"><div class="k">{{ t('pProfitable') }}</div><div class="v" :class="sim.boot.profitable>=60?'value-good':sim.boot.profitable>=40?'value-mid':'value-bad'">{{ sim.boot.profitable.toFixed(0) }}%</div></div>
+<div class="kv"><div class="k">{{ t('ddP99') }}</div><div class="v value-bad">{{ fmtMoney(sim.boot.dd.p99) }}</div></div>
+<div class="kv"><div class="k">{{ t('minCapital') }}</div><div class="v" :class="sim.minCapital>0?'value-bad':'value-mid'">{{ fmtMoney(sim.minCapital) }}</div></div>
+<div class="kv"><div class="k">{{ t('horizonDays') }}</div><div class="v">{{ sim.horizonDays.toFixed(0) }} {{ t('daysUnit') }}</div></div>
+</div>
+<div class="table-scroll">
+<table class="data-table">
+<thead><tr><th>{{ t('colMetric') }}</th><th>{{ t('colP50') }}</th><th>{{ t('colP95') }}</th><th>{{ t('colP99') }}</th></tr></thead>
+<tbody>
+<tr><td>{{ t('netProfit') }}</td><td>{{ fmtMoney(sim.boot.net.p50) }}</td><td>{{ fmtMoney(sim.boot.net.p95) }}</td><td>{{ fmtMoney(sim.boot.net.p99) }}</td></tr>
+<tr><td>{{ t('profitFactor') }}</td><td>{{ sim.boot.pf.p50.toFixed(2) }}</td><td>{{ sim.boot.pf.p95.toFixed(2) }}</td><td>{{ sim.boot.pf.p99.toFixed(2) }}</td></tr>
+<tr><td>{{ t('expectancy') }}</td><td>{{ fmtMoney(sim.boot.exp.p50) }}</td><td>{{ fmtMoney(sim.boot.exp.p95) }}</td><td>{{ fmtMoney(sim.boot.exp.p99) }}</td></tr>
+<tr><td>{{ t('maxDD') }}</td><td>{{ fmtMoney(sim.boot.dd.p50) }}</td><td>{{ fmtMoney(sim.boot.dd.p95) }}</td><td>{{ fmtMoney(sim.boot.dd.p99) }}</td></tr>
+</tbody>
+</table>
+</div>
+</div>
+</div>
+
+<div class="section">
+<div class="section-head">
+<h4 class="section-title">💀 {{ t('ruinTitle') }}</h4>
+<span class="hint metric-name" :data-tip="t('ruinTip')">ⓘ</span>
+</div>
+<div v-if="sim">
+<div class="table-scroll">
+<table class="data-table">
+<thead><tr><th>{{ t('colRisk') }}</th><th>{{ t('colRuin') }}</th><th>{{ t('colTarget') }}</th><th>{{ t('colMedian') }}</th><th>{{ t('colDD99') }}</th><th>{{ t('colVerdict') }}</th></tr></thead>
+<tbody>
+<tr v-for="r in sim.rows" :key="r.risk" :class="sim.recommended && r.risk===sim.recommended.risk ? 'rec':''">
+<td style="font-weight:600">{{ r.risk.toFixed(2) }}%</td>
+<td :class="r.ruinP<=1?'value-good':r.ruinP<=5?'value-mid':'value-bad'">{{ r.ruinP.toFixed(1) }}%</td>
+<td :class="r.targetP>=40?'value-good':r.targetP>=20?'value-mid':'value-bad'">{{ r.targetP.toFixed(1) }}%</td>
+<td>{{ fmtMoney(r.medFinal) }}</td>
+<td class="value-mid">{{ r.p99dd.toFixed(1) }}%</td>
+<td><span class="badge" :class="r.badgeCls">{{ r.badgeLabel }}</span></td>
+</tr>
+</tbody>
+</table>
+</div>
+<div v-if="sim.recommended" class="info-box"><strong>✓ {{ t('recommended') }}:</strong> {{ t('recommendedText').replace('{r}', sim.recommended.risk.toFixed(2)).replace('{p}', sim.recommended.ruinP.toFixed(1)) }}</div>
+<div v-if="base.kelly>0" class="info-box"><strong>📐 Kelly:</strong> {{ t('kellyText').replace('{f}',(base.kelly*100).toFixed(1)).replace('{h}',(base.kelly*50).toFixed(1)) }}</div>
+</div>
+</div>
+
+<div class="section">
+<div class="section-head">
+<h4 class="section-title">📈 {{ t('pathTitle') }}</h4>
+<span class="hint metric-name" :data-tip="t('pathTip')">ⓘ</span>
+</div>
+<div class="eq-wrap"><canvas ref="eqCanvas" id="eqCanvas"></canvas></div>
+<div class="legend">
+<div class="legend-item" v-for="r in sim?.rows||[]" :key="r.risk"><span class="legend-swatch" :style="{background:riskColor(r.risk)}"></span>{{ r.risk.toFixed(2) }}%</div>
+</div>
+</div>
+
+<div class="section">
+<div class="section-head">
+<h4 class="section-title">🔄 {{ t('recoveryTitle') }}</h4>
+<span class="hint metric-name" :data-tip="t('recoveryTip')">ⓘ</span>
+</div>
+<div class="table-scroll">
+<table class="data-table">
+<thead><tr><th>{{ t('colDD') }}</th><th>{{ t('colRecovery') }}</th></tr></thead>
+<tbody>
+<tr v-for="(row,idx) in recoveryRows" :key="idx">
+<td :class="'value-bad'" style="font-weight:600">{{ row.dd }}%</td>
+<td :class="row.need>=50?'value-bad':row.need>=25?'value-mid':'value-good'">{{ row.need.toFixed(1) }}%</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+
+</template>
+</template>
+</div>
+<div class="disclaimer" v-html="t('disclaimerHtml')"></div>
+</div>
+<script>
+const{createApp,ref,computed,onMounted,watch,nextTick}=Vue;
+createApp({setup(){
+const strategy=ref(null),loading=ref(false),language=ref('en');
+const orders=ref([]);
+const directionFilter=ref('all');
+const filterEmpty=ref(false);
+const startEquity=ref(10000);
+const targetPct=ref(100);
+const floorPct=ref(50);
+const sims=ref(500);
+const sim=ref(null);
+const eqCanvas=ref(null);
+
+const T={
+en:{
+selectStrategy:'Select a strategy to bootstrap its real trade distribution, estimate the probability of ruin for different risk sizes and plan the capital needed to go live.',
+loading:'Loading strategy data...',
+noData:'Not enough trades (minimum 5) to run the simulation.',
+noFilterTrades:'No trades match the current direction filter — change it above to go back.',
+direction:'Direction',dirAll:'All',dirLong:'Long',dirShort:'Short',
+showingN:'Showing {n} trades',
+ctlCapital:'Start capital',
+ctlCapitalTip:'Initial account equity used in the account simulation.\nAll risk levels, ruin floor and target are percentages of this amount.',
+ctlTarget:'Target gain %',
+ctlTargetTip:'The account is considered to have reached its target when equity grows by this % (e.g. 100 = double the account).',
+ctlFloor:'Ruin floor %',
+ctlFloorTip:'The account is considered ruined when equity falls to this % of the starting capital (e.g. 50 = half the account lost).\nCommon prop-firm style limit: 50%.',
+ctlSims:'Simulations',
+kpiWinRate:'Win rate',kpiWinRateTip:'Percentage of trades that end in profit.\nUsed in the Kelly calculation and expected path of the account.',
+kpiPayoff:'Payoff',kpiPayoffTip:'Average winning trade ÷ average losing trade (R:R).\nTogether with win rate it determines the edge and the optimal bet size.',
+avgWinLoss:'avg win ÷ avg loss',
+kpiKelly:'Kelly f*',kpiKellyTip:'Growth-optimal fraction of equity to risk per trade (Kelly criterion: f* = p − q/b).\nFull Kelly is aggressive; half-Kelly is the usual conservative compromise.\nUse the recommended risk from the ruin table, not full Kelly.',
+kellyHalf:'½ Kelly: {h}%',
+kpiRecRisk:'Recommended risk',kpiRecRiskTip:'The largest tested risk per trade (of the table below) whose simulated probability of ruin stays below 1%.\nThis is the sizing to start a demo account with.',
+ruinP:'ruin ≈ {p}%',waiting:'run simulation…',
+bootTitle:'Bootstrap confidence intervals',bootTip:'Resamples the actual trade P&L with replacement N times (same length as the backtest) to build the distribution of what this strategy could have produced.\nP(profitable) = % of resampled histories that end profitable. P99 max DD is the worst plausible drawdown in backtest-currency — the basis for minimum capital.',
+pProfitable:'P(profitable)',ddP99:'Max DD P99 ($)',minCapital:'Min capital (2× P99 DD)',horizonDays:'Horizon (trades → days)',
+colMetric:'Metric',colP50:'P50',colP95:'P95',colP99:'P99',
+netProfit:'Net profit',profitFactor:'Profit factor',expectancy:'Expectancy / trade',maxDD:'Max drawdown ($)',
+ruinTitle:'Risk of ruin vs risk per trade',ruinTip:'Simulates M account paths for each risk level, resampling the real R-multiples of the strategy (each trade = equity × risk% × R).\nA path dies when equity hits the ruin floor, succeeds when it hits the target, or simply runs out of trades.\nRecommended = largest risk with P(ruin) < 1%.',
+colRisk:'Risk / trade',colRuin:'P(ruin)',colTarget:'P(reach target)',colMedian:'Median final',colDD99:'Max DD P99',colVerdict:'Verdict',
+recommended:'Recommended sizing',recommendedText:'Risk {r}% per trade keeps the simulated probability of ruin at {p}%. Start the demo phase with this size.',
+kellyText:'Full Kelly would be {f}% per trade, half-Kelly {h}%. Betting above full Kelly reduces long-term growth and increases ruin risk.',
+pathTitle:'Mean account path per risk level',pathTip:'Average simulated account equity trade-by-trade for each risk level (paths that die stay frozen at the ruin floor, paths that hit target stay frozen at the target).\nGrey = 0.25% · Blue = 0.5% · Green = 1% · Orange = 2% · Red = 3% · Purple = 5%.',
+recoveryTitle:'Drawdown recovery matrix',recoveryTip:'How much you must gain to recover from a drawdown.\nThe recovery % is always larger than the drawdown % (dd/(1−dd)).\nA 50% drawdown requires a 100% gain just to break even.',
+colDD:'Drawdown',colRecovery:'Required gain to recover',
+daysUnit:'days',
+disclaimerHtml:'<strong>This analysis is provided strictly for informational and educational purposes within StrategyQuant X.</strong> It does not constitute financial, investment, or trading advice. All results, including backtests and simulations, are based on historical data and hypothetical performance, which may not reflect future market conditions. Past performance is not indicative of future results. Trading involves substantial risk, and you should perform your own independent research and consult with a qualified financial advisor before making any investment decisions. <strong>This tool simulates account paths by resampling historical trade sequences (bootstrap / Monte Carlo), which assumes trades are independent and identically distributed; actual market execution, streaks and regimes may vary significantly.</strong>'
+},
+es:{
+selectStrategy:'Selecciona una estrategia para hacer bootstrap de su distribución real de trades, estimar la probabilidad de ruina para distintos tamaños de riesgo y planificar el capital necesario para ir a live.',
+loading:'Cargando datos de la estrategia...',
+noData:'No hay suficientes trades (mínimo 5) para ejecutar la simulación.',
+noFilterTrades:'No hay trades que coincidan con el filtro de dirección actual — cámbialo arriba para volver.',
+direction:'Dirección',dirAll:'Todos',dirLong:'Largos',dirShort:'Cortos',
+showingN:'Mostrando {n} trades',
+ctlCapital:'Capital inicial',
+ctlCapitalTip:'Equity inicial de la cuenta usado en la simulación.\nTodos los niveles de riesgo, el suelo de ruina y el objetivo son porcentajes de esta cantidad.',
+ctlTarget:'Objetivo ganancia %',
+ctlTargetTip:'La cuenta se considera en objetivo cuando el equity crece ese % (ej. 100 = duplicar la cuenta).',
+ctlFloor:'Suelo de ruina %',
+ctlFloorTip:'La cuenta se considera arruinada cuando el equity cae a ese % del capital inicial (ej. 50 = perder la mitad).\nLímite habitual de prop firms: 50%.',
+ctlSims:'Simulaciones',
+kpiWinRate:'Win rate',kpiWinRateTip:'Porcentaje de trades que terminan en beneficio.\nSe usa en el cálculo de Kelly y en la trayectoria esperada de la cuenta.',
+kpiPayoff:'Payoff',kpiPayoffTip:'Trade ganador medio ÷ trade perdedor medio (R:R).\nJunto con el win rate determina el edge y el tamaño óptimo de la apuesta.',
+avgWinLoss:'media win ÷ media loss',
+kpiKelly:'Kelly f*',kpiKellyTip:'Fracción óptima de equity a arriesgar por trade para maximizar el crecimiento (Kelly: f* = p − q/b).\nKelly completo es agresivo; medio-Kelly es el compromiso conservador habitual.\nUsa el riesgo recomendado de la tabla de ruina, no Kelly completo.',
+kellyHalf:'½ Kelly: {h}%',
+kpiRecRisk:'Riesgo recomendado',kpiRecRiskTip:'El mayor riesgo probado por trade (de la tabla inferior) cuya probabilidad simulada de ruina se mantiene por debajo del 1%.\nEs el sizing con el que empezar una cuenta demo.',
+ruinP:'ruina ≈ {p}%',waiting:'ejecutar simulación…',
+bootTitle:'Intervalos de confianza (bootstrap)',bootTip:'Remuestrea el P&L real de los trades con reemplazo N veces (misma longitud que el backtest) para construir la distribución de lo que esta estrategia podría haber producido.\nP(rentable) = % de historias remuestreadas que terminan en beneficio. El Max DD P99 es el peor drawdown plausible en divisa del backtest — la base del capital mínimo.',
+pProfitable:'P(rentable)',ddP99:'Max DD P99 ($)',minCapital:'Capital mín (2× P99 DD)',horizonDays:'Horizonte (trades → días)',
+colMetric:'Métrica',colP50:'P50',colP95:'P95',colP99:'P99',
+netProfit:'Beneficio neto',profitFactor:'Profit factor',expectancy:'Expectancy / trade',maxDD:'Max drawdown ($)',
+ruinTitle:'Riesgo de ruina vs riesgo por trade',ruinTip:'Simula M trayectorias de cuenta para cada nivel de riesgo, remuestreando los R-multiples reales de la estrategia (cada trade = equity × riesgo% × R).\nUna trayectoria muere cuando el equity toca el suelo de ruina, triunfa cuando toca el objetivo, o simplemente se queda sin trades.\nRecomendado = mayor riesgo con P(ruina) < 1%.',
+colRisk:'Riesgo / trade',colRuin:'P(ruina)',colTarget:'P(lograr objetivo)',colMedian:'Final mediano',colDD99:'Max DD P99',colVerdict:'Veredicto',
+recommended:'Sizing recomendado',recommendedText:'Riesgo del {r}% por trade mantiene la probabilidad simulada de ruina en el {p}%. Empieza la fase demo con este tamaño.',
+kellyText:'Kelly completo sería {f}% por trade, medio-Kelly {h}%. Apostar por encima de Kelly completo reduce el crecimiento a largo plazo y aumenta el riesgo de ruina.',
+pathTitle:'Trayectoria media de la cuenta por nivel de riesgo',pathTip:'Equity medio simulado trade a trade para cada nivel de riesgo (las trayectorias que mueren se congelan en el suelo de ruina; las que tocan objetivo se congelan en el objetivo).\nGris = 0.25% · Azul = 0.5% · Verde = 1% · Naranja = 2% · Rojo = 3% · Púrpura = 5%.',
+recoveryTitle:'Matriz de recuperación de drawdown',recoveryTip:'Cuánto debes ganar para recuperarte de un drawdown.\nEl % de recuperación siempre es mayor que el drawdown (dd/(1−dd)).\nUn drawdown del 50% requiere ganar un 100% solo para volver a breakeven.',
+colDD:'Drawdown',colRecovery:'Ganancia necesaria para recuperar',
+daysUnit:'días',
+disclaimerHtml:'<strong>Este análisis se proporciona estrictamente con fines informativos y educativos dentro de StrategyQuant X.</strong> No constituye asesoramiento financiero, de inversión o de trading. Todos los resultados, incluidos backtests y simulaciones, se basan en datos históricos y rendimiento hipotético, que pueden no reflejar las condiciones futuras del mercado. El rendimiento pasado no es indicativo de resultados futuros. El trading implica un riesgo sustancial, y debes realizar tu propia investigación independiente y consultar a un asesor financiero autorizado antes de tomar decisiones de inversión o trading. <strong>Esta herramienta simula trayectorias de cuenta remuestreando secuencias históricas de trades (bootstrap / Monte Carlo), lo que asume trades independientes e idénticamente distribuidos; la ejecución real del mercado, las rachas y los regímenes pueden variar significativamente.</strong>'
+}
+};
+function t(k){return T[language.value]?.[k]||T.en[k]||k;}
+function num(v){if(v==null)return 0;const n=parseFloat(v);return isFinite(n)?n:0;}
+function pl(v){const n=num(v);return n<=-1e7?0:n;}
+function parsePL(o){return pl(o.ProfitLoss);}
+function toTS(v){
+if(v==null)return 0;
+if(typeof v==='string'){
+const m=v.match(/^(\d{4})[.\-/](\d{2})[.\-/](\d{2})[ T]?(\d{2})?:?(\d{2})?:?(\d{2})?/);
+if(m){const d=new Date(+m[1],+m[2]-1,+m[3],+(m[4]||0),+(m[5]||0),+(m[6]||0));return d.getTime();}
+const t=Date.parse(v);if(!isNaN(t))return t;return 0;
+}
+if(typeof v==='number')return v;
+return 0;
+}
+function isValid(d){return d?.projectName?.trim()&&d?.databankName?.trim()&&d?.strategyName?.trim();}
+function dirKey(tp){const n=parseInt(tp);if(n===1||n===3||n===5||n===7)return'long';if(n===2||n===4||n===6||n===8)return'short';return'other';}
+function fmtMoney(v){if(v==null||!isFinite(v))return'—';const sign=v<0?'-':'';const abs=Math.abs(v);if(abs>=1e6)return sign+(abs/1e6).toFixed(2)+'M';if(abs>=1e3)return sign+(abs/1e3).toFixed(1)+'k';return sign+abs.toFixed(2);}
+function statsFrom(arr){
+const n=arr.length;
+let gp=0,gl=0,wins=0,net=0;
+arr.forEach(v=>{net+=v;if(v>0){gp+=v;wins++;}else if(v<0)gl+=-v;});
+return{net,pf:gl>0?gp/gl:(gp>0?1e9:0),expectancy:n?net/n:0};
+}
+function pct(sorted,q){
+if(!sorted.length)return 0;
+const i=Math.min(sorted.length-1,Math.round(q*(sorted.length-1)));
+return sorted[i];
+}
+function fmtAxis(v){const abs=Math.abs(v);if(abs>=1e6)return(v/1e6).toFixed(1)+'M';if(abs>=1e3)return(v/1e3).toFixed(1)+'k';return v.toFixed(0);}
+
+const base=computed(()=>{
+const baseList=orders.value.filter(o=>o.OpenTime&&Math.abs(parsePL(o))<1e7);
+if(!baseList.length)return null;
+let list=baseList.slice();
+if(directionFilter.value==='1')list=list.filter(o=>dirKey(o.Type)==='long');
+else if(directionFilter.value==='-1')list=list.filter(o=>dirKey(o.Type)==='short');
+filterEmpty.value=list.length<baseList.length;
+if(list.length<5)return{trades:list.length};
+list.sort((a,b)=>toTS(a.CloseTime)-toTS(b.CloseTime));
+const pls=list.map(parsePL);
+const wins=pls.filter(v=>v>0).length;
+const losses=pls.filter(v=>v<0).length;
+const winRate=wins/list.length*100;
+const avgWin=wins?pls.filter(v=>v>0).reduce((a,b)=>a+b,0)/wins:0;
+const grossLoss=losses?Math.abs(pls.filter(v=>v<0).reduce((a,b)=>a+b,0)):0;
+const avgLoss=losses?grossLoss/losses:0;
+const payoff=avgLoss>0?avgWin/avgLoss:0;
+const p=winRate/100;
+const kelly=payoff>0?(p-(1-p)/payoff):0;
+const kellyCapped=Math.max(0,Math.min(kelly,0.5));
+const riskUnit=avgLoss>0?avgLoss:(Math.abs(pls.reduce((a,b)=>a+b,0))/list.length||1);
+const rMultiples=pls.map(v=>v/riskUnit);
+const days=new Set();
+list.forEach(o=>{const d=new Date(toTS(o.CloseTime));days.add(d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate());});
+const avgTradesPerDay=list.length/Math.max(1,days.size);
+return{trades:list.length,wins,losses,winRate,avgWin,avgLoss,payoff,kelly:kellyCapped,pls,rMultiples,avgTradesPerDay};
+});
+
+const RISKS=[0.25,0.5,1,2,3,5];
+const RISK_COLORS={'0.25':'#9aa3ad','0.5':'#4a90c9','1':'#2e9e5b','2':'#e8a33d','3':'#d64545','5':'#8e44ad'};
+function riskColor(r){return RISK_COLORS[String(r)]||'#4a90c9';}
+
+function runSim(){
+const b=base.value;
+if(!b||b.trades<5)return;
+const N=sims.value,len=b.trades,M=sims.value,H=b.trades;
+// bootstrap
+const nets=[],pfs=[],exps=[],dds=[];
+for(let n=0;n<N;n++){
+const sample=[];
+for(let i=0;i<len;i++)sample.push(b.pls[Math.floor(Math.random()*len)]);
+const s=statsFrom(sample);
+nets.push(s.net);pfs.push(s.pf);exps.push(s.expectancy);
+let eq=0,peak=0,mdd=0;
+sample.forEach(v=>{eq+=v;if(eq>peak)peak=eq;const d=peak-eq;if(d>mdd)mdd=d;});
+dds.push(mdd);
+}
+nets.sort((a,b)=>a-b);pfs.sort((a,b)=>a-b);exps.sort((a,b)=>a-b);dds.sort((a,b)=>a-b);
+const boot={
+net:{p50:pct(nets,.5),p95:pct(nets,.95),p99:pct(nets,.99)},
+pf:{p50:pct(pfs,.5),p95:pct(pfs,.95),p99:pct(pfs,.99)},
+exp:{p50:pct(exps,.5),p95:pct(exps,.95),p99:pct(exps,.99)},
+dd:{p50:pct(dds,.5),p95:pct(dds,.95),p99:pct(dds,.99)},
+profitable:nets.filter(v=>v>0).length/N*100
+};
+const start=startEquity.value,floor=start*floorPct.value/100,target=start*(1+targetPct.value/100);
+const rows=[];
+for(const risk of RISKS){
+let ruin=0,hitT=0;
+const finals=[],ddsP=[];
+const meanPath=new Array(H+1).fill(0),cntPath=new Array(H+1).fill(0);
+for(let m=0;m<M;m++){
+let eq=start,peak=start,maxDD=0,frozen=false;
+meanPath[0]+=eq;cntPath[0]++;
+for(let t=1;t<=H;t++){
+if(frozen){meanPath[t]+=eq;cntPath[t]++;continue;}
+const r=b.rMultiples[Math.floor(Math.random()*b.rMultiples.length)];
+eq+=eq*(risk/100)*r;
+if(eq>peak)peak=eq;
+const dd=peak>0?((peak-eq)/peak)*100:100;
+if(dd>maxDD)maxDD=dd;
+if(eq<=floor){ruin++;maxDD=Math.max(maxDD,100);frozen=true;}
+else if(eq>=target){hitT++;frozen=true;}
+meanPath[t]+=eq;cntPath[t]++;
+}
+finals.push(eq);ddsP.push(maxDD);
+}
+finals.sort((a,b)=>a-b);ddsP.sort((a,b)=>a-b);
+const path=meanPath.map((s,i)=>cntPath[i]?s/cntPath[i]:start);
+const ruinP=ruin/M*100,targetP=hitT/M*100,p99dd=pct(ddsP,.99);
+const medFinal=finals[Math.floor(finals.length/2)];
+rows.push({risk,ruinP,targetP,medFinal,p99dd,path});
+}
+let recommended=rows[0];
+for(const r of rows){if(r.ruinP<=1)recommended=r;}
+rows.forEach(r=>{
+r.badgeCls=r.ruinP<=1?'badge-good':r.ruinP<=5?'badge-warn':'badge-bad';
+r.badgeLabel=r.ruinP<=1?'SAFE':r.ruinP<=5?'RISKY':'DANGER';
+});
+sim.value={
+boot,rows,recommended,
+minCapital:boot.dd.p99*2,
+horizonDays:b.avgTradesPerDay>0?b.trades/b.avgTradesPerDay:0
+};
+nextTick(drawChart);
+}
+
+const recoveryRows=computed(()=>[5,10,15,20,25,30,40,50].map(dd=>({dd,need:dd>0?dd/(1-dd/100)*100:0})));
+
+function drawChart(){
+const s=sim.value;
+const cv=eqCanvas.value;
+if(!cv||!s||!s.rows.length)return;
+const ctx=cv.getContext('2d');if(!ctx)return;
+const rect=cv.parentElement.getBoundingClientRect();
+const dpr=window.devicePixelRatio||1;
+cv.width=Math.max(1,rect.width*dpr);cv.height=Math.max(1,rect.height*dpr);
+cv.style.width=rect.width+'px';cv.style.height=rect.height+'px';
+ctx.setTransform(dpr,0,0,dpr,0,0);
+const w=rect.width,h=rect.height;
+const theme=document.documentElement.getAttribute('data-theme')==='dark';
+const pad={top:14,right:16,bottom:26,left:64};
+const cw=w-pad.left-pad.right,ch=h-pad.top-pad.bottom;
+const start=startEquity.value,floor=start*floorPct.value/100,target=start*(1+targetPct.value/100);
+const H=s.rows[0].path.length-1;
+let min=floor*0.95,max=target*1.05;
+s.rows.forEach(r=>{r.path.forEach(v=>{if(v<min)min=v;if(v>max)max=v;});});
+const range=(max-min)||1;
+ctx.clearRect(0,0,w,h);
+ctx.strokeStyle=theme?'#333':'#eee';
+ctx.fillStyle=theme?'#9aa3ad':'#8b949e';
+ctx.lineWidth=0.5;
+ctx.font='10px "JetBrains Mono",Consolas,monospace';
+ctx.textAlign='right';
+for(let i=0;i<=4;i++){
+const y=pad.top+(ch/4)*i;
+ctx.beginPath();ctx.moveTo(pad.left,y);ctx.lineTo(w-pad.right,y);ctx.stroke();
+ctx.fillText(fmtAxis(max-(range/4)*i),pad.left-6,y+3);
+}
+ctx.textAlign='center';
+ctx.fillText('0',pad.left-6,pad.top+ch+16);
+ctx.fillText(String(H),w-pad.right+12,pad.top+ch+16);
+function X(i){return pad.left+(H>0?(i/H)*cw:0);}
+function Y(v){return pad.top+ch-((v-min)/range)*ch;}
+ctx.setLineDash([4,4]);ctx.strokeStyle=theme?'#555':'#aaa';
+ctx.beginPath();ctx.moveTo(pad.left,Y(floor));ctx.lineTo(pad.left+cw,Y(floor));ctx.stroke();
+ctx.beginPath();ctx.moveTo(pad.left,Y(target));ctx.lineTo(pad.left+cw,Y(target));ctx.stroke();
+ctx.setLineDash([]);
+ctx.fillStyle=theme?'#e06c6c':'#d64545';ctx.font='10px "JetBrains Mono",Consolas,monospace';ctx.textAlign='left';
+ctx.fillText('RUIN',pad.left+4,Y(floor)-4);
+ctx.fillText('TARGET',pad.left+4,Y(target)-4);
+s.rows.forEach(r=>{
+ctx.beginPath();
+r.path.forEach((v,i)=>{const x=X(i),y=Y(v);i===0?ctx.moveTo(x,y):ctx.lineTo(x,y);});
+ctx.strokeStyle=riskColor(r.risk);ctx.lineWidth=1.5;ctx.stroke();
+});
+}
+
+let ro=null;
+function ensureChart(){
+if(typeof ResizeObserver==='undefined')return;
+if(ro)return;
+ro=new ResizeObserver(()=>{if(sim.value)drawChart();});
+const wrap=document.querySelector('.eq-wrap');
+if(wrap)ro.observe(wrap);
+}
+
+let simTimer=null;
+function scheduleSim(){
+clearTimeout(simTimer);
+simTimer=setTimeout(()=>{sim.value=null;runSim();},250);
+}
+watch([directionFilter,startEquity,targetPct,floorPct,sims],scheduleSim);
+
+let loadRid=0;
+function requestAll(){
+if(!isValid(strategy.value))return;
+loadRid++;const rid=loadRid;
+loading.value=true;orders.value=[];sim.value=null;filterEmpty.value=false;
+setTimeout(()=>{
+if(rid!==loadRid)return;
+window.parent.postMessage({type:'GET_ORDERS',params:{resultKey:'Portfolio',direction:'0',sampleType:'127'}},'*');
+},120);
+setTimeout(()=>{if(rid===loadRid){loading.value=false;}},9000);
+}
+
+function handleMessage(e){
+const{type,data,theme}=e.data;
+if(type==='SET_THEME'){document.documentElement.setAttribute('data-theme',theme);drawChart();return;}
+if(type==='SET_LANGUAGE'){
+const raw=typeof data==='string'?data:(data?.language||data?.data||data?.flag||'');
+const loc=String(raw).toLowerCase().split(/[-_]/)[0];
+if(T[loc])language.value=loc;return;
+}
+if(type==='STRATEGY_DATA'){strategy.value=data;if(isValid(data))requestAll();return;}
+if(type==='ORDERS_RESPONSE'){orders.value=data?.orders||[];loading.value=false;ensureChart();scheduleSim();return;}
+}
+
+onMounted(()=>{
+const pd=window.matchMedia('(prefers-color-scheme: dark)').matches;
+document.documentElement.setAttribute('data-theme',pd?'dark':'light');
+const seed=navigator.language||'en';
+language.value=String(seed).toLowerCase().split(/[-_]/)[0]==='es'?'es':'en';
+window.addEventListener('message',handleMessage);
+});
+
+return{strategy,loading,base,filterEmpty,sim,recoveryRows,t,directionFilter,startEquity,targetPct,floorPct,sims,riskColor,fmtMoney,eqCanvas};
+}}).mount('#app');
+</script>
+</body>
+</html>

@@ -1,0 +1,589 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<title>Cost Reality Check</title>
+<script src="vue.global.prod.js"></script>
+<style>
+:root{--bg-body:#fff;--bg-surface:#ffffff;--bg-surface-2:#f4f5f7;--text-main:#2d333b;--text-muted:#8b949e;--border-color:#e2e4e8;--primary:#337ab7;--primary-hover:#286090;--success:#2e9e5b;--warning:#e8a33d;--danger:#d64545;--info:#3aa8c9;--shadow:0 1px 3px rgba(0,0,0,.08)}
+[data-theme="dark"]{--bg-body:#14161a;--bg-surface:#1d2026;--bg-surface-2:#262a31;--text-main:#e3e6ea;--text-muted:#9aa3ad;--border-color:#33383f;--primary:#4a90c9;--primary-hover:#66a4d4;--success:#3fae6e;--warning:#e8a33d;--danger:#e06c6c;--info:#45b2d4;--shadow:0 1px 3px rgba(0,0,0,.4)}
+*,*::before,*::after{box-sizing:border-box}
+body{margin:0;padding:0;background:var(--bg-body);color:var(--text-main);font-family:"Open Sans",Helvetica,Arial,sans-serif;font-size:14px;height:100vh;overflow:hidden;display:flex;flex-direction:column}
+#app{display:flex;flex-direction:column;height:100%;width:100%}
+.header{flex-shrink:0;padding:14px 20px 12px;border-bottom:1px solid var(--border-color);background:var(--bg-surface)}
+.header-top{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.header-top h2{margin:0;font-size:16px;font-weight:700}
+.strategy-chip{font-size:12px;font-weight:600;color:var(--primary);background:rgba(51,122,183,.12);border:1px solid rgba(51,122,183,.3);padding:3px 10px;border-radius:12px}
+.header-meta{margin-top:4px;display:flex;gap:8px;font-size:11px;color:var(--text-muted);flex-wrap:wrap}
+.main-content{flex:1;overflow-y:auto;padding:16px 20px 8px}
+.main-content::-webkit-scrollbar{width:8px}
+.main-content::-webkit-scrollbar-track{background:transparent}
+.main-content::-webkit-scrollbar-thumb{background:var(--border-color);border-radius:4px}
+.main-content::-webkit-scrollbar-thumb:hover{background:var(--text-muted)}
+.empty-state{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:36vh;color:var(--text-muted);text-align:center;padding:24px 0}
+.empty-state-icon{font-size:48px;margin-bottom:12px;opacity:.5}
+.controls{display:flex;gap:18px;align-items:center;flex-wrap:wrap;margin-bottom:16px;padding:10px 14px;background:var(--bg-surface);border:1px solid var(--border-color);border-radius:8px;box-shadow:var(--shadow)}
+.ctl-group{display:flex;gap:8px;align-items:center}
+.ctl-label{font-size:11px;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:.5px}
+.seg{display:inline-flex;border:1px solid var(--border-color);border-radius:6px;overflow:hidden;background:var(--bg-surface-2)}
+.seg button{padding:5px 12px;font-size:12px;background:transparent;border:none;cursor:pointer;color:var(--text-muted);font-family:inherit;transition:background .15s}
+.seg button:hover{background:var(--bg-surface-2)}
+.seg button.active{background:var(--primary);color:#fff}
+.trade-chip{font-size:11px;color:var(--text-muted);background:var(--bg-surface-2);border:1px solid var(--border-color);padding:4px 10px;border-radius:12px;font-weight:600}
+.num-inp{background:var(--bg-body);color:var(--text-main);border:1px solid var(--border-color);border-radius:5px;padding:5px 8px;font-size:12px;font-family:inherit;width:64px}
+.ck{display:flex;gap:6px;align-items:center;font-size:12px;color:var(--text-muted)}
+.presets{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.preset-btn{padding:4px 10px;font-size:11px;border:1px solid var(--border-color);border-radius:12px;background:var(--bg-surface-2);color:var(--text-muted);cursor:pointer;font-family:inherit;font-weight:600}
+.preset-btn:hover{border-color:var(--primary);color:var(--primary)}
+.kpi-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px}
+@media(max-width:800px){.kpi-grid{grid-template-columns:repeat(2,1fr)}}
+.kpi{background:var(--bg-surface);border:1px solid var(--border-color);border-radius:8px;padding:14px 16px;text-align:center;box-shadow:var(--shadow)}
+.kpi-label{font-size:11px;color:var(--text-muted);margin-bottom:6px;text-transform:uppercase;letter-spacing:.5px;font-weight:600}
+.kpi-value{font-size:26px;font-weight:700;line-height:1.1}
+.kpi-sub{font-size:11px;color:var(--text-muted);margin-top:5px}
+.kpi-good .kpi-value{color:var(--success)}
+.kpi-bad .kpi-value{color:var(--danger)}
+.kpi-avg .kpi-value{color:var(--primary)}
+.section{background:var(--bg-surface);border:1px solid var(--border-color);border-radius:8px;padding:16px;margin-bottom:16px;box-shadow:var(--shadow)}
+.section-head{display:flex;align-items:center;gap:6px;margin-bottom:12px}
+.section-title{margin:0;font-size:12px;font-weight:700;color:var(--text-main);text-transform:uppercase;letter-spacing:.5px}
+.section-title.danger{color:var(--danger)}
+.section-title.success{color:var(--success)}
+.section-title.warn{color:var(--warning)}
+.metric-name{cursor:help;border-bottom:1px dotted var(--text-muted);position:relative}
+.metric-name:hover::after{content:attr(data-tip);position:absolute;left:0;top:100%;margin-top:6px;white-space:pre-line;background:var(--bg-surface-2);color:var(--text-main);border:1px solid var(--border-color);padding:12px 16px;border-radius:6px;font-size:12px;line-height:1.6;width:max-content;max-width:340px;min-width:220px;z-index:100;box-shadow:0 4px 12px rgba(0,0,0,.25);pointer-events:none;font-weight:400;text-transform:none;letter-spacing:0}
+.hint{font-size:13px;color:var(--info);cursor:help}
+.verdict-banner{display:flex;align-items:center;gap:12px;padding:14px 18px;border-radius:8px;margin-bottom:16px;font-size:13px;line-height:1.5}
+.verdict-banner.good{background:rgba(46,158,91,.12);border-left:4px solid var(--success);color:var(--text-main)}
+.verdict-banner.warn{background:rgba(232,163,61,.12);border-left:4px solid var(--warning);color:var(--text-main)}
+.verdict-banner.bad{background:rgba(214,69,69,.12);border-left:4px solid var(--danger);color:var(--text-main)}
+.verdict-tag{font-size:11px;font-weight:700;padding:3px 10px;border-radius:4px;text-transform:uppercase;letter-spacing:.5px;flex-shrink:0}
+.verdict-banner.good .verdict-tag{background:rgba(46,158,91,.18);color:var(--success)}
+.verdict-banner.warn .verdict-tag{background:rgba(232,163,61,.18);color:var(--warning)}
+.verdict-banner.bad .verdict-tag{background:rgba(214,69,69,.18);color:var(--danger)}
+.verdict-banner .vtext{font-weight:600}
+.value-good{color:var(--success);font-weight:600}
+.value-mid{color:var(--warning);font-weight:600}
+.value-bad{color:var(--danger);font-weight:600}
+.eq-wrap{position:relative;height:220px;margin-top:8px}
+#eqCanvas{position:absolute;inset:0;width:100%;height:100%}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:11px;color:var(--text-muted);margin-top:8px;align-items:center}
+.legend-item{display:flex;align-items:center;gap:5px}
+.legend-swatch{display:inline-block;width:14px;height:3px;border-radius:2px}
+.table-scroll{overflow-x:auto;border:1px solid var(--border-color);border-radius:6px}
+.data-table{width:100%;border-collapse:collapse;font-size:11px}
+.data-table th{background:var(--bg-surface-2);text-align:left;padding:6px 8px;border-bottom:1px solid var(--border-color);font-size:10px;text-transform:uppercase;letter-spacing:.4px;color:var(--text-muted);font-weight:700;white-space:nowrap}
+.data-table td{padding:5px 8px;border-bottom:1px solid var(--border-color);font-family:"JetBrains Mono",Consolas,monospace;font-size:11px;white-space:nowrap}
+.data-table tr:last-child td{border-bottom:none}
+.data-table tr:hover td{background:rgba(51,122,183,.06)}
+.sym-inp{width:58px;background:var(--bg-body);color:var(--text-main);border:1px solid var(--border-color);border-radius:4px;padding:3px 5px;font-size:11px;font-family:inherit}
+.sym-reset{background:none;border:none;color:var(--text-muted);cursor:pointer;font-size:12px;padding:2px}
+.sym-reset:hover{color:var(--danger)}
+.badge{display:inline-block;padding:2px 8px;border-radius:4px;font-size:11px;font-weight:600}
+.badge-good{background:rgba(46,158,91,.15);color:var(--success)}
+.badge-warn{background:rgba(232,163,61,.15);color:var(--warning)}
+.badge-bad{background:rgba(214,69,69,.15);color:var(--danger)}
+.info-box{background:rgba(58,168,201,.1);border-left:3px solid var(--info);padding:10px 14px;border-radius:4px;font-size:12px;margin-top:10px}
+.info-box strong{color:var(--info)}
+.warn-box{background:rgba(232,163,61,.1);border-left:3px solid var(--warning);padding:10px 14px;border-radius:4px;font-size:12px;margin-top:10px}
+.warn-box strong{color:var(--warning)}
+.kv-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}
+.kv{background:var(--bg-surface-2);border-radius:6px;padding:10px 12px}
+.kv .k{font-size:11px;color:var(--text-muted);text-transform:uppercase;letter-spacing:.4px;font-weight:600;margin-bottom:4px}
+.kv .v{font-size:16px;font-weight:700}
+.loading{text-align:center;padding:40px;color:var(--text-muted)}
+.spinner{display:inline-block;width:24px;height:24px;border:3px solid var(--border-color);border-top-color:var(--primary);border-radius:50%;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.disclaimer{margin-top:20px;padding-top:15px;border-top:1px solid var(--border-color);font-size:11px;color:var(--text-muted);line-height:1.5;text-align:justify;flex-shrink:0;padding-bottom:12px}
+</style>
+</head>
+<body>
+<div id="app">
+<div class="header">
+<div class="header-top">
+<h2>💸 Cost Reality Check</h2>
+<div class="strategy-chip" v-if="strategy?.strategyName">{{ strategy.strategyName }}</div>
+</div>
+<div class="header-meta" v-if="strategy?.projectName">
+<span>{{ strategy.projectName }}</span><span>·</span><span>{{ strategy.databankName }}</span>
+</div>
+</div>
+<div class="main-content">
+<div v-if="!strategy?.projectName" class="empty-state"><div class="empty-state-icon">🎯</div><p>{{ t('selectStrategy') }}</p></div>
+<template v-else>
+
+<div class="controls">
+<div class="ctl-group">
+<span class="ctl-label">{{ t('direction') }}</span>
+<div class="seg">
+<button :class="{active:directionFilter==='all'}" @click="directionFilter='all'">{{ t('dirAll') }}</button>
+<button :class="{active:directionFilter==='1'}" @click="directionFilter='1'">{{ t('dirLong') }}</button>
+<button :class="{active:directionFilter==='-1'}" @click="directionFilter='-1'">{{ t('dirShort') }}</button>
+</div>
+</div>
+<div class="ctl-group">
+<span class="metric-name ctl-label" :data-tip="t('ctlSpreadTip')">{{ t('ctlSpread') }}</span>
+<input class="num-inp" type="number" v-model.number="spreadPips" min="0" step="0.1">
+</div>
+<div class="ctl-group">
+<span class="metric-name ctl-label" :data-tip="t('ctlSlipTip')">{{ t('ctlSlip') }}</span>
+<input class="num-inp" type="number" v-model.number="slippagePips" min="0" step="0.1">
+</div>
+<div class="ctl-group">
+<label class="ck"><input type="checkbox" v-model="useSwap"><span class="metric-name" :data-tip="t('ctlSwapTip')">{{ t('ctlSwap') }}</span></label>
+<input class="num-inp" type="number" v-model.number="swapPipsDay" min="0" step="0.1" :disabled="!useSwap">
+</div>
+<div class="presets">
+<span class="ctl-label">{{ t('presets') }}</span>
+<button v-for="s in scenarios" :key="s.key" class="preset-btn" @click="applyScenario(s)">{{ t('preset'+s.labelKey) }}</button>
+</div>
+<span class="trade-chip">{{ t('showingN').replace('{n}', listCount) }}</span>
+</div>
+
+<div v-if="loading" class="loading"><div class="spinner"></div><p style="margin-top:10px">{{ t('loading') }}</p></div>
+<div v-else-if="!analysis" class="empty-state"><div class="empty-state-icon">📊</div><p>{{ filterEmpty ? t('noFilterTrades') : t('noData') }}</p></div>
+<template v-else-if="analysis.tooFew">
+<div class="empty-state"><div class="empty-state-icon">📉</div><p>{{ t('noFilterTrades') }}</p></div>
+</template>
+<template v-else>
+
+<div class="kpi-grid">
+<div class="kpi kpi-avg">
+<div class="kpi-label metric-name" :data-tip="t('kpiOrigPfTip')">{{ t('kpiOrigPf') }}</div>
+<div class="kpi-value">{{ analysis.origPf }}</div>
+<div class="kpi-sub">{{ t('noCost') }}</div>
+</div>
+<div class="kpi" :class="analysis.adjPf>=1.3?'kpi-good':analysis.adjPf>=1.1?'kpi-avg':'kpi-bad'">
+<div class="kpi-label metric-name" :data-tip="t('kpiAdjPfTip')">{{ t('kpiAdjPf') }}</div>
+<div class="kpi-value">{{ analysis.adjPf }}</div>
+<div class="kpi-sub">{{ t('delta').replace('{d}', analysis.pfDelta) }}</div>
+</div>
+<div class="kpi kpi-avg">
+<div class="kpi-label metric-name" :data-tip="t('kpiCostTip')">{{ t('kpiCost') }}</div>
+<div class="kpi-value">{{ analysis.avgCostPips.toFixed(1) }}</div>
+<div class="kpi-sub">{{ t('pipsPerTrade') }}</div>
+</div>
+<div class="kpi" :class="analysis.breakevenPips>=analysis.avgCostPips?'kpi-good':'kpi-bad'">
+<div class="kpi-label metric-name" :data-tip="t('kpiBreakevenTip')">{{ t('kpiBreakeven') }}</div>
+<div class="kpi-value">{{ analysis.breakevenPips.toFixed(1) }}</div>
+<div class="kpi-sub">{{ t('pipsPerTrade') }}</div>
+</div>
+</div>
+
+<div class="verdict-banner" :class="analysis.verdict.cls">
+<span class="verdict-tag">{{ t(analysis.verdict.tagKey) }}</span>
+<span><span class="vtext">{{ t(analysis.verdict.titleKey) }}</span> {{ t(analysis.verdict.textKey) }}</span>
+</div>
+
+<div v-if="analysis.alert" class="warn-box"><strong>⚠ {{ t('alertTitle') }}</strong> {{ analysis.alert }}</div>
+<div v-if="analysis.noPvPct>0.2" class="warn-box"><strong>⚠ {{ t('alertNoPv') }}</strong> {{ t('alertNoPvText').replace('{p}', Math.round(analysis.noPvPct*100)) }}</div>
+
+<div class="section">
+<div class="section-head">
+<h4 class="section-title">📈 {{ t('eqTitle') }}</h4>
+<span class="hint metric-name" :data-tip="t('eqTip')">ⓘ</span>
+</div>
+<div class="eq-wrap"><canvas ref="eqCanvas" id="eqCanvas"></canvas></div>
+<div class="legend">
+<div class="legend-item"><span class="legend-swatch" style="background:var(--primary)"></span>{{ t('eqOrig') }}</div>
+<div class="legend-item"><span class="legend-swatch" style="background:#f97316"></span>{{ t('eqAdj') }}</div>
+<div class="legend-item">— {{ analysis.listCount }} {{ t('tradesTotal') }}</div>
+</div>
+</div>
+
+<div class="section">
+<div class="section-head">
+<h4 class="section-title">🏷 {{ t('symTitle') }}</h4>
+<span class="hint metric-name" :data-tip="t('symTip')">ⓘ</span>
+</div>
+<div class="table-scroll">
+<table class="data-table">
+<thead><tr><th>{{ t('colSymbol') }}</th><th>#</th><th>{{ t('colPipVal') }}</th><th>{{ t('colSpread') }}</th><th>{{ t('colSlippage') }}</th><th>{{ t('colOrigPL') }}</th><th>{{ t('colAdjPL') }}</th><th>{{ t('colPf') }}</th><th>{{ t('colVerdict') }}</th></tr></thead>
+<tbody>
+<tr v-for="(r,idx) in analysis.symRows" :key="idx">
+<td style="font-weight:600">{{ r.symbol }}</td>
+<td>{{ r.trades }}</td>
+<td>{{ r.pipVal.toFixed(2) }}</td>
+<td><input class="sym-inp" type="number" min="0" step="0.1" :value="symSpread(r.symbol)" @input="setOverride(r.symbol,'spread',$event.target.value)"><button class="sym-reset" title="Reset" @click="clearOverride(r.symbol,'spread')">↺</button></td>
+<td><input class="sym-inp" type="number" min="0" step="0.1" :value="symSlip(r.symbol)" @input="setOverride(r.symbol,'slippage',$event.target.value)"><button class="sym-reset" title="Reset" @click="clearOverride(r.symbol,'slippage')">↺</button></td>
+<td :class="r.orig>=0?'value-good':'value-bad'">{{ fmtMoney(r.orig) }}</td>
+<td :class="r.adj>=0?'value-good':'value-bad'">{{ fmtMoney(r.adj) }}</td>
+<td :class="r.pfAdj>=1.3?'value-good':r.pfAdj>=1.1?'value-mid':'value-bad'">{{ r.pfAdj==='—'?'—':r.pfAdj.toFixed(2) }}</td>
+<td><span class="badge" :class="r.verdict.cls">{{ r.verdict.label }}</span></td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+
+<div class="section">
+<div class="section-head">
+<h4 class="section-title">🧾 {{ t('costTitle') }}</h4>
+<span class="hint metric-name" :data-tip="t('costTip')">ⓘ</span>
+</div>
+<div class="kv-grid">
+<div class="kv"><div class="k">{{ t('costCommSwap') }}</div><div class="v" :class="analysis.commSwapCost>0?'value-bad':'value-good'">{{ fmtMoney(analysis.commSwapCost) }}</div></div>
+<div class="kv"><div class="k">{{ t('costSlippage') }}</div><div class="v" :class="analysis.slipCost>0?'value-bad':'value-good'">{{ fmtMoney(analysis.slipCost) }}</div></div>
+<div class="kv"><div class="k">{{ t('costTotal') }}</div><div class="v value-bad">{{ fmtMoney(analysis.baseCost) }}</div></div>
+<div class="kv"><div class="k">{{ t('costPctGross') }}</div><div class="v">{{ analysis.baseCostPct.toFixed(1) }}%</div></div>
+</div>
+</div>
+
+<div class="section">
+<div class="section-head">
+<h4 class="section-title">🌙 {{ t('overnightTitle') }}</h4>
+<span class="hint metric-name" :data-tip="t('overnightTip')">ⓘ</span>
+</div>
+<div class="kv-grid">
+<div class="kv"><div class="k">{{ t('avgHold') }}</div><div class="v">{{ analysis.avgHoldHours.toFixed(1) }} h</div></div>
+<div class="kv"><div class="k">{{ t('oNightHeld') }}</div><div class="v">{{ analysis.overnight }} ({{ analysis.overnightPct.toFixed(0) }}%)</div></div>
+<div class="kv"><div class="k">{{ t('weekendHold') }}</div><div class="v">{{ analysis.weekend }}</div></div>
+<div class="kv"><div class="k">{{ t('eodClose') }}</div><div class="v">{{ analysis.eod }}</div></div>
+</div>
+<div v-if="analysis.overnightPct>40" class="warn-box"><strong>⚠ {{ t('alertOverNight') }}:</strong> {{ t('alertOverNightText') }}</div>
+</div>
+
+</template>
+</template>
+</div>
+<div class="disclaimer" v-html="t('disclaimerHtml')"></div>
+</div>
+<script>
+const{createApp,ref,reactive,computed,onMounted,watch,nextTick}=Vue;
+createApp({setup(){
+const strategy=ref(null),loading=ref(false),language=ref('en');
+const orders=ref([]);
+const directionFilter=ref('all');
+const filterEmpty=ref(false);
+const spreadPips=ref(1.2),slippagePips=ref(0.5);
+const useSwap=ref(true),swapPipsDay=ref(0.0);
+const perSymbol=reactive({});
+const eqCanvas=ref(null);
+
+const T={
+en:{
+selectStrategy:'Select a strategy from the databank to estimate how much of its edge survives real-world execution costs.',
+loading:'Loading strategy data...',
+noData:'Not enough trades to compute the cost scenario.',
+noFilterTrades:'No trades match the current direction filter — change it above to go back.',
+direction:'Direction',dirAll:'All',dirLong:'Long',dirShort:'Short',
+showingN:'Showing {n} trades',
+ctlSpread:'Spread (pips)',
+ctlSpreadTip:'Round-trip spread cost applied to every trade, in pips (entry + exit).\nTypical EURUSD: 0.6–1.5 pips. Commodities/indices: wider.\nOverride per symbol in the table below.',
+ctlSlip:'Slippage (pips)',
+ctlSlipTip:'Additional slippage cost per trade beyond the backtest, in pips.\nLive slippage is usually 0.3–1.0 pips; more in news/high volatility.',
+ctlSwap:'Swap',
+ctlSwapTip:'Include overnight swap charges (in pips per day held) for trades that cross midnight.\nBacktest swap is already inside CommSwap; this adds an extra stress layer.',
+presets:'Presets',presetCons:'Conservative',presetReal:'Realistic',presetPess:'Pessimistic',presetExtr:'Extreme',
+kpiOrigPf:'PF (backtest)',kpiOrigPfTip:'Profit Factor of the backtest without any extra cost assumption.\nGross profit ÷ gross loss.',
+noCost:'no added costs',
+kpiAdjPf:'PF (with costs)',kpiAdjPfTip:'Profit Factor after subtracting the assumed live costs (spread + slippage + optional swap) from every trade.\n>1.3 the edge survives realistic costs · 1.1–1.3 thin · <1.1 the edge is likely consumed by costs.',
+delta:'Δ {d}',
+kpiCost:'Cost / trade',kpiCostTip:'Average extra cost applied per trade, expressed in pips (weighted by each trade pip value).\nThis is the live-cost drag you must beat to keep the backtest edge.',
+kpiBreakeven:'Break-even cost',kpiBreakevenTip:'The extra cost per trade (in pips) that would bring net profit to zero.\nIf this is well above your assumed cost, the edge has room. If it is below, realistic costs wipe it out.',
+pipsPerTrade:'pips / trade',
+verdictGood:'SURVIVES',verdictThin:'THIN',verdictDie:'KILLED',verdictNoEdge:'NO EDGE',
+vSurvive:'Edge survives realistic live costs.',vSurviveText:'The strategy keeps a Profit Factor above 1.3 after the assumed spread, slippage and swap. It is a candidate to move toward a demo account.',
+vThin:'Edge is thin after live costs.',vThinText:'Profit Factor stays between 1.1 and 1.3 — the strategy still profits but small cost surprises or wider spreads could kill it. Stress it with the Pessimistic/Extreme presets before going live.',
+vDie:'Live costs kill the edge.',vDieText:'Profit Factor falls below 1.1 with realistic costs. The backtest edge is probably illusory once real execution is included — do not fund this yet.',
+vNoEdge:'The backtest is not profitable.',vNoEdgeText:'Without any added costs the strategy already loses money. Execution costs only make it worse.',
+alertTitle:'Alert',alertNoPv:'Missing pip data',alertNoPvText:'{p}% of trades lack pip-value data (ProfitLossPips not exported), so their cost estimate may be understated. Enable per-trade pip data in the backtest for a precise check.',
+alertEaten:'Live costs consume {e}% of the net profit — this strategy is highly cost-sensitive and likely to lose its edge live.',
+alertOverNight:'Heavy overnight exposure',
+alertOverNightText:'More than 40% of trades are held overnight. Swap and gap risk have a material effect on live results — review the swap assumption above.',
+eqTitle:'Equity curve: backtest vs live-cost adjusted',eqTip:'Cumulative P&L trade by trade. Blue = backtest (no added costs). Orange = after subtracting the assumed spread + slippage (+ swap).\nThe gap between the two lines is the live-cost drag.',
+eqOrig:'Backtest',eqAdj:'With live costs',tradesTotal:'trades',
+symTitle:'Cost impact per symbol',symTip:'Edit the spread/slippage cells per symbol to override the global assumption (reset with ↺).\nPip value = |P&L| ÷ |ProfitLossPips| — it scales the cost to the actual trade size.\nCheck symbols where the adjusted P&L turns negative: they are cost-sensitive.',
+colSymbol:'Symbol',colPipVal:'Pip value',colSpread:'Spread',colSlippage:'Slippage',colOrigPL:'Backtest P&L',colAdjPL:'Adjusted P&L',colPf:'Adj PF',colVerdict:'Verdict',
+costTitle:'Costs already paid in the backtest',costTip:'Costs the SQX backtest already subtracted from P&L.\nIf these are high, the real live broker costs will stack on top.',
+costCommSwap:'Commission + swap',costSlippage:'Slippage (modeled)',costTotal:'Total drag',costPctGross:'% of gross profit',
+overnightTitle:'Overnight & gap exposure',overnightTip:'Risk that is understated by backtests: holding over midnight (swap), over the weekend (gap), or being closed by an EndOfDay rule (may miss the favourable exit).',
+avgHold:'Avg holding time',oNightHeld:'Held overnight',weekendHold:'Held over weekend',eodClose:'Closed EndOfDay/Week',
+disclaimerHtml:'<strong>This analysis is provided strictly for informational and educational purposes within StrategyQuant X.</strong> It does not constitute financial, investment, or trading advice. All results, including backtests and simulations, are based on historical data and hypothetical performance, which may not reflect future market conditions. Past performance is not indicative of future results. Trading involves substantial risk, and you should perform your own independent research and consult with a qualified financial advisor before making any investment decisions. <strong>This tool estimates live execution costs from historical backtest sequences and assumptions you provide; actual market execution, spreads and slippage may vary significantly.</strong>'
+},
+es:{
+selectStrategy:'Selecciona una estrategia del databank para estimar cuánto de su edge sobrevive a los costes reales de ejecución.',
+loading:'Cargando datos de la estrategia...',
+noData:'No hay suficientes trades para calcular el escenario de costes.',
+noFilterTrades:'No hay trades que coincidan con el filtro de dirección actual — cámbialo arriba para volver.',
+direction:'Dirección',dirAll:'Todos',dirLong:'Largos',dirShort:'Cortos',
+showingN:'Mostrando {n} trades',
+ctlSpread:'Spread (pips)',
+ctlSpreadTip:'Coste de spread de ida y vuelta aplicado a cada trade, en pips (entrada + salida).\nEURUSD típico: 0.6–1.5 pips. Commodities/índices: más amplio.\nPuedes sobreescribirlo por símbolo en la tabla inferior.',
+ctlSlip:'Slippage (pips)',
+ctlSlipTip:'Coste extra de slippage por trade además del del backtest, en pips.\nEl slippage en vivo suele ser 0.3–1.0 pips; más en noticias o alta volatilidad.',
+ctlSwap:'Swap',
+ctlSwapTip:'Incluye cargos de swap overnight (en pips por día en hold) para trades que cruzan medianoche.\nEl swap del backtest ya está dentro de CommSwap; esto añade una capa extra de estrés.',
+presets:'Presets',presetCons:'Conservador',presetReal:'Realista',presetPess:'Pesimista',presetExtr:'Extremo',
+kpiOrigPf:'PF (backtest)',kpiOrigPfTip:'Profit Factor del backtest sin ningún coste añadido.\nBeneficio bruto ÷ pérdida bruta.',
+noCost:'sin costes añadidos',
+kpiAdjPf:'PF (con costes)',kpiAdjPfTip:'Profit Factor tras restar los costes asumidos en vivo (spread + slippage + swap opcional) a cada trade.\n>1.3 el edge sobrevive a costes realistas · 1.1–1.3 es fino · <1.1 el edge probablemente lo consumen los costes.',
+delta:'Δ {d}',
+kpiCost:'Coste / trade',kpiCostTip:'Coste extra medio aplicado por trade, expresado en pips (ponderado por el pip value de cada trade).\nEs el lastre de coste en vivo que debes batir para conservar el edge del backtest.',
+kpiBreakeven:'Coste break-even',kpiBreakevenTip:'El coste extra por trade (en pips) que llevaría el beneficio neto a cero.\nSi está muy por encima de tu coste asumido, el edge tiene margen. Si está por debajo, los costes realistas lo eliminan.',
+pipsPerTrade:'pips / trade',
+verdictGood:'SOBREVIVE',verdictThin:'FINOS',verdictDie:'MUERTO',verdictNoEdge:'SIN EDGE',
+vSurvive:'El edge sobrevive a costes realistas de ejecución.',vSurviveText:'La estrategia mantiene un Profit Factor superior a 1.3 tras el spread, slippage y swap asumidos. Es candidata para pasar a una cuenta demo.',
+vThin:'El edge es fino tras los costes en vivo.',vThinText:'El Profit Factor se mantiene entre 1.1 y 1.3 — la estrategia aún renta, pero pequeñas sorpresas de coste o spreads más amplios podrían acabar con ella. Estresala con los presets Pesimista/Extremo antes de ir a live.',
+vDie:'Los costes en vivo matan el edge.',vDieText:'El Profit Factor cae por debajo de 1.1 con costes realistas. El edge del backtest es probablemente ilusorio una vez incluida la ejecución real — no la fondes todavía.',
+vNoEdge:'El backtest no es rentable.',vNoEdgeText:'Sin ningún coste añadido la estrategia ya pierde dinero. Los costes de ejecución solo lo empeoran.',
+alertTitle:'Alerta',alertNoPv:'Faltan datos de pips',alertNoPvText:'El {p}% de los trades no tiene datos de pip value (ProfitLossPips no exportado), por lo que su estimación de coste puede quedar por debajo. Activa los pips por trade en el backtest para un chequeo preciso.',
+alertEaten:'Los costes en vivo consumen el {e}% del beneficio neto — esta estrategia es muy sensible al coste y es probable que pierda su edge en vivo.',
+alertOverNight:'Alta exposición overnight',
+alertOverNightText:'Más del 40% de los trades se mantienen overnight. El swap y el riesgo de gap tienen efecto material en los resultados en vivo — revisa el supuesto de swap de arriba.',
+eqTitle:'Curva de equity: backtest vs ajustada a costes',eqTip:'P&L acumulado trade a trade. Azul = backtest (sin costes añadidos). Naranja = tras restar el spread + slippage (+ swap) asumidos.\nEl hueco entre ambas líneas es el lastre de coste en vivo.',
+eqOrig:'Backtest',eqAdj:'Con costes en vivo',tradesTotal:'trades',
+symTitle:'Impacto de coste por símbolo',symTip:'Edita las celdas de spread/slippage por símbolo para sobreescribir el supuesto global (reset con ↺).\nPip value = |P&L| ÷ |ProfitLossPips| — escala el coste al tamaño real del trade.\nRevisa los símbolos donde el P&L ajustado se vuelve negativo: son sensibles al coste.',
+colSymbol:'Símbolo',colPipVal:'Pip value',colSpread:'Spread',colSlippage:'Slippage',colOrigPL:'P&L backtest',colAdjPL:'P&L ajustado',colPf:'PF adj',colVerdict:'Veredicto',
+costTitle:'Costes ya pagados en el backtest',costTip:'Costes que el backtest de SQX ya restó del P&L.\nSi son altos, los costes reales del broker en vivo se sumarán encima.',
+costCommSwap:'Comisión + swap',costSlippage:'Slippage (modelado)',costTotal:'Lastre total',costPctGross:'% del beneficio bruto',
+overnightTitle:'Exposición overnight y gap',overnightTip:'Riesgo que los backtests subestiman: mantener posiciones más allá de medianoche (swap), el fin de semana (gap), o cierre por regla EndOfDay (puede perder la salida favorable).',
+avgHold:'Tiempo medio en hold',oNightHeld:'Mantenidos overnight',weekendHold:'Mantenidos fin de semana',eodClose:'Cerrados EndOfDay/Week',
+disclaimerHtml:'<strong>Este análisis se proporciona estrictamente con fines informativos y educativos dentro de StrategyQuant X.</strong> No constituye asesoramiento financiero, de inversión o de trading. Todos los resultados, incluidos backtests y simulaciones, se basan en datos históricos y rendimiento hipotético, que pueden no reflejar las condiciones futuras del mercado. El rendimiento pasado no es indicativo de resultados futuros. El trading implica un riesgo sustancial, y debes realizar tu propia investigación independiente y consultar a un asesor financiero autorizado antes de tomar decisiones de inversión o trading. <strong>Esta herramienta estima los costes de ejecución en vivo a partir de secuencias históricas del backtest y de los supuestos que tú proporcionas; la ejecución real del mercado, los spreads y el slippage pueden variar significativamente.</strong>'
+}
+};
+const scenarios=[
+{key:'cons',labelKey:'Cons',spread:0.8,slip:0.3},
+{key:'real',labelKey:'Real',spread:1.2,slip:0.5},
+{key:'pess',labelKey:'Pess',spread:2.0,slip:1.0},
+{key:'extr',labelKey:'Extr',spread:4.0,slip:2.0}
+];
+function t(k){return T[language.value]?.[k]||T.en[k]||k;}
+function num(v){if(v==null)return 0;const n=parseFloat(v);return isFinite(n)?n:0;}
+function pl(v){const n=num(v);return n<=-1e7?0:n;}
+function parsePL(o){return pl(o.ProfitLoss);}
+function toTS(v){
+if(v==null)return 0;
+if(typeof v==='string'){
+const m=v.match(/^(\d{4})[.\-/](\d{2})[.\-/](\d{2})[ T]?(\d{2})?:?(\d{2})?:?(\d{2})?/);
+if(m){const d=new Date(+m[1],+m[2]-1,+m[3],+(m[4]||0),+(m[5]||0),+(m[6]||0));return d.getTime();}
+const t=Date.parse(v);if(!isNaN(t))return t;return 0;
+}
+if(typeof v==='number')return v;
+return 0;
+}
+function isValid(d){return d?.projectName?.trim()&&d?.databankName?.trim()&&d?.strategyName?.trim();}
+function dirKey(tp){const n=parseInt(tp);if(n===1||n===3||n===5||n===7)return'long';if(n===2||n===4||n===6||n===8)return'short';return'other';}
+function fmtMoney(v){if(v==null||!isFinite(v))return'—';const sign=v<0?'-':'';const abs=Math.abs(v);if(abs>=1e6)return sign+(abs/1e6).toFixed(2)+'M';if(abs>=1e3)return sign+(abs/1e3).toFixed(2)+'k';return sign+abs.toFixed(2);}
+function heldDays(o){const d=toTS(o.CloseTime)-toTS(o.OpenTime);if(d<=0)return 0;return Math.ceil(d/86400000);}
+function pipValueOf(o){
+const pips=num(o.ProfitLossPips);
+const p=parsePL(o);
+if(Math.abs(pips)>1e7||!pips)return null;
+const pv=Math.abs(p/pips);
+return isFinite(pv)&&pv>0?pv:null;
+}
+function statsFrom(arr){
+const n=arr.length;
+if(!n)return{net:0,pf:0,winRate:0,gp:0,gl:0};
+let gp=0,gl=0,wins=0,net=0;
+arr.forEach(v=>{net+=v;if(v>0){gp+=v;wins++;}else if(v<0)gl+=-v;});
+return{net,pf:gl>0?gp/gl:(gp>0?Infinity:0),winRate:wins/n*100,gp,gl};
+}
+function verdictFor(origNet,adjPf){
+if(origNet<=0)return{cls:'bad',tagKey:'verdictNoEdge',titleKey:'vNoEdge',textKey:'vNoEdgeText'};
+if(adjPf>=1.3)return{cls:'good',tagKey:'verdictGood',titleKey:'vSurvive',textKey:'vSurviveText'};
+if(adjPf>=1.1)return{cls:'warn',tagKey:'verdictThin',titleKey:'vThin',textKey:'vThinText'};
+return{cls:'bad',tagKey:'verdictDie',titleKey:'vDie',textKey:'vDieText'};
+}
+function symVerdict(pfAdj){
+if(pfAdj>=1.3)return{cls:'badge-good',label:'OK'};
+if(pfAdj>=1.1)return{cls:'badge-warn',label:'THIN'};
+if(pfAdj==='—')return{cls:'badge-warn',label:'N/A'};
+return{cls:'badge-bad',label:'COST-KILLED'};
+}
+
+const listCount=computed(()=>{
+const base=orders.value.filter(o=>o.OpenTime&&Math.abs(parsePL(o))<1e7);
+let l=base;
+if(directionFilter.value==='1')l=l.filter(o=>dirKey(o.Type)==='long');
+else if(directionFilter.value==='-1')l=l.filter(o=>dirKey(o.Type)==='short');
+return l.length;
+});
+
+const analysis=computed(()=>{
+const base=orders.value.filter(o=>o.OpenTime&&Math.abs(parsePL(o))<1e7);
+if(!base.length)return null;
+let list=base.slice();
+if(directionFilter.value==='1')list=list.filter(o=>dirKey(o.Type)==='long');
+else if(directionFilter.value==='-1')list=list.filter(o=>dirKey(o.Type)==='short');
+filterEmpty.value=list.length<base.length;
+if(list.length<3)return{tooFew:true};
+list.sort((a,b)=>toTS(a.CloseTime)-toTS(b.CloseTime));
+list.forEach(o=>{o._pv=pipValueOf(o);});
+const symPv={};
+list.forEach(o=>{if(o._pv!=null)(symPv[o.Symbol]=symPv[o.Symbol]||[]).push(o._pv);});
+const symMed={};
+for(const s in symPv){const a=symPv[s].slice().sort((x,y)=>x-y);symMed[s]=a[Math.floor(a.length/2)]||0;}
+function effPV(o){return o._pv??symMed[o.Symbol]??0;}
+function spreadOf(o){const ov=perSymbol[o.Symbol];return ov&&ov.spread!=null?ov.spread:spreadPips.value;}
+function slipOf(o){const ov=perSymbol[o.Symbol];return ov&&ov.slippage!=null?ov.slippage:slippagePips.value;}
+function costOf(o){
+const pv=effPV(o);
+let c=(spreadOf(o)+slipOf(o))*pv;
+if(useSwap.value&&swapPipsDay.value>0){
+const days=heldDays(o);
+if(days>=1)c+=swapPipsDay.value*pv*days;
+}
+return c;
+}
+const orig=[],adj=[];
+let pvSum=0;
+const perSym={};
+list.forEach(o=>{
+const op=parsePL(o);
+const ap=op-costOf(o);
+orig.push(op);adj.push(ap);
+pvSum+=effPV(o);
+if(!perSym[o.Symbol])perSym[o.Symbol]={trades:0,orig:0,adj:0,pvSum:0,wins:0,pos:0,neg:0};
+const ps=perSym[o.Symbol];
+ps.trades++;ps.orig+=op;ps.adj+=ap;ps.pvSum+=effPV(o);
+if(ap>0){ps.wins++;ps.pos+=ap;}else if(ap<0)ps.neg+=-ap;
+});
+const sOrig=statsFrom(orig),sAdj=statsFrom(adj);
+const breakevenPips=sOrig.net>0?sOrig.net/(pvSum||1):0;
+const avgCostPips=pvSum>0?list.reduce((a,o)=>a+costOf(o),0)/pvSum:0;
+const eaten=sOrig.net>0?Math.max(0,(1-sAdj.net/sOrig.net)*100):0;
+let commSwap=0,slipCost=0;
+list.forEach(o=>{const cs=num(o.CommSwap);if(Math.abs(cs)<1e7)commSwap+=cs;const sc=num(o.SlippageInMoney);if(Math.abs(sc)<1e7)slipCost+=sc;});
+const commSwapCost=Math.max(0,-commSwap),slipCostD=Math.max(0,-slipCost);
+const baseCost=commSwapCost+slipCostD;
+const baseCostPct=sOrig.gp>0?baseCost/sOrig.gp*100:0;
+const holdH=o=>{const d=(toTS(o.CloseTime)-toTS(o.OpenTime))/3600000;return d>0?d:0;};
+const avgHoldHours=list.reduce((a,o)=>a+holdH(o),0)/list.length;
+const overnight=list.filter(o=>heldDays(o)>=1).length;
+const overnightPct=overnight/list.length*100;
+const weekend=list.filter(o=>heldDays(o)>=2).length;
+const eodSet=new Set([5,13,16,19,55]);
+const eod=list.filter(o=>eodSet.has(o.CloseType)).length;
+const noPvCount=list.filter(o=>o._pv==null&&!symMed[o.Symbol]).length;
+const noPvPct=noPvCount/list.length;
+const eqOrig=[0],eqAdj=[0];
+let eo=0,ea=0;
+orig.forEach(v=>{eo+=v;eqOrig.push(eo);});
+adj.forEach(v=>{ea+=v;eqAdj.push(ea);});
+const symRows=Object.keys(perSym).map(s=>{
+const r=perSym[s];
+const pipVal=r.pvSum>0?r.pvSum/r.trades:0;
+const pfAdj=r.neg>0?r.pos/r.neg:(r.pos>0?Infinity:0);
+const pfStr=pfAdj===Infinity?'—':pfAdj;
+return{symbol:s,trades:r.trades,pipVal,orig:r.orig,adj:r.adj,pfAdj:pfStr,verdict:symVerdict(pfStr)};
+}).sort((a,b)=>b.adj-a.adj);
+const alert=eaten>50?t('alertEaten').replace('{e}',Math.round(Math.min(eaten,100))):null;
+const verdict=verdictFor(sOrig.net,sAdj.pf);
+return{
+listCount:list.length,origPf:sOrig.pf===Infinity?'∞':sOrig.pf.toFixed(2),
+adjPf:sAdj.pf===Infinity?'∞':sAdj.pf.toFixed(2),
+pfDelta:(sOrig.pf-sAdj.pf).toFixed(2),
+avgCostPips,breakevenPips,eaten,
+verdict,alert,noPvPct,
+commSwapCost,slipCostD,baseCost,baseCostPct,
+avgHoldHours,overnight,overnightPct,weekend,eod,
+eqOrig,eqAdj,
+symRows
+};
+});
+
+function symSpread(s){const ov=perSymbol[s];return ov&&ov.spread!=null?ov.spread:spreadPips.value;}
+function symSlip(s){const ov=perSymbol[s];return ov&&ov.slippage!=null?ov.slippage:slippagePips.value;}
+function setOverride(s,field,val){
+const v=parseFloat(val);
+if(!perSymbol[s])perSymbol[s]={};
+if(isFinite(v)&&v>=0)perSymbol[s][field]=v;
+else delete perSymbol[s][field];
+}
+function clearOverride(s,field){if(perSymbol[s]){delete perSymbol[s][field];if(!Object.keys(perSymbol[s]).length)delete perSymbol[s];}}
+function applyScenario(sc){spreadPips.value=sc.spread;slippagePips.value=sc.slip;for(const s in perSymbol)delete perSymbol[s];}
+
+function drawChart(){
+const a=analysis.value;
+const cv=eqCanvas.value;
+if(!cv||!a||!a.eqOrig||a.eqOrig.length<2)return;
+const ctx=cv.getContext('2d');if(!ctx)return;
+const rect=cv.parentElement.getBoundingClientRect();
+const dpr=window.devicePixelRatio||1;
+cv.width=Math.max(1,rect.width*dpr);cv.height=Math.max(1,rect.height*dpr);
+cv.style.width=rect.width+'px';cv.style.height=rect.height+'px';
+ctx.setTransform(dpr,0,0,dpr,0,0);
+const w=rect.width,h=rect.height;
+const theme=document.documentElement.getAttribute('data-theme')==='dark';
+const pad={top:12,right:14,bottom:24,left:60};
+const cw=w-pad.left-pad.right,ch=h-pad.top-pad.bottom;
+const all=[...a.eqOrig,...a.eqAdj];
+const min=Math.min(0,...all),max=Math.max(0,...all);
+const range=(max-min)||1;
+ctx.clearRect(0,0,w,h);
+ctx.strokeStyle=theme?'#333':'#eee';
+ctx.fillStyle=theme?'#9aa3ad':'#8b949e';
+ctx.lineWidth=0.5;
+ctx.font='10px "JetBrains Mono",Consolas,monospace';
+ctx.textAlign='right';
+for(let i=0;i<=4;i++){
+const y=pad.top+(ch/4)*i;
+ctx.beginPath();ctx.moveTo(pad.left,y);ctx.lineTo(w-pad.right,y);ctx.stroke();
+const val=max-(range/4)*i;
+ctx.fillText(fmtAxis(val),pad.left-6,y+3);
+}
+function X(i){const n=a.eqOrig.length-1;return pad.left+(n>0?(i/n)*cw:0);}
+function Y(v){return pad.top+ch-((v-min)/range)*ch;}
+ctx.beginPath();ctx.moveTo(pad.left,Y(min));
+ctx.lineTo(pad.left+cw,Y(min));ctx.strokeStyle=theme?'#555':'#bbb';ctx.setLineDash([4,4]);ctx.stroke();ctx.setLineDash([]);
+function line(data,color){
+ctx.beginPath();
+data.forEach((v,i)=>{const x=X(i),y=Y(v);i===0?ctx.moveTo(x,y):ctx.lineTo(x,y);});
+ctx.strokeStyle=color;ctx.lineWidth=1.6;ctx.stroke();
+}
+line(a.eqOrig,'#4a90c9');
+line(a.eqAdj,'#f97316');
+}
+function fmtAxis(v){const abs=Math.abs(v);if(abs>=1e6)return(v/1e6).toFixed(1)+'M';if(abs>=1e3)return(v/1e3).toFixed(1)+'k';return v.toFixed(0);}
+
+watch(analysis,()=>nextTick(drawChart),{deep:true});
+watch([spreadPips,slippagePips,useSwap,swapPipsDay],()=>nextTick(drawChart));
+
+let ro=null;
+function ensureChart(){
+if(typeof ResizeObserver==='undefined')return;
+if(ro)return;
+ro=new ResizeObserver(()=>{if(analysis.value)drawChart();});
+const wrap=document.querySelector('.eq-wrap');
+if(wrap)ro.observe(wrap);
+}
+
+let loadRid=0;
+function requestAll(){
+if(!isValid(strategy.value))return;
+loadRid++;const rid=loadRid;
+loading.value=true;orders.value=[];filterEmpty.value=false;
+setTimeout(()=>{
+if(rid!==loadRid)return;
+window.parent.postMessage({type:'GET_ORDERS',params:{resultKey:'Portfolio',direction:'0',sampleType:'127'}},'*');
+},120);
+setTimeout(()=>{if(rid===loadRid){loading.value=false;}},9000);
+}
+
+function handleMessage(e){
+const{type,data,theme}=e.data;
+if(type==='SET_THEME'){document.documentElement.setAttribute('data-theme',theme);drawChart();return;}
+if(type==='SET_LANGUAGE'){
+const raw=typeof data==='string'?data:(data?.language||data?.data||data?.flag||'');
+const loc=String(raw).toLowerCase().split(/[-_]/)[0];
+if(T[loc])language.value=loc;return;
+}
+if(type==='STRATEGY_DATA'){strategy.value=data;if(isValid(data))requestAll();return;}
+if(type==='ORDERS_RESPONSE'){orders.value=data?.orders||[];loading.value=false;ensureChart();return;}
+}
+
+onMounted(()=>{
+const pd=window.matchMedia('(prefers-color-scheme: dark)').matches;
+document.documentElement.setAttribute('data-theme',pd?'dark':'light');
+const seed=navigator.language||'en';
+language.value=String(seed).toLowerCase().split(/[-_]/)[0]==='es'?'es':'en';
+window.addEventListener('message',handleMessage);
+});
+
+return{strategy,loading,analysis,listCount,filterEmpty,t,directionFilter,spreadPips,slippagePips,useSwap,swapPipsDay,scenarios,applyScenario,fmtMoney,symSpread,symSlip,setOverride,clearOverride,eqCanvas};
+}}).mount('#app');
+</script>
+</body>
+</html>

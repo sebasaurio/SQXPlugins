@@ -1,0 +1,617 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<title>Walk-Forward Survival Matrix</title>
+<script src="vue.global.prod.js"></script>
+<style>
+:root{--bg-body:#fff;--bg-surface:#ffffff;--bg-surface-2:#f4f5f7;--text-main:#2d333b;--text-muted:#8b949e;--border-color:#e2e4e8;--primary:#337ab7;--primary-hover:#286090;--success:#2e9e5b;--warning:#e8a33d;--danger:#d64545;--info:#3aa8c9;--shadow:0 1px 3px rgba(0,0,0,.08)}
+[data-theme="dark"]{--bg-body:#14161a;--bg-surface:#1d2026;--bg-surface-2:#262a31;--text-main:#e3e6ea;--text-muted:#9aa3ad;--border-color:#33383f;--primary:#4a90c9;--primary-hover:#66a4d4;--success:#3fae6e;--warning:#e8a33d;--danger:#e06c6c;--info:#45b2d4;--shadow:0 1px 3px rgba(0,0,0,.4)}
+*,*::before,*::after{box-sizing:border-box}
+body{margin:0;padding:0;background:var(--bg-body);color:var(--text-main);font-family:"Open Sans",Helvetica,Arial,sans-serif;font-size:14px;height:100vh;overflow:hidden;display:flex;flex-direction:column}
+#app{display:flex;flex-direction:column;height:100%;width:100%}
+.header{flex-shrink:0;padding:14px 20px 12px;border-bottom:1px solid var(--border-color);background:var(--bg-surface)}
+.header-top{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.header-top h2{margin:0;font-size:16px;font-weight:700}
+.strategy-chip{font-size:12px;font-weight:600;color:var(--primary);background:rgba(51,122,183,.12);border:1px solid rgba(51,122,183,.3);padding:3px 10px;border-radius:12px}
+.header-meta{margin-top:4px;display:flex;gap:8px;font-size:11px;color:var(--text-muted);flex-wrap:wrap}
+.main-content{flex:1;overflow-y:auto;padding:16px 20px 8px}
+.main-content::-webkit-scrollbar{width:8px}
+.main-content::-webkit-scrollbar-track{background:transparent}
+.main-content::-webkit-scrollbar-thumb{background:var(--border-color);border-radius:4px}
+.main-content::-webkit-scrollbar-thumb:hover{background:var(--text-muted)}
+.empty-state{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:36vh;color:var(--text-muted);text-align:center;padding:24px 0}
+.empty-state-icon{font-size:48px;margin-bottom:12px;opacity:.5}
+.controls{display:flex;gap:16px;align-items:center;flex-wrap:wrap;margin-bottom:16px;padding:10px 14px;background:var(--bg-surface);border:1px solid var(--border-color);border-radius:8px;box-shadow:var(--shadow)}
+.ctl-group{display:flex;gap:8px;align-items:center}
+.ctl-label{font-size:11px;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:.5px}
+.seg{display:inline-flex;border:1px solid var(--border-color);border-radius:6px;overflow:hidden;background:var(--bg-surface-2)}
+.seg button{padding:5px 12px;font-size:12px;background:transparent;border:none;cursor:pointer;color:var(--text-muted);font-family:inherit;transition:background .15s}
+.seg button:hover{background:var(--bg-surface-2)}
+.seg button.active{background:var(--primary);color:#fff}
+.trade-chip{font-size:11px;color:var(--text-muted);background:var(--bg-surface-2);border:1px solid var(--border-color);padding:4px 10px;border-radius:12px;font-weight:600}
+.num-inp{background:var(--bg-body);color:var(--text-main);border:1px solid var(--border-color);border-radius:5px;padding:5px 8px;font-size:12px;font-family:inherit;width:72px}
+.kpi-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px}
+@media(max-width:800px){.kpi-grid{grid-template-columns:repeat(2,1fr)}}
+.kpi{background:var(--bg-surface);border:1px solid var(--border-color);border-radius:8px;padding:14px 16px;text-align:center;box-shadow:var(--shadow)}
+.kpi-label{font-size:11px;color:var(--text-muted);margin-bottom:6px;text-transform:uppercase;letter-spacing:.5px;font-weight:600}
+.kpi-value{font-size:26px;font-weight:700;line-height:1.1}
+.kpi-sub{font-size:11px;color:var(--text-muted);margin-top:5px}
+.kpi-good .kpi-value{color:var(--success)}
+.kpi-bad .kpi-value{color:var(--danger)}
+.kpi-avg .kpi-value{color:var(--primary)}
+.section{background:var(--bg-surface);border:1px solid var(--border-color);border-radius:8px;padding:16px;margin-bottom:16px;box-shadow:var(--shadow)}
+.section-head{display:flex;align-items:center;gap:6px;margin-bottom:12px}
+.section-title{margin:0;font-size:12px;font-weight:700;color:var(--text-main);text-transform:uppercase;letter-spacing:.5px}
+.section-title.danger{color:var(--danger)}
+.section-title.success{color:var(--success)}
+.section-title.warn{color:var(--warning)}
+.metric-name{cursor:help;border-bottom:1px dotted var(--text-muted);position:relative}
+.metric-name:hover::after{content:attr(data-tip);position:absolute;left:0;top:100%;margin-top:6px;white-space:pre-line;background:var(--bg-surface-2);color:var(--text-main);border:1px solid var(--border-color);padding:12px 16px;border-radius:6px;font-size:12px;line-height:1.6;width:max-content;max-width:340px;min-width:220px;z-index:100;box-shadow:0 4px 12px rgba(0,0,0,.25);pointer-events:none;font-weight:400;text-transform:none;letter-spacing:0}
+.hint{font-size:13px;color:var(--info);cursor:help}
+.banner{display:flex;align-items:center;gap:10px;padding:12px 16px;border-radius:8px;margin-bottom:16px;font-size:12px;line-height:1.5}
+.banner.emu{background:rgba(232,163,61,.12);border-left:4px solid var(--warning)}
+.banner.real{background:rgba(46,158,91,.12);border-left:4px solid var(--success)}
+.banner strong{flex-shrink:0}
+.verdict-banner{display:flex;align-items:center;gap:12px;padding:14px 18px;border-radius:8px;margin-bottom:16px;font-size:13px;line-height:1.5}
+.verdict-banner.good{background:rgba(46,158,91,.12);border-left:4px solid var(--success);color:var(--text-main)}
+.verdict-banner.warn{background:rgba(232,163,61,.12);border-left:4px solid var(--warning);color:var(--text-main)}
+.verdict-banner.bad{background:rgba(214,69,69,.12);border-left:4px solid var(--danger);color:var(--text-main)}
+.grade-tag{font-size:34px;font-weight:800;line-height:1;flex-shrink:0;font-family:"JetBrains Mono",Consolas,monospace}
+.verdict-banner.good .grade-tag{color:var(--success)}
+.verdict-banner.warn .grade-tag{color:var(--warning)}
+.verdict-banner.bad .grade-tag{color:var(--danger)}
+.verdict-banner .vtext{font-weight:600}
+.value-good{color:var(--success);font-weight:600}
+.value-mid{color:var(--warning);font-weight:600}
+.value-bad{color:var(--danger);font-weight:600}
+.table-scroll{overflow-x:auto;border:1px solid var(--border-color);border-radius:6px}
+.data-table{width:100%;border-collapse:collapse;font-size:11px}
+.data-table th{background:var(--bg-surface-2);text-align:left;padding:6px 8px;border-bottom:1px solid var(--border-color);font-size:10px;text-transform:uppercase;letter-spacing:.4px;color:var(--text-muted);font-weight:700;white-space:nowrap}
+.data-table td{padding:5px 8px;border-bottom:1px solid var(--border-color);font-family:"JetBrains Mono",Consolas,monospace;font-size:11px;white-space:nowrap}
+.data-table tr:last-child td{border-bottom:none}
+.data-table tr:hover td{background:rgba(51,122,183,.06)}
+.badge{display:inline-block;padding:2px 8px;border-radius:4px;font-size:11px;font-weight:600}
+.badge-good{background:rgba(46,158,91,.15);color:var(--success)}
+.badge-warn{background:rgba(232,163,61,.15);color:var(--warning)}
+.badge-bad{background:rgba(214,69,69,.15);color:var(--danger)}
+.info-box{background:rgba(58,168,201,.1);border-left:3px solid var(--info);padding:10px 14px;border-radius:4px;font-size:12px;margin-top:10px}
+.info-box strong{color:var(--info)}
+.warn-box{background:rgba(232,163,61,.1);border-left:3px solid var(--warning);padding:10px 14px;border-radius:4px;font-size:12px;margin-top:10px}
+.warn-box strong{color:var(--warning)}
+.matrix{display:grid;gap:4px;margin-top:10px}
+.matrix-row{display:grid;grid-template-columns:150px repeat(var(--nfolds),1fr);gap:4px;align-items:stretch}
+.matrix-label{font-size:11px;font-weight:700;color:var(--text-muted);display:flex;align-items:center;text-transform:uppercase;letter-spacing:.4px}
+.matrix-cell{min-height:34px;border-radius:5px;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:3px 4px}
+.matrix-cell .mv{font-size:12px;font-weight:700;font-family:"JetBrains Mono",Consolas,monospace;line-height:1.1}
+.matrix-cell .mc{font-size:9px;color:rgba(0,0,0,.55);font-family:"JetBrains Mono",Consolas,monospace;margin-top:1px}
+[data-theme="dark"] .matrix-cell .mc{color:rgba(255,255,255,.55)}
+.mx-good{background:rgba(46,158,91,.22)}
+.mx-mid{background:rgba(232,163,61,.22)}
+.mx-bad{background:rgba(214,69,69,.22)}
+.mx-head{background:var(--bg-surface-2);font-size:11px;font-weight:700;color:var(--text-muted);display:flex;align-items:center;justify-content:center;border-radius:5px;font-family:"JetBrains Mono",Consolas,monospace}
+.bars{display:flex;gap:6px;height:120px;align-items:flex-end;margin-top:10px;padding:0 4px}
+.bar-col{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;min-width:0}
+.bar-val{font-size:10px;font-weight:600}
+.bar{width:100%;border-radius:4px 4px 0 0;min-height:2px}
+.bar-pos{background:var(--success)}
+.bar-neg{background:var(--danger)}
+.bar-label{font-size:10px;color:var(--text-muted);text-align:center}
+.eq-wrap{position:relative;height:200px;margin-top:8px}
+#eqCanvas{position:absolute;inset:0;width:100%;height:100%}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:11px;color:var(--text-muted);margin-top:8px;align-items:center}
+.legend-item{display:flex;align-items:center;gap:5px}
+.legend-swatch{display:inline-block;width:14px;height:3px;border-radius:2px}
+.loading{text-align:center;padding:40px;color:var(--text-muted)}
+.spinner{display:inline-block;width:24px;height:24px;border:3px solid var(--border-color);border-top-color:var(--primary);border-radius:50%;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.disclaimer{margin-top:20px;padding-top:15px;border-top:1px solid var(--border-color);font-size:11px;color:var(--text-muted);line-height:1.5;text-align:justify;flex-shrink:0;padding-bottom:12px}
+</style>
+</head>
+<body>
+<div id="app">
+<div class="header">
+<div class="header-top">
+<h2>🧩 Walk-Forward Survival Matrix</h2>
+<div class="strategy-chip" v-if="strategy?.strategyName">{{ strategy.strategyName }}</div>
+</div>
+<div class="header-meta" v-if="strategy?.projectName">
+<span>{{ strategy.projectName }}</span><span>·</span><span>{{ strategy.databankName }}</span>
+</div>
+</div>
+<div class="main-content">
+<div v-if="!strategy?.projectName" class="empty-state"><div class="empty-state-icon">🎯</div><p>{{ t('selectStrategy') }}</p></div>
+<template v-else>
+
+<div class="controls">
+<div class="ctl-group">
+<span class="ctl-label">{{ t('direction') }}</span>
+<div class="seg">
+<button :class="{active:directionFilter==='all'}" @click="directionFilter='all'">{{ t('dirAll') }}</button>
+<button :class="{active:directionFilter==='1'}" @click="directionFilter='1'">{{ t('dirLong') }}</button>
+<button :class="{active:directionFilter==='-1'}" @click="directionFilter='-1'">{{ t('dirShort') }}</button>
+</div>
+</div>
+<div class="ctl-group">
+<span class="metric-name ctl-label" :data-tip="t('ctlFoldsTip')">{{ t('ctlFolds') }}</span>
+<select class="num-inp" v-model.number="folds">
+<option :value="3">3</option>
+<option :value="4">4</option>
+<option :value="5">5</option>
+<option :value="6">6</option>
+<option :value="7">7</option>
+<option :value="8">8</option>
+<option :value="10">10</option>
+</select>
+</div>
+<span class="trade-chip">{{ t('showingN').replace('{n}', baseCount) }}</span>
+</div>
+
+<div v-if="loading" class="loading"><div class="spinner"></div><p style="margin-top:10px">{{ t('loading') }}</p></div>
+<div v-else-if="!analysis" class="empty-state"><div class="empty-state-icon">📊</div><p>{{ filterEmpty ? t('noFilterTrades') : t('noData') }}</p></div>
+<template v-else-if="analysis.tooFew">
+<div class="empty-state"><div class="empty-state-icon">📉</div><p>{{ t('noData') }}</p></div>
+</template>
+<template v-else>
+
+<div class="banner" :class="analysis.hasRealOOS?'real':'emu'">
+<strong>{{ analysis.hasRealOOS ? '✓ '+t('bannerReal') : '⚠ '+t('bannerEmu') }}</strong>
+<span>{{ analysis.hasRealOOS ? t('bannerRealText') : t('bannerEmuText') }}</span>
+</div>
+
+<div class="kpi-grid">
+<div class="kpi kpi-avg">
+<div class="kpi-label metric-name" :data-tip="t('kpiFoldsTip')">{{ t('kpiFolds') }}</div>
+<div class="kpi-value">{{ analysis.folds.length }}</div>
+<div class="kpi-sub">{{ t('testFolds') }}</div>
+</div>
+<div class="kpi" :class="analysis.pctProfitable>=70?'kpi-good':analysis.pctProfitable>=50?'kpi-avg':'kpi-bad'">
+<div class="kpi-label metric-name" :data-tip="t('kpiFoldPctTip')">{{ t('kpiFoldPct') }}</div>
+<div class="kpi-value">{{ analysis.pctProfitable.toFixed(0) }}%</div>
+<div class="kpi-sub">{{ t('ofFoldsProfitable') }}</div>
+</div>
+<div class="kpi" :class="analysis.avgOosPf>=1.2?'kpi-good':analysis.avgOosPf>=1.0?'kpi-avg':'kpi-bad'">
+<div class="kpi-label metric-name" :data-tip="t('kpiOosPfTip')">{{ t('kpiOosPf') }}</div>
+<div class="kpi-value">{{ analysis.avgOosPf.toFixed(2) }}</div>
+<div class="kpi-sub">{{ t('avgOos') }}</div>
+</div>
+<div class="kpi" :class="analysis.signStabilityPct>=70?'kpi-good':analysis.signStabilityPct>=50?'kpi-avg':'kpi-bad'">
+<div class="kpi-label metric-name" :data-tip="t('kpiSignTip')">{{ t('kpiSign') }}</div>
+<div class="kpi-value">{{ analysis.signStabilityPct.toFixed(0) }}%</div>
+<div class="kpi-sub">{{ t('signStable') }}</div>
+</div>
+</div>
+
+<div class="verdict-banner" :class="analysis.verdict.cls">
+<span class="grade-tag">{{ analysis.verdict.grade }}</span>
+<span><span class="vtext">{{ t(analysis.verdict.titleKey) }}</span> {{ t(analysis.verdict.textKey) }}</span>
+</div>
+
+<div v-if="analysis.lowTrades" class="warn-box"><strong>⚠ {{ t('lowTrades') }}</strong> {{ t('lowTradesText').replace('{k}', folds) }}</div>
+
+<div class="section">
+<div class="section-head">
+<h4 class="section-title">📋 {{ t('foldTableTitle') }}</h4>
+<span class="hint metric-name" :data-tip="t('foldTableTip')">ⓘ</span>
+</div>
+<div class="table-scroll">
+<table class="data-table">
+<thead><tr><th>{{ t('colFold') }}</th><th>{{ t('colPeriod') }}</th><th>{{ t('colIsTrades') }}</th><th>{{ t('colOosTrades') }}</th><th>{{ t('colIsPf') }}</th><th>{{ t('colOosPf') }}</th><th>{{ t('colIsNet') }}</th><th>{{ t('colOosNet') }}</th><th>{{ t('colOosWin') }}</th><th>{{ t('colOosDd') }}</th><th>{{ t('colDecay') }}</th><th>{{ t('colGrade') }}</th></tr></thead>
+<tbody>
+<tr v-for="(f,idx) in analysis.folds" :key="idx">
+<td style="font-weight:600">{{ t('foldShort').replace('{i}', f.idx) }}</td>
+<td>{{ f.period }}</td>
+<td>{{ f.isN }}</td>
+<td>{{ f.oosN }}</td>
+<td>{{ f.isPf.toFixed(2) }}</td>
+<td :class="f.oosPf>=1.2?'value-good':f.oosPf>=1.0?'value-mid':'value-bad'">{{ f.oosPf.toFixed(2) }}</td>
+<td :class="f.isNet>=0?'value-good':'value-bad'">{{ fmtMoney(f.isNet) }}</td>
+<td :class="f.oosNet>=0?'value-good':'value-bad'">{{ fmtMoney(f.oosNet) }}</td>
+<td>{{ f.oosWinRate.toFixed(0) }}%</td>
+<td class="value-mid">{{ f.oosDdPct.toFixed(1) }}%</td>
+<td :class="f.decay<=20?'value-good':f.decay<=50?'value-mid':'value-bad'">{{ f.decay<=-999?'—':f.decay.toFixed(0)+'%' }}</td>
+<td><span class="badge" :class="f.gradeCls">{{ f.grade }}</span></td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+
+<div class="section">
+<div class="section-head">
+<h4 class="section-title">🔥 {{ t('matrixTitle') }}</h4>
+<span class="hint metric-name" :data-tip="t('matrixTip')">ⓘ</span>
+</div>
+<div class="matrix" :style="{'--nfolds': analysis.folds.length}">
+<div class="matrix-row">
+<div class="matrix-label"></div>
+<div v-for="(f,idx) in analysis.folds" :key="idx" class="mx-head">{{ t('foldShort').replace('{i}', f.idx) }}</div>
+</div>
+<div class="matrix-row" v-for="row in analysis.matrixRows" :key="row.key">
+<div class="matrix-label">{{ row.label }}</div>
+<div v-for="cell in row.cells" :key="cell.fold" class="matrix-cell" :class="cell.cls">
+<span class="mv">{{ cell.val }}</span>
+<span class="mc">{{ cell.n }}t</span>
+</div>
+</div>
+</div>
+</div>
+
+<div class="section">
+<div class="section-head">
+<h4 class="section-title">📊 {{ t('barsTitle') }}</h4>
+<span class="hint metric-name" :data-tip="t('barsTip')">ⓘ</span>
+</div>
+<div class="bars">
+<div class="bar-col" v-for="(f,idx) in analysis.folds" :key="idx">
+<span class="bar-val" :class="f.oosNet>=0?'value-good':'value-bad'">{{ fmtMoney(f.oosNet) }}</span>
+<div class="bar" :class="f.oosNet>=0?'bar-pos':'bar-neg'" :style="{height:barH(f.oosNet, analysis.maxAbsOosNet)+'px'}"></div>
+<span class="bar-label">{{ t('foldShort').replace('{i}', f.idx) }}</span>
+</div>
+</div>
+</div>
+
+<div class="section">
+<div class="section-head">
+<h4 class="section-title">📈 {{ t('eqTitle') }}</h4>
+<span class="hint metric-name" :data-tip="t('eqTip')">ⓘ</span>
+</div>
+<div class="eq-wrap"><canvas ref="eqCanvas" id="eqCanvas"></canvas></div>
+<div class="legend">
+<div class="legend-item"><span class="legend-swatch" style="background:var(--primary)"></span>{{ t('eqLine') }}</div>
+<div class="legend-item"><span class="legend-swatch" style="background:rgba(214,69,69,.35)"></span>{{ t('eqOosShade') }}</div>
+</div>
+</div>
+
+<div v-if="analysis.realIsOos" class="section">
+<div class="section-head">
+<h4 class="section-title">🔬 {{ t('realTitle') }}</h4>
+<span class="hint metric-name" :data-tip="t('realTip')">ⓘ</span>
+</div>
+<div class="table-scroll">
+<table class="data-table">
+<thead><tr><th>{{ t('colSample') }}</th><th>#</th><th>{{ t('colIsPf') }}</th><th>{{ t('colIsNet') }}</th><th>{{ t('colOosWin') }}</th><th>{{ t('colOosDd') }}</th></tr></thead>
+<tbody>
+<tr><td style="font-weight:600">{{ t('inSample') }}</td><td>{{ analysis.realIsOos.is.n }}</td><td>{{ analysis.realIsOos.is.pf.toFixed(2) }}</td><td :class="analysis.realIsOos.is.net>=0?'value-good':'value-bad'">{{ fmtMoney(analysis.realIsOos.is.net) }}</td><td>{{ analysis.realIsOos.is.winRate.toFixed(0) }}%</td><td class="value-mid">{{ analysis.realIsOos.is.ddPct.toFixed(1) }}%</td></tr>
+<tr><td style="font-weight:600">{{ t('outOfSample') }}</td><td>{{ analysis.realIsOos.oos.n }}</td><td>{{ analysis.realIsOos.oos.pf.toFixed(2) }}</td><td :class="analysis.realIsOos.oos.net>=0?'value-good':'value-bad'">{{ fmtMoney(analysis.realIsOos.oos.net) }}</td><td>{{ analysis.realIsOos.oos.winRate.toFixed(0) }}%</td><td class="value-mid">{{ analysis.realIsOos.oos.ddPct.toFixed(1) }}%</td></tr>
+</tbody>
+</table>
+</div>
+</div>
+
+</template>
+</template>
+</div>
+<div class="disclaimer" v-html="t('disclaimerHtml')"></div>
+</div>
+<script>
+const{createApp,ref,computed,onMounted,watch,nextTick}=Vue;
+createApp({setup(){
+const strategy=ref(null),loading=ref(false),language=ref('en');
+const orders=ref([]);
+const directionFilter=ref('all');
+const filterEmpty=ref(false);
+const folds=ref(5);
+const eqCanvas=ref(null);
+
+const T={
+en:{
+selectStrategy:'Select a strategy to run a sequential walk-forward test: does the edge survive every out-of-sample fold, or was it curve-fitted to the full history?',
+loading:'Loading strategy data...',
+noData:'Not enough trades (minimum 15) for a meaningful walk-forward split.',
+noFilterTrades:'No trades match the current direction filter — change it above to go back.',
+direction:'Direction',dirAll:'All',dirLong:'Long',dirShort:'Short',
+showingN:'Showing {n} trades',
+ctlFolds:'Folds (K)',ctlFoldsTip:'Number of sequential time segments the trade history is split into.\nEach fold after the first is tested out-of-sample against everything that came before it (walk-forward).\nMore folds = more tests, but each test has fewer trades.',
+bannerEmu:'EMULATED OUT-OF-SAMPLE',
+bannerEmuText:'This backtest has no true out-of-sample period (no trades marked SampleType 20). The walk-forward below is a stress test rebuilt from the full trade history — not a genuine unseen-data result.',
+bannerReal:'REAL OOS PRESENT',
+bannerRealText:'The backtest contains trades marked Out-of-Sample (SampleType 20). The walk-forward below complements the real IS/OOS comparison shown at the bottom.',
+kpiFolds:'OOS folds',kpiFoldsTip:'Number of out-of-sample test windows (K−1). Each is compared against the walk-forward in-sample period before it.',
+testFolds:'test windows',
+kpiFoldPct:'Folds profitable',kpiFoldPctTip:'Percentage of out-of-sample folds that ended with positive net profit.\n≥70% is a good survival signal; a single profitable full backtest with most folds losing is a red flag.',
+ofFoldsProfitable:'of folds profitable',
+kpiOosPf:'Avg OOS PF',kpiOosPfTip:'Average Profit Factor across the out-of-sample folds.\n>1.2 survives unseen data · 1.0–1.2 marginal · <1.0 the strategy loses on unseen periods.',
+avgOos:'avg OOS',
+kpiSign:'Sign stability',kpiSignTip:'% of OOS folds whose expectancy keeps the same sign as the full-history expectancy.\nHigh stability = the direction of the edge is consistent over time.',
+signStable:'sign consistent',
+verdictGood:'EXCELLENT',verdictThin:'FAIR',verdictDie:'OVERFIT',
+vSurvive:'The strategy survives walk-forward.',vSurviveText:'Most out-of-sample folds remain profitable and the edge does not collapse fold over fold. This is the strongest available anti-overfit signal — a good demo-account candidate.',
+vThin:'Walk-forward is mixed.',vThinText:'Some folds hold, others decay. The edge may depend on a specific market period. Stress with more folds and check which fold collapses before funding.',
+vDie:'The strategy is likely overfit.',vDieText:'Several out-of-sample folds lose money. The full-history backtest looks good mainly because it fits the entire period at once — do not move to live without re-engineering.',
+lowTrades:'Small folds',
+lowTradesText:'With {k} folds some test windows have very few trades, making their metrics noisy. Increase the trade count in the backtest or reduce K.',
+foldTableTitle:'Walk-forward fold table',foldTableTip:'Each row tests one out-of-sample window (OOS) against the in-sample window (IS) that precedes it.\nDecay = (1 − OOS PF ÷ IS PF). A big negative OOS net in any fold means the strategy stops working in that period.',
+colFold:'Fold',colPeriod:'Period',colIsTrades:'IS trades',colOosTrades:'OOS trades',colIsPf:'IS PF',colOosPf:'OOS PF',colIsNet:'IS Net',colOosNet:'OOS Net',colOosWin:'OOS Win%',colOosDd:'OOS MaxDD',colDecay:'Decay',colGrade:'Grade',
+foldShort:'F{i}',
+matrixTitle:'Survival matrix (OOS values per fold)',matrixTip:'Color shows how each metric holds up in the out-of-sample fold relative to its in-sample value.\nGreen = retained (≥80%), yellow = degraded (50–80%), red = collapsed (<50%).\nFor max drawdown the logic is inverted (lower is better).',
+barsTitle:'Out-of-sample net profit per fold',barsTip:'Green bars = fold was profitable out-of-sample. Red bars = the strategy lost money on unseen data in that period.\nLook for an alternating pattern (good/bad/good/bad) — that signals regime dependence.',
+eqTitle:'Equity curve with fold boundaries',eqTip:'Cumulative P&L of the full trade history. Dashed vertical lines mark fold boundaries; red-shaded regions are the out-of-sample test windows.\nIf the curve stalls or dips inside the shaded regions, the edge is period-specific.',
+eqLine:'Equity curve',eqOosShade:'Out-of-sample folds',
+realTitle:'Real IS vs OOS comparison',realTip:'Comparison using the actual In-Sample (SampleType 10) and Out-of-Sample (SampleType 20) trades as configured in the backtest — the genuine unseen-data result.',
+colSample:'Sample',inSample:'In-Sample',outOfSample:'Out-of-Sample',
+disclaimerHtml:'<strong>This analysis is provided strictly for informational and educational purposes within StrategyQuant X.</strong> It does not constitute financial, investment, or trading advice. All results, including backtests and simulations, are based on historical data and hypothetical performance, which may not reflect future market conditions. Past performance is not indicative of future results. Trading involves substantial risk, and you should perform your own independent research and consult with a qualified financial advisor before making any investment decisions. <strong>This tool rebuilds out-of-sample periods by splitting the historical trade sequence; when the backtest has no configured OOS period, the walk-forward is an emulated stress test, not a true out-of-sample result.</strong>'
+},
+es:{
+selectStrategy:'Selecciona una estrategia para ejecutar un test walk-forward secuencial: ¿sobrevive el edge a cada fold out-of-sample, o fue curve-fitted a toda la historia?',
+loading:'Cargando datos de la estrategia...',
+noData:'No hay suficientes trades (mínimo 15) para un split walk-forward significativo.',
+noFilterTrades:'No hay trades que coincidan con el filtro de dirección actual — cámbialo arriba para volver.',
+direction:'Dirección',dirAll:'Todos',dirLong:'Largos',dirShort:'Cortos',
+showingN:'Mostrando {n} trades',
+ctlFolds:'Folds (K)',ctlFoldsTip:'Número de segmentos temporales secuenciales en que se divide la historia de trades.\nCada fold tras el primero se testea out-of-sample contra todo lo anterior (walk-forward).\nMás folds = más tests, pero cada test tiene menos trades.',
+bannerEmu:'OUT-OF-SAMPLE EMULADO',
+bannerEmuText:'Este backtest no tiene periodo out-of-sample real (no hay trades marcados SampleType 20). El walk-forward de abajo es un test de estrés reconstruido desde la historia completa — no es un resultado de datos no vistos real.',
+bannerReal:'OOS REAL PRESENTE',
+bannerRealText:'El backtest contiene trades marcados como Out-of-Sample (SampleType 20). El walk-forward complementa la comparación real IS/OOS que se muestra al final.',
+kpiFolds:'Folds OOS',kpiFoldsTip:'Número de ventanas de test out-of-sample (K−1). Cada una se compara contra el periodo in-sample walk-forward anterior.',
+testFolds:'ventanas de test',
+kpiFoldPct:'Folds rentables',kpiFoldPctTip:'Porcentaje de folds out-of-sample que terminaron con beneficio neto positivo.\n≥70% es buena señal de supervivencia; un backtest global rentable con la mayoría de folds perdedores es una bandera roja.',
+ofFoldsProfitable:'de folds rentables',
+kpiOosPf:'PF OOS medio',kpiOosPfTip:'Profit Factor medio de los folds out-of-sample.\n>1.2 sobrevive a datos no vistos · 1.0–1.2 marginal · <1.0 la estrategia pierde en periodos no vistos.',
+avgOos:'media OOS',
+kpiSign:'Estabilidad de signo',kpiSignTip:'% de folds OOS cuya expectancy mantiene el mismo signo que la expectancy de toda la historia.\nAlta estabilidad = la dirección del edge es consistente en el tiempo.',
+signStable:'signo consistente',
+verdictGood:'EXCELENTE',verdictThin:'REGULAR',verdictDie:'OVERFIT',
+vSurvive:'La estrategia sobrevive al walk-forward.',vSurviveText:'La mayoría de los folds out-of-sample siguen siendo rentables y el edge no colapsa fold a fold. Es la señal anti-overfit más fuerte disponible — buena candidata para cuenta demo.',
+vThin:'El walk-forward es mixto.',vThinText:'Algunos folds se mantienen, otros decaen. El edge puede depender de un periodo de mercado concreto. Estresala con más folds y revisa qué fold colapsa antes de fondear.',
+vDie:'La estrategia es probablemente overfit.',vDieText:'Varios folds out-of-sample pierden dinero. El backtest global se ve bien sobre todo porque ajusta todo el periodo a la vez — no la muevas a live sin re-ingeniería.',
+lowTrades:'Folds pequeños',
+lowTradesText:'Con {k} folds algunas ventanas de test tienen muy pocos trades, haciendo sus métricas ruidosas. Aumenta el número de trades del backtest o reduce K.',
+foldTableTitle:'Tabla de folds walk-forward',foldTableTip:'Cada fila testea una ventana out-of-sample (OOS) contra la ventana in-sample (IS) que la precede.\nDecay = (1 − PF OOS ÷ PF IS). Un OOS net muy negativo en cualquier fold significa que la estrategia deja de funcionar en ese periodo.',
+colFold:'Fold',colPeriod:'Periodo',colIsTrades:'Trades IS',colOosTrades:'Trades OOS',colIsPf:'PF IS',colOosPf:'PF OOS',colIsNet:'Net IS',colOosNet:'Net OOS',colOosWin:'Win% OOS',colOosDd:'MaxDD OOS',colDecay:'Decay',colGrade:'Grado',
+foldShort:'F{i}',
+matrixTitle:'Matriz de supervivencia (valores OOS por fold)',matrixTip:'El color muestra cómo se mantiene cada métrica en el fold out-of-sample respecto a su valor in-sample.\nVerde = retenido (≥80%), amarillo = degradado (50–80%), rojo = colapsado (<50%).\nPara max drawdown la lógica se invierte (menor es mejor).',
+barsTitle:'Beneficio neto out-of-sample por fold',barsTip:'Barras verdes = el fold fue rentable out-of-sample. Barras rojas = la estrategia perdió dinero en datos no vistos en ese periodo.\nBusca patrones alternados (bien/mal/bien/mal) — eso indica dependencia de régimen.',
+eqTitle:'Curva de equity con límites de fold',eqTip:'P&L acumulado de toda la historia de trades. Las líneas discontinuas marcan los límites de fold; las regiones sombreadas en rojo son las ventanas de test out-of-sample.\nSi la curva se estanca o cae dentro de las regiones sombreadas, el edge es específico de un periodo.',
+eqLine:'Curva de equity',eqOosShade:'Folds out-of-sample',
+realTitle:'Comparación real IS vs OOS',realTip:'Comparación usando los trades reales In-Sample (SampleType 10) y Out-of-Sample (SampleType 20) configurados en el backtest — el resultado genuino de datos no vistos.',
+colSample:'Muestra',inSample:'In-Sample',outOfSample:'Out-of-Sample',
+disclaimerHtml:'<strong>Este análisis se proporciona estrictamente con fines informativos y educativos dentro de StrategyQuant X.</strong> No constituye asesoramiento financiero, de inversión o de trading. Todos los resultados, incluidos backtests y simulaciones, se basan en datos históricos y rendimiento hipotético, que pueden no reflejar las condiciones futuras del mercado. El rendimiento pasado no es indicativo de resultados futuros. El trading implica un riesgo sustancial, y debes realizar tu propia investigación independiente y consultar a un asesor financiero autorizado antes de tomar decisiones de inversión o trading. <strong>Esta herramienta reconstruye periodos out-of-sample dividiendo la secuencia histórica de trades; cuando el backtest no tiene periodo OOS configurado, el walk-forward es un test de estrés emulado, no un resultado out-of-sample real.</strong>'
+}
+};
+function t(k){return T[language.value]?.[k]||T.en[k]||k;}
+function num(v){if(v==null)return 0;const n=parseFloat(v);return isFinite(n)?n:0;}
+function pl(v){const n=num(v);return n<=-1e7?0:n;}
+function parsePL(o){return pl(o.ProfitLoss);}
+function toTS(v){
+if(v==null)return 0;
+if(typeof v==='string'){
+const m=v.match(/^(\d{4})[.\-/](\d{2})[.\-/](\d{2})[ T]?(\d{2})?:?(\d{2})?:?(\d{2})?/);
+if(m){const d=new Date(+m[1],+m[2]-1,+m[3],+(m[4]||0),+(m[5]||0),+(m[6]||0));return d.getTime();}
+const t=Date.parse(v);if(!isNaN(t))return t;return 0;
+}
+if(typeof v==='number')return v;
+return 0;
+}
+function isValid(d){return d?.projectName?.trim()&&d?.databankName?.trim()&&d?.strategyName?.trim();}
+function dirKey(tp){const n=parseInt(tp);if(n===1||n===3||n===5||n===7)return'long';if(n===2||n===4||n===6||n===8)return'short';return'other';}
+function fmtDate(ts){if(!ts)return'—';const d=new Date(ts);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
+function fmtMoney(v){if(v==null||!isFinite(v))return'—';const sign=v<0?'-':'';const abs=Math.abs(v);if(abs>=1e6)return sign+(abs/1e6).toFixed(2)+'M';if(abs>=1e3)return sign+(abs/1e3).toFixed(1)+'k';return sign+abs.toFixed(2);}
+function statsOf(list){
+const n=list.length;
+let gp=0,gl=0,wins=0,net=0;
+const netArr=[];
+list.forEach(o=>{const v=parsePL(o);net+=v;netArr.push(v);if(v>0){gp+=v;wins++;}else if(v<0)gl+=-v;});
+const pf=gl>0?gp/gl:(gp>0?1e9:0);
+let eq=0,peak=0,maxDD=0;
+netArr.forEach(v=>{eq+=v;if(eq>peak)peak=eq;const d=peak>0?((peak-eq)/peak)*100:0;if(d>maxDD)maxDD=d;});
+return{n,net,pf,winRate:n?wins/n*100:0,ddPct:maxDD,expectancy:n?net/n:0};
+}
+function gradeFromScore(sc){
+if(sc>=85)return{grade:'A',cls:'badge-good'};
+if(sc>=70)return{grade:'B',cls:'badge-good'};
+if(sc>=55)return{grade:'C',cls:'badge-warn'};
+if(sc>=40)return{grade:'D',cls:'badge-warn'};
+return{grade:'F',cls:'badge-bad'};
+}
+function foldGrade(isStats,oosStats){
+const pf=oosStats.pf===1e9?3:oosStats.pf;
+const pfScore=pf>=1.5?100:pf>=1.2?70:pf>=1.0?40:0;
+const ret=isStats.pf>0?oosStats.pf/isStats.pf:0;
+const retScore=ret>=0.8?100:ret>=0.5?60:ret>=0?20:0;
+const signScore=(oosStats.net>=0)===(isStats.net>=0)?100:0;
+const sc=0.5*pfScore+0.3*retScore+0.2*signScore;
+return gradeFromScore(sc);
+}
+function cellClass(metric,oosVal,isVal){
+if(metric==='dd')return oosVal<=isVal*1.5?'mx-good':oosVal<=isVal*2.5?'mx-mid':'mx-bad';
+if(isVal<=0)return oosVal>0?'mx-mid':'mx-bad';
+const ratio=oosVal/isVal;
+return ratio>=0.8?'mx-good':ratio>=0.5?'mx-mid':'mx-bad';
+}
+
+const baseCount=computed(()=>{
+const b=orders.value.filter(o=>o.OpenTime&&Math.abs(parsePL(o))<1e7);
+let l=b;
+if(directionFilter.value==='1')l=l.filter(o=>dirKey(o.Type)==='long');
+else if(directionFilter.value==='-1')l=l.filter(o=>dirKey(o.Type)==='short');
+return l.length;
+});
+
+const analysis=computed(()=>{
+const b=orders.value.filter(o=>o.OpenTime&&Math.abs(parsePL(o))<1e7);
+if(!b.length)return null;
+let list=b.slice();
+if(directionFilter.value==='1')list=list.filter(o=>dirKey(o.Type)==='long');
+else if(directionFilter.value==='-1')list=list.filter(o=>dirKey(o.Type)==='short');
+filterEmpty.value=list.length<b.length;
+const K=folds.value;
+if(list.length<15)return{tooFew:true};
+list.sort((a,b)=>toTS(a.CloseTime)-toTS(b.CloseTime));
+const len=list.length;
+const foldSize=Math.floor(len/K);
+const foldsArr=[];
+for(let i=1;i<K;i++){
+const start=i*foldSize,end=(i===K-1)?len:Math.min((i+1)*foldSize,len);
+if(start>=end)continue;
+const oosList=list.slice(start,end);
+const isList=list.slice(0,start);
+const isS=statsOf(isList),oosS=statsOf(oosList);
+const decay=isS.pf>0?(1-oosS.pf/isS.pf)*100:0;
+const g=foldGrade(isS,oosS);
+foldsArr.push({
+idx:i,
+period:fmtDate(toTS(oosList[0].CloseTime))+' → '+fmtDate(toTS(oosList[oosList.length-1].CloseTime)),
+isN:isList.length,oosN:oosList.length,
+isPf:isS.pf===1e9?999:isS.pf,oosPf:oosS.pf===1e9?999:oosS.pf,
+isNet:isS.net,oosNet:oosS.net,
+isWinRate:isS.winRate,isDdPct:isS.ddPct,
+oosWinRate:oosS.winRate,oosDdPct:oosS.ddPct,
+decay:decay<-100?-1000:decay,
+grade:g.grade,gradeCls:g.cls
+});
+}
+if(!foldsArr.length)return{tooFew:true};
+const pctProfitable=foldsArr.filter(f=>f.oosNet>0).length/foldsArr.length*100;
+const pfList=foldsArr.map(f=>f.oosPf===999?3:f.oosPf);
+const avgOosPf=pfList.reduce((a,b)=>a+b,0)/pfList.length;
+const overallExp=statsOf(list).expectancy;
+const signMatches=foldsArr.filter(f=>{
+const oosExp=f.oosNet/f.oosN;
+return (oosExp>=0)===(overallExp>=0);
+}).length;
+const signStabilityPct=signMatches/foldsArr.length*100;
+const avgRetention=foldsArr.reduce((a,f)=>{
+const isPf=f.isPf===999?3:f.isPf,oosPf=f.oosPf===999?3:f.oosPf;
+return a+(isPf>0?Math.min(oosPf/isPf,3):0);
+},0)/foldsArr.length;
+const pfScore=avgOosPf>=1.5?100:avgOosPf>=1.2?70:avgOosPf>=1.0?40:0;
+const retScore=avgRetention>=0.8?100:avgRetention>=0.5?60:20;
+const score=0.4*pctProfitable+0.25*pfScore+0.2*signStabilityPct+0.15*retScore;
+const g=gradeFromScore(score);
+let verdict;
+if(score>=70)verdict={cls:'good',grade:g.grade,titleKey:'vSurvive',textKey:'vSurviveText'};
+else if(score>=45)verdict={cls:'warn',grade:g.grade,titleKey:'vThin',textKey:'vThinText'};
+else verdict={cls:'bad',grade:g.grade,titleKey:'vDie',textKey:'vDieText'};
+const hasRealOOS=orders.value.some(o=>o.SampleType===20);
+const lowTrades=foldsArr.some(f=>f.oosN<5);
+// matrix
+const matrixRows=[
+{key:'pf',label:t('colOosPf'),val:f=>f.oosPf===999?'∞':f.oosPf.toFixed(2),cls:f=>cellClass('pf',f.oosPf===999?3:f.oosPf,f.isPf===999?3:f.isPf)},
+{key:'exp',label:t('colOosNet'),val:f=>fmtMoney(f.oosNet),cls:f=>cellClass('exp',f.oosNet,f.isNet)},
+{key:'win',label:t('colOosWin'),val:f=>f.oosWinRate.toFixed(0)+'%',cls:f=>cellClass('win',f.oosWinRate,f.isWinRate)},
+{key:'dd',label:t('colOosDd'),val:f=>f.oosDdPct.toFixed(1)+'%',cls:f=>cellClass('dd',f.oosDdPct,f.isDdPct)}
+];
+const matrix=matrixRows.map(row=>({
+...row,
+cells:foldsArr.map((f,fi)=>({fold:fi,val:row.val(f),cls:row.cls(f),n:f.oosN}))
+}));
+// equity curve + fold boundaries
+const eqPts=[0];let eq=0;
+list.forEach(o=>{eq+=parsePL(o);eqPts.push(eq);});
+const maxAbsOosNet=Math.max(1,...foldsArr.map(f=>Math.abs(f.oosNet)));
+// real IS/OOS
+let realIsOos=null;
+if(hasRealOOS){
+const isReal=list.filter(o=>o.SampleType===10);
+const oosReal=list.filter(o=>o.SampleType===20);
+if(isReal.length&&oosReal.length)realIsOos={is:statsOf(isReal),oos:statsOf(oosReal)};
+}
+return{list,folds:foldsArr,pctProfitable,avgOosPf,signStabilityPct,verdict,lowTrades,hasRealOOS,matrixRows:matrix,eqPts,foldSize,foldBoundaries:foldsArr.map(f=>f.idx*foldSize),maxAbsOosNet,realIsOos};
+});
+
+function barH(v,max){if(!max)return 2;return Math.max(2,Math.abs(v)/max*100);}
+
+function drawChart(){
+const a=analysis.value;
+const cv=eqCanvas.value;
+if(!cv||!a||!a.eqPts||a.eqPts.length<2)return;
+const ctx=cv.getContext('2d');if(!ctx)return;
+const rect=cv.parentElement.getBoundingClientRect();
+const dpr=window.devicePixelRatio||1;
+cv.width=Math.max(1,rect.width*dpr);cv.height=Math.max(1,rect.height*dpr);
+cv.style.width=rect.width+'px';cv.style.height=rect.height+'px';
+ctx.setTransform(dpr,0,0,dpr,0,0);
+const w=rect.width,h=rect.height;
+const theme=document.documentElement.getAttribute('data-theme')==='dark';
+const pad={top:12,right:14,bottom:24,left:60};
+const cw=w-pad.left-pad.right,ch=h-pad.top-pad.bottom;
+const min=Math.min(0,...a.eqPts),max=Math.max(0,...a.eqPts);
+const range=(max-min)||1;
+ctx.clearRect(0,0,w,h);
+ctx.strokeStyle=theme?'#333':'#eee';
+ctx.fillStyle=theme?'#9aa3ad':'#8b949e';
+ctx.lineWidth=0.5;
+ctx.font='10px "JetBrains Mono",Consolas,monospace';
+ctx.textAlign='right';
+for(let i=0;i<=4;i++){
+const y=pad.top+(ch/4)*i;
+ctx.beginPath();ctx.moveTo(pad.left,y);ctx.lineTo(w-pad.right,y);ctx.stroke();
+ctx.fillText(fmtAxis(max-(range/4)*i),pad.left-6,y+3);
+}
+ctx.textAlign='center';
+ctx.fillText('0',pad.left-6,pad.top+ch+16);
+ctx.fillText(String(a.eqPts.length-1),w-pad.right+14,pad.top+ch+16);
+function X(i){const n=a.eqPts.length-1;return pad.left+(n>0?(i/n)*cw:0);}
+function Y(v){return pad.top+ch-((v-min)/range)*ch;}
+// shade OOS regions
+ctx.save();
+a.foldBoundaries.forEach((bi,i)=>{
+const x0=X(bi),x1=X(i+1<a.foldBoundaries.length?a.foldBoundaries[i+1]:a.eqPts.length-1);
+ctx.fillStyle='rgba(214,69,69,0.10)';
+ctx.fillRect(x0,pad.top,x1-x0,ch);
+});
+ctx.restore();
+// zero line
+ctx.strokeStyle=theme?'#555':'#bbb';ctx.setLineDash([4,4]);
+ctx.beginPath();ctx.moveTo(pad.left,Y(0));ctx.lineTo(pad.left+cw,Y(0));ctx.stroke();
+ctx.setLineDash([]);
+// fold boundary lines
+ctx.strokeStyle='rgba(232,163,61,0.5)';
+a.foldBoundaries.forEach(bi=>{const x=X(bi);ctx.beginPath();ctx.moveTo(x,pad.top);ctx.lineTo(x,pad.top+ch);ctx.stroke();});
+// equity line
+ctx.beginPath();
+a.eqPts.forEach((v,i)=>{const x=X(i),y=Y(v);i===0?ctx.moveTo(x,y):ctx.lineTo(x,y);});
+ctx.strokeStyle='#4a90c9';ctx.lineWidth=1.6;ctx.stroke();
+}
+function fmtAxis(v){const abs=Math.abs(v);if(abs>=1e6)return(v/1e6).toFixed(1)+'M';if(abs>=1e3)return(v/1e3).toFixed(1)+'k';return v.toFixed(0);}
+
+watch(analysis,()=>nextTick(drawChart),{deep:true});
+
+let ro=null;
+function ensureChart(){
+if(typeof ResizeObserver==='undefined')return;
+if(ro)return;
+ro=new ResizeObserver(()=>{if(analysis.value)drawChart();});
+const wrap=document.querySelector('.eq-wrap');
+if(wrap)ro.observe(wrap);
+}
+
+let loadRid=0;
+function requestAll(){
+if(!isValid(strategy.value))return;
+loadRid++;const rid=loadRid;
+loading.value=true;orders.value=[];filterEmpty.value=false;
+setTimeout(()=>{
+if(rid!==loadRid)return;
+window.parent.postMessage({type:'GET_ORDERS',params:{resultKey:'Portfolio',direction:'0',sampleType:'127'}},'*');
+},120);
+setTimeout(()=>{if(rid===loadRid){loading.value=false;}},9000);
+}
+
+function handleMessage(e){
+const{type,data,theme}=e.data;
+if(type==='SET_THEME'){document.documentElement.setAttribute('data-theme',theme);drawChart();return;}
+if(type==='SET_LANGUAGE'){
+const raw=typeof data==='string'?data:(data?.language||data?.data||data?.flag||'');
+const loc=String(raw).toLowerCase().split(/[-_]/)[0];
+if(T[loc])language.value=loc;return;
+}
+if(type==='STRATEGY_DATA'){strategy.value=data;if(isValid(data))requestAll();return;}
+if(type==='ORDERS_RESPONSE'){orders.value=data?.orders||[];loading.value=false;ensureChart();return;}
+}
+
+onMounted(()=>{
+const pd=window.matchMedia('(prefers-color-scheme: dark)').matches;
+document.documentElement.setAttribute('data-theme',pd?'dark':'light');
+const seed=navigator.language||'en';
+language.value=String(seed).toLowerCase().split(/[-_]/)[0]==='es'?'es':'en';
+window.addEventListener('message',handleMessage);
+});
+
+return{strategy,loading,analysis,baseCount,filterEmpty,t,directionFilter,folds,barH,fmtMoney,eqCanvas};
+}}).mount('#app');
+</script>
+</body>
+</html>
