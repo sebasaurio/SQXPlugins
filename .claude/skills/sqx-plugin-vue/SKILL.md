@@ -131,6 +131,7 @@ main { flex: 1; overflow: auto; }
 
 <script>
 'use strict';
+// Destructure EVERY Vue API you use (missing one = ReferenceError → blank page).
 const { createApp, ref, reactive, computed, onMounted, nextTick, watch } = Vue;
 
 createApp({
@@ -138,10 +139,23 @@ createApp({
     const strategy = ref(null);
     const stats    = ref(null);
     const locale   = ref('en');
+    const localeVersion = ref(0);
+    // Prefer embedding locales inline (see sqx-plugin-i18n) — SQX iframe fetch can fail.
     const messages = reactive({ en: __DEFAULT_EN_MESSAGES__ });
 
-    function t(key) { return messages[locale.value]?.[key] ?? messages.en[key] ?? key; }
-    function tHtml(key) { return t(key); }
+    function normalizeLocale(l) {
+      const raw = (typeof l === 'string' ? l : (l?.language || l?.data || l?.flag || '')).trim();
+      if (!raw) return 'en';
+      return String(raw).toLowerCase().split(/[-_]/)[0] || 'en';
+    }
+
+    function t(key, vars) {
+      localeVersion.value; // reactivity
+      let str = messages[locale.value]?.[key] ?? messages.en[key] ?? key;
+      if (vars) for (const k of Object.keys(vars)) str = str.split(`{${k}}`).join(String(vars[k]));
+      return str;
+    }
+    function tHtml(key, vars) { return t(key, vars); }
 
     const tips = computed(() => ({
       trades:       'Total trades the strategy executed in the selected sample.',
@@ -167,18 +181,6 @@ createApp({
       // Add more requests here (ORDERS, LAST_SETTINGS_XML, etc.) as needed.
     }
 
-    async function loadLocale(lang) {
-      if (messages[lang]) { locale.value = lang; return; }
-      try {
-        const res = await fetch(`locales/${lang}.json`);
-        if (!res.ok) throw new Error(res.statusText);
-        messages[lang] = await res.json();
-        locale.value = lang;
-      } catch {
-        locale.value = 'en'; // fallback
-      }
-    }
-
     function handleMessage(e) {
       const { type, data, theme, language } = e.data || {};
 
@@ -188,8 +190,10 @@ createApp({
       }
 
       if (type === 'SET_LANGUAGE') {
-        const lang = language || data;
-        if (typeof lang === 'string') loadLocale(lang);
+        const next = normalizeLocale(language || data);
+        locale.value = next;
+        localeVersion.value++;
+        document.documentElement.setAttribute('lang', next);
         return;
       }
 
@@ -209,6 +213,9 @@ createApp({
     onMounted(() => {
       const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
       applyTheme(prefersDark ? 'dark' : 'light');
+      // Seed the locale from the browser as a fallback; SET_LANGUAGE overrides it.
+      locale.value = normalizeLocale(typeof navigator !== 'undefined' && navigator.language ? navigator.language : 'en');
+      localeVersion.value++;
       window.addEventListener('message', handleMessage);
     });
 
@@ -233,7 +240,7 @@ If i18n was **declined**, replace with:
 }
 ```
 
-If i18n was **accepted**, replace with `{}` (empty) and create `locales/en.json` with the same keys above. The `loadLocale('en')` call should run from `onMounted` before `applyTheme`.
+If i18n was **accepted**, build `const INLINE_LOCALES = { en: {…}, es: {…} }` from `locales/*.json` (see `/sqx-plugin-i18n`) and replace `{ en: __DEFAULT_EN_MESSAGES__ }` with `reactive(INLINE_LOCALES)`. **Embed inline — do not `fetch()` locale files at runtime** (SQX iframes can block relative fetches; this is the exact failure that broke `OOSDegradationScorecard`). Read the JSON as UTF-8 when embedding — never ANSI, or accents become mojibake.
 
 ## `locales/en.json` (when i18n enabled)
 
@@ -251,8 +258,11 @@ If i18n was **accepted**, replace with `{}` (empty) and create `locales/en.json`
 
 - `vue.global.prod.js` is **physically present** in the plugin folder (copied from an existing plugin). No CDN, no npm.
 - `index.html` is self-contained, mounts on `#app`, uses Composition API (`setup()`).
+- **Every Vue API used is destructured** (`ref`, `reactive`, `computed`, `watch`, `nextTick`, `onMounted`, `onUnmounted`, …). Missing one = `ReferenceError` → blank page.
 - `body { overflow: hidden }`, flex-column, disclaimer is the **last child of `#app`** and uses `v-html="tHtml('disclaimerHtml')"`.
 - `isValidStrategy` gate before any `postMessage`.
 - `applyTheme` runs on initial mount (system preference) and on every `SET_THEME`.
-- If i18n: `locales/en.json` exists; `SET_LANGUAGE` triggers `loadLocale` which fetches the file lazily; falls back to English on failure.
+- If i18n: locales are **embedded inline** (`INLINE_LOCALES`, no runtime `fetch`); `SET_LANGUAGE` uses `normalizeLocale()` (`es-ES` → `es`, `{language:'es'}` → `es`); locale is seeded from `navigator.language` on mount; `disclaimerHtml` exists in every locale.
+- **`setup()` returns every binding the template uses AND every helper called from draw/watch callbacks.** A function only defined as a return property (e.g. `fmtMoney: (v) => …`) is NOT a setup-scope function — calling it from `drawChart()` throws `ReferenceError`. Define helpers with `const fn = …` in setup, then return `fn`.
 - Every non-obvious metric in the template has a `:data-tip` binding (centralized in `tips` computed).
+- If canvas: guard `getContext('2d')` with `if (!ctx) return;` and wrap `ResizeObserver` in `typeof ResizeObserver !== 'undefined'`.

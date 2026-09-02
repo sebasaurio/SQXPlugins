@@ -103,6 +103,7 @@ if (type === 'SET_THEME') {
   return;
 }
 ```
+If the plugin uses a `MutationObserver` on `data-theme` (instead of/in addition to the message handler), call `draw()` inside it too — theme changes can come from either path.
 
 ### 5. Vue: `nextTick` before measuring
 
@@ -113,6 +114,25 @@ watch(stats, async () => {
   draw();
 });
 ```
+
+### 6. `getContext` guard (defensive, and it hides headless-test bugs)
+
+```javascript
+const ctx = canvas.getContext('2d');
+if (!ctx) return;   // jsdom returns null here — without this, draw-body errors stay invisible in headless tests
+```
+
+Also guard `ResizeObserver` (not present in some embedded environments / jsdom):
+```javascript
+if (!obs && typeof ResizeObserver !== 'undefined') {
+  obs = new ResizeObserver(() => requestAnimationFrame(draw));
+  obs.observe(container);
+}
+```
+
+### 7. Helpers used inside `draw()` must be real setup-scope functions
+
+If the draw function calls a helper (e.g. `fmtMoney(x)`), that helper MUST be defined as a `const fn = …`/`function fn` in `setup()` — not only as a `return { fn: (v) => … }` property. A return property is not callable from inside `draw()`, and the resulting `ReferenceError` is exactly the kind of canvas bug that jsdom hides (see guard #6).
 
 # Chart recipes (copy-adapt, don't reinvent)
 
@@ -315,6 +335,132 @@ function drawMCFan(canvas, container, paths /* number[runs][bars] */) {
   ctx.moveTo(x(0), y(median[0]));
   for (let i = 1; i < bars; i++) ctx.lineTo(x(i), y(median[i]));
   ctx.stroke();
+}
+```
+
+## Multi-line equity overlay (IS vs OOS)
+
+Normalize both series to start at $0 so they're comparable even with different trade counts:
+
+```javascript
+function drawEquityOverlay(canvas, container, series /* [{label, color, pls:number[]}] */) {
+  const { ctx, w, h } = setupCanvasSize(canvas, container);
+  const colors = themeColors();
+  ctx.clearRect(0, 0, w, h);
+
+  const cum = series.map(s => { let b = 0; return s.pls.map(p => (b += p)); });
+  const maxT = Math.max(...cum.map(c => c.length), 1);
+  const all  = cum.flat();
+  let mn = Math.min(0, ...all), mx = Math.max(0, ...all);
+  if (mx - mn < 1) mx = mn + 1;
+  const span = mx - mn;
+  const pad = { l: 52, r: 60, t: 12, b: 22 };
+  const cw = w - pad.l - pad.r, ch = h - pad.t - pad.b;
+
+  // grid + zero line
+  ctx.fillStyle = colors.muted; ctx.strokeStyle = colors.border; ctx.lineWidth = 1;
+  ctx.font = '10px sans-serif';
+  for (let i = 0; i <= 4; i++) {
+    const v = mn + span / 4 * i;
+    const y = pad.t + ch - ((v - mn) / span) * ch;
+    ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(w - pad.r, y); ctx.stroke();
+    ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+    ctx.fillText(shortNum(v), pad.l - 6, y);
+  }
+  if (mn < 0 && mx > 0) {
+    const y0 = pad.t + ch - ((0 - mn) / span) * ch;
+    ctx.setLineDash([3, 3]); ctx.beginPath(); ctx.moveTo(pad.l, y0); ctx.lineTo(w - pad.r, y0); ctx.stroke(); ctx.setLineDash([]);
+  }
+
+  ctx.lineWidth = 1.8;
+  for (let s = 0; s < cum.length; s++) {
+    const pts = cum[s];
+    if (!pts.length) continue;
+    ctx.strokeStyle = series[s].color;
+    ctx.beginPath();
+    for (let i = 0; i < pts.length; i++) {
+      const x = pad.l + (maxT === 1 ? 0 : i / (maxT - 1) * cw);
+      const y = pad.t + ch - ((pts[i] - mn) / span) * ch;
+      i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+    // end marker + value
+    const xe = pad.l + (maxT === 1 ? 0 : (pts.length - 1) / (maxT - 1) * cw);
+    const ye = pad.t + ch - ((pts[pts.length - 1] - mn) / span) * ch;
+    ctx.fillStyle = series[s].color;
+    ctx.beginPath(); ctx.arc(xe, ye, 2.6, 0, Math.PI * 2); ctx.fill();
+    ctx.font = 'bold 10px sans-serif'; ctx.textAlign = 'left';
+    ctx.fillText(fmtMoney(pts[pts.length - 1]), Math.min(xe + 6, w - pad.r - 4), ye - 6);
+  }
+}
+```
+
+## Radar chart (multi-axis metric comparison)
+
+Compare two states (e.g. IS vs OOS) across N metrics. Each axis is normalized to its own scale (clamp 0–1, invert "lower is better" like drawdown):
+
+```javascript
+function clamp01(v) { return Math.max(0, Math.min(1, v)); }
+
+// per metric: field → raw value, norm → value → [0,1]. Max DD% inverted (lower=better).
+const RADAR_METRICS = [
+  { field: 'ProfitFactor',     norm: v => clamp01(v / 3) },
+  { field: 'RExpectancy',      norm: v => clamp01(Math.max(0, v) / 1) },
+  { field: 'PctDrawdown',      norm: v => clamp01(1 - v / 50) },   // lower is better → inverted
+  { field: 'ReturnDDRatio',    norm: v => clamp01(Math.max(0, v) / 6) },
+  { field: 'SharpeRatio',      norm: v => clamp01((Math.max(-1, Math.min(4, v)) + 1) / 5) },
+  { field: 'WinningPct',       norm: v => clamp01(v / 100) },
+  { field: 'Stability',        norm: v => clamp01(v) },
+  { field: 'SQN',              norm: v => clamp01(Math.max(0, v) / 5) },
+  { field: 'AvgProfitByMonth', norm: null },  // dynamic: scale to max(abs) of the two states
+  { field: 'Symmetry',         norm: v => clamp01(Math.max(0, v)) }
+];
+
+function drawRadar(canvas, container, isStats, oosStats, labels /* string[] per metric */) {
+  const { ctx, w, h } = setupCanvasSize(canvas, container);
+  const colors = themeColors();
+  ctx.clearRect(0, 0, w, h);
+  const cx = w / 2, cy = h / 2 + 6;
+  const R = Math.min(w, h) / 2 - 48;
+  const n = RADAR_METRICS.length;
+
+  const vals = RADAR_METRICS.map((m, i) => {
+    const isV = isStats?.[m.field], oosV = oosStats?.[m.field];
+    let a = 0, b = 0;
+    if (m.norm) { a = isV == null ? 0 : m.norm(isV); b = oosV == null ? 0 : m.norm(oosV); }
+    else { const mx = Math.max(1, Math.abs(isV || 0), Math.abs(oosV || 0)); a = clamp01((isV || 0) / mx); b = clamp01((oosV || 0) / mx); }
+    return { label: labels[i], a, b };
+  });
+
+  const pt = (i, r) => { const ang = -Math.PI / 2 + (2 * Math.PI * i) / n; return [cx + r * Math.cos(ang), cy + r * Math.sin(ang)]; };
+
+  // rings + axes + labels
+  ctx.strokeStyle = colors.border; ctx.lineWidth = 1;
+  for (let ring = 1; ring <= 4; ring++) {
+    const r = R * ring / 4;
+    ctx.beginPath();
+    for (let i = 0; i < n; i++) { const [x, y] = pt(i, r); i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y); }
+    ctx.closePath(); ctx.stroke();
+  }
+  ctx.fillStyle = colors.muted; ctx.font = '10px sans-serif'; ctx.textBaseline = 'middle';
+  for (let i = 0; i < n; i++) {
+    const [x0, y0] = pt(i, R);
+    ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(x0, y0); ctx.stroke();
+    const [lx, ly] = pt(i, R + 14);
+    ctx.textAlign = i === 0 || i === n / 2 ? 'center' : (lx < cx ? 'right' : 'left');
+    ctx.fillText(vals[i].label, lx, ly);
+  }
+  ctx.textBaseline = 'alphabetic';
+
+  const poly = (arr, color) => {
+    ctx.beginPath();
+    for (let i = 0; i < n; i++) { const [x, y] = pt(i, R * clamp01(arr[i])); i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y); }
+    ctx.closePath();
+    ctx.fillStyle = color + '33'; ctx.fill();
+    ctx.strokeStyle = color; ctx.lineWidth = 1.6; ctx.stroke();
+  };
+  poly(vals.map(v => v.a), '#3b82f6'); // state A (e.g. IS)
+  poly(vals.map(v => v.b), '#ef4444'); // state B (e.g. OOS)
 }
 ```
 

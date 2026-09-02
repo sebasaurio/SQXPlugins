@@ -167,7 +167,10 @@ window.addEventListener('message', (e) => {
   }
 
   if (type === 'SET_LANGUAGE') {
-    // Optional: react to language change. event.data.language / event.data.data
+    // Optional: react to language change. event.data.language / event.data.data.
+    // Normalize the code ('es-ES' → 'es', {language:'es'} → 'es') and seed from
+    // navigator.language on load — see /sqx-plugin-i18n. Prefer embedded locales
+    // over fetch(); SQX iframes can block relative fetches.
     return;
   }
 

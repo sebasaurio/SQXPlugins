@@ -113,7 +113,20 @@ Fired when the user changes the application language.
 ```javascript
 // event.data.language or event.data.data
 // value is a string locale code e.g. 'en', 'de', 'cz', 'es', 'ru', 'pl', 'pt', 'fr', 'it', 'id', 'zh-CN', 'zh-TW'
+// It can also arrive as an object: {language:'es'}, {flag:'es'}, or {data:'es'}
 ```
+
+**Robust handling (learned in the field):** never use the raw code directly. Normalize it, and seed from `navigator.language` on mount in case `SET_LANGUAGE` is missed or arrives before the listener registers:
+
+```javascript
+function normalizeLocale(l) {
+  const raw = (typeof l === 'string' ? l : (l?.language || l?.data || l?.flag || '')).trim();
+  if (!raw) return 'en';
+  return String(raw).toLowerCase().split(/[-_]/)[0] || 'en'; // 'es-ES' → 'es'
+}
+```
+
+**Locales should be embedded inline** (`const INLINE_LOCALES = {en:{…}, es:{…}}`) rather than loaded via runtime `fetch('./locales/xx.json')` — SQX iframes can block relative fetches, which silently leaves the plugin on raw keys / English. This exact bug hit `OOSDegradationScorecard`; `Expectancy Mapper` and `2026 Performance Detail` embed inline and never fetch. When embedding from a script, read the JSON as **UTF-8** (PowerShell `Get-Content` decodes UTF-8 as ANSI → mojibake like `DegradaciÃ³n`).
 
 ---
 
@@ -541,15 +554,19 @@ createApp({
 
 - **Always validate `STRATEGY_DATA`** before sending requests. The message can arrive with empty/null fields on initial load.
 - **`body` must be `overflow:hidden`** — the plugin is in an iframe and should not add outer scrollbars.
-- **Use `ResizeObserver`** (not `window.resize`) for canvas charts — the iframe can resize independently.
+- **Use `ResizeObserver`** (not `window.resize`) for canvas charts — the iframe can resize independently. Guard it: `typeof ResizeObserver !== 'undefined'`.
 - **Use `nextTick()`** (Vue) before reading canvas/DOM dimensions after a reactive update.
 - **Canvas charts need manual redraw** on `SET_THEME` — CSS variables don't affect canvas paint colors.
+- **Guard `getContext('2d')`** with `if (!ctx) return;` — defensively, and because jsdom returns `null` (which otherwise hides draw-body errors in headless tests).
+- **Helpers used inside draw/watch/MutationObserver callbacks must be setup-scope functions**, not only `return` properties. `return { fmtMoney: (v) => … }` is NOT callable from `drawChart()` — define `const fmtMoney = …` in setup, then return `fmtMoney`. A missing one throws `ReferenceError` and blanks the chart.
+- **Destructure every Vue API you use** from `Vue` — a missing one (`reactive`, `watch`, `nextTick`, …) is a `ReferenceError` and a blank page.
+- **Embed locales inline** (`INLINE_LOCALES`) instead of `fetch('./locales/xx.json')` — SQX iframes can block relative fetches. Normalize `SET_LANGUAGE` (`es-ES` → `es`, `{language:'es'}` → `es`) and seed from `navigator.language` on mount. Every `t('key')` (including dynamic keys) must exist in every locale, and embedded text must be valid UTF-8 (no mojibake).
 - **Don't include jQuery or heavy libraries** — SQX is offline; all assets must be local.
 - **`vue.global.prod.js`** is Vue 3 IIFE build. Use `const { createApp, ref, reactive, computed, onMounted, nextTick, watch } = Vue;`.
 - **Auto-merged params**: you never need to pass `projectName`/`databankName`/`strategyName` in request params — SQX adds them automatically.
 - **Source code formats**: `xml`, `pseudo`, `mq4`, `mq5`, `el`, `pla`, `java`.
 - **`plType` affects numeric values** in stats: `'10'`=Money (currency), `'20'`=Percent, `'30'`=Pips.
-- **`sampleType`**: `'127'`=Full data, `'10'`=In-Sample, `'20'`=Out-of-Sample.
+- **`sampleType`**: `'127'`=Full data, `'10'`=In-Sample, `'20'`=Out-of-Sample. When a backtest has no OOS (`SampleType` never `20`), emulate one from the full orders (see "OOS Emulation Pattern").
 - **`direction`**: `'0'`=Both sides, `'1'`=Long only, `'-1'`=Short only.
 
 ---
@@ -1047,6 +1064,36 @@ function findDrawdowns(equity) {
 
 ---
 
+## OOS Emulation Pattern
+
+When a backtest has **no Out-of-Sample period** (every order has `SampleType === 127`), any IS/OOS comparison can be **emulated from the full order history** instead of showing an empty state. Proven in `Session Decomposer` and `OOSDegradationScorecard`.
+
+### Detect real OOS
+
+```javascript
+const hasRealOOS = orders.some(o => o.SampleType === 20);
+```
+
+### Emulation modes (offer a selector)
+
+1. **Chronological walk-forward** — split the sorted trades into K folds; the last fold is OOS, everything before is IS. Also show a per-fold table (IS/OOS P&L, PF, score, grade) to see decay fold-over-fold.
+2. **Random split (Monte Carlo)** — shuffle the order objects, take `isPct%` (50–85) as IS and the rest as OOS, repeat N times (20–500). Report the score distribution (median / best / worst / % A-B splits) and use the split closest to the median in the main display.
+3. **Random date ranges** — pick random contiguous blocks of the timeline as OOS (10–50% of trades), same distribution treatment.
+4. **Key market periods** — predefined regime windows as OOS, everything else as IS. Windows: COVID crash (2020-02-20 → 2020-04-30), COVID recovery (2020), 2008 crisis, CHF shock 2015, EU debt crisis 2011, 2018 volatility, 2022 inflation, 2023 rate shock. Show a regimes table (OOS trades, P&L, PF, score, grade) and let the user pick which regime to grade.
+5. **Key ranges** — split by year or N equal segments; the last segment is OOS.
+
+### Building stats from orders
+
+`computeStatsFromOrders(orders)` rebuilds the SQX stats shape from per-trade data: NumberOfTrades, NetProfit, ProfitFactor, WinningPct, RExpectancy, PctDrawdown (peak-to-trough %), ReturnDDRatio, Sharpe (mean/std·√252), Stability (R² of cumulative equity vs linear fit), SQN (mean/std·√n), AvgProfitByMonth, Symmetry. Use it so the existing scorecard logic works unchanged on emulated splits.
+
+### Always label it as a stress test
+
+- Show a banner: "**Emulated Out-of-Sample** — not a true out-of-sample result."
+- Append a disclaimer sentence naming the limitation.
+- Keep a **sample-adequacy** warning (strong/sufficient/weak/inadequate by OOS trade count).
+
+---
+
 ## Debug System
 
 A simple debug panel that captures logs and can be toggled open. Keeps console output visible in the iframe during development.
@@ -1403,4 +1450,6 @@ For plugins without i18n, inline it directly:
 | `Prop Monte Carlo/` | Vue 3 + Canvas | Simulation with user params, canvas chart, locale loading, orders processing |
 | `CustomPlugin/` | Vanilla JS | Full API reference + live demo of all message types |
 | `RobustnessScorecard/` | Vue 3 | Weighted 6-pillar robustness score (0–100) with letter grade, pillar bars, hover tooltips with plain-language metric explanations, multi-direction `GET_STATS` (both/long/short) for symmetry analysis, centralized `TOOLTIPS` object for easy i18n |
-| `2026 Performance Detail/` | Vue 3 + Canvas | Composite performance grade A-F, R-multiple trade classification, equity curve with drawdown fill, monthly bar chart, rolling win rate/streak charts, calendar heatmap, 12 pivot tables (day/hour/direction/symbols/close reason/duration/profit distribution), top winners/losers with Pareto concentration, drawdown periods, T-Test, 2x2 grid layout, i18n en+es, debug system, tooltips on every metric |
+| `2026 Performance Detail/` | Vue 3 + Canvas | Composite performance grade A-F, R-multiple trade classification, equity curve with drawdown fill, monthly bar chart, rolling win rate/streak charts, calendar heatmap, 12 pivot tables (day/hour/direction/symbols/close reason/duration/profit distribution), top winners/losers with Pareto concentration, drawdown periods, T-Test, 2x2 grid layout, i18n en+es inline (`INLINE_LOCALES`), debug system, tooltips on every metric |
+| `Session Decomposer/` | Vue 3 | Session decomposition (Asia/London/Overlap/NY/Off-hours) by broker TZ, Mann-Whitney pairwise significance, hour×day heatmap, session filter simulator, OOS emulation (chronological walk-forward, random Monte Carlo, random date ranges, key market periods COVID/2008/CHF/2011/2018/2022/2023, period ranges), inline locales en+es, robust `SET_LANGUAGE` normalization + `navigator.language` fallback |
+| `OOSDegradationScorecard/` | Vue 3 + Canvas | IS↔OOS degradation grade A-F (10 metrics, weighted retention + sign-flip override), OOS sample adequacy banner, permutation-test significance (IS vs OOS), bootstrap grade confidence (P5/median/P95 + A-F distribution), equity-curve overlay, metric radar, degradation by symbol/direction, annual edge table, 5 OOS emulation modes, inline locales en+es (`INLINE_LOCALES`, no fetch), `getContext` guard + `ResizeObserver` guard |

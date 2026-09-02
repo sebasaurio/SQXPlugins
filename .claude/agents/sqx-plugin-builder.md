@@ -98,8 +98,10 @@ Run through this quick gate (don't invoke the full reviewer agent — that's a s
 - [ ] Disclaimer is the last child of `#app`, has `flex-shrink:0`
 - [ ] Theme applied on mount AND on `SET_THEME`
 - [ ] Every score/grade/non-obvious metric has a tooltip
-- [ ] If Vue: `setup()` returns every binding the template uses
-- [ ] If canvas: `ResizeObserver` on container, not `window.resize`
+- [ ] If Vue: `setup()` returns every binding the template uses **AND every helper called from draw/watch/MutationObserver callbacks**. A function defined only as a return property (`fmtMoney: (v) => …`) is NOT callable from inside `drawChart()` — define it as a setup-scope `const`, then return it.
+- [ ] If canvas: `ResizeObserver` on container (guarded with `typeof ResizeObserver !== 'undefined'`), `getContext('2d')` followed by `if (!ctx) return;`
+- [ ] If i18n: locales **embedded inline** (`INLINE_LOCALES`, no runtime `fetch`), `SET_LANGUAGE` normalized (`es-ES` → `es`), locale seeded from `navigator.language`, and every `t('key')` exists in every locale (check dynamic keys too)
+- [ ] Locale text verified as valid UTF-8 (no `Ã`/`Â`/`â€`/`�` mojibake)
 - [ ] No CDN, no external libs, no jQuery
 - [ ] If `vue.global.prod.js` referenced, the file actually exists in the folder (use `cp` from another plugin)
 

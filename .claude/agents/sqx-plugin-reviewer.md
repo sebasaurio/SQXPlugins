@@ -96,6 +96,21 @@ If `locales/` exists, search the template for user-facing English text strings. 
 ### Adversarial probe J — `NOT_DEFINED` constant
 For every order field rendered, check if the code handles both `null` AND `-99999999` (the NOT_DEFINED constant). Treating `-99999999` as a real value → **FAIL** (huge negative numbers shown to user).
 
+### Adversarial probe K — Locale embed vs fetch
+If `locales/` exists, is the plugin loading them via runtime `fetch('./locales/xx.json')`? Relative fetch can fail in the SQX iframe (file:///sandbox) → raw keys or English forever. The working pattern (`Expectancy Mapper`, `2026 Performance Detail`) embeds `const INLINE_LOCALES = {en:{…}, es:{…}}` inline. Fetch-only → **FAIL**; fetch with embedded `en` baseline → **WARN**.
+
+### Adversarial probe L — Return-only binding invoked as function
+In Vue plugins, scan every function called from a **draw function, `watch` callback, or `MutationObserver`** (theme-redraw) callback. If that helper is only a return property of `setup()` — e.g. `return { fmtMoney: (v) => … }` then `fmtMoney(x)` inside `drawChart()` — it is NOT a setup-scope function and throws `ReferenceError`. → **FAIL** per such helper. (This exact bug blanked a canvas chart; jsdom hides it because `getContext('2d')` returns null.)
+
+### Adversarial probe M — `SET_LANGUAGE` normalization
+Does the handler normalize the locale code? A bare `loadLocale(lang)` with `es-ES` fetches `es-ES.json` → 404 → English. It must accept `'es'`, `'es-ES'`, `'es_ES'`, `{language:'es'}`, `{flag:'es'}`, `{data:'es'}` and reduce to the base (`es`). Missing normalization → **FAIL** (Spanish UI stays English). Also: if the plugin only loads `en` on mount and never seeds from `navigator.language`, a `SET_LANGUAGE` that arrives before the listener is registered is lost → **WARN**.
+
+### Adversarial probe N — i18n key completeness (incl. dynamic)
+Every `t('key')` in the template AND in JS must exist in every locale file. Dynamic keys like `t('lvl' + level)` need every value present (`lvlrisk`, `lvlwarn`, `lvlinfo`). Missing → **FAIL** per key per locale. Note: `t('metric')` in a table header is a static key that is easy to forget.
+
+### Adversarial probe O — UTF-8 / mojibake
+Search `index.html` and all `locales/*.json` for mojibake: `Ã`, `Â`, `â€`, `�`, and for double-encoded accented words (`DegradaciÃ³n`, `â†"`). Usually caused by a build/embed step reading UTF-8 JSON as ANSI. → **FAIL** per occurrence. Also confirm the HTML has `<meta charset="UTF-8">`.
+
 ## 4. Cross-plugin consistency (if a sibling was read)
 
 Compare:

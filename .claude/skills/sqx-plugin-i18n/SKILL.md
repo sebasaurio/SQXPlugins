@@ -1,11 +1,11 @@
 ---
 name: sqx-plugin-i18n
-description: Add or extend internationalization in an SQX ResultsPlugin. Creates the `locales/` folder, wires `SET_LANGUAGE` handling with lazy fetch + English fallback, and provides `t()` / `tHtml()` helpers that work in both Vue and vanilla plugins. Also covers the mandatory `disclaimerHtml` key in every locale.
+description: Add or extend internationalization in an SQX ResultsPlugin. Creates the locales/ folder, wires SET_LANGUAGE handling, and provides t() / tHtml() helpers that work in both Vue and vanilla plugins. PREFERS embedding locales inline (an INLINE_LOCALES object) over fetch() because SQX iframes can block relative fetches; also covers the mandatory disclaimerHtml key in every locale, locale-code normalization (es-ES to es), and the navigator.language fallback.
 ---
 
 # sqx-plugin-i18n
 
-Add internationalization to an existing SQX ResultsPlugin, matching the convention used by `Prop analytics/` and `Prop Monte Carlo/`.
+Add internationalization to an existing SQX ResultsPlugin.
 
 ## SQX languages
 
@@ -16,6 +16,30 @@ en  de  cz  es  ru  pl  pt  fr  it  id  zh-CN  zh-TW
 ```
 
 Always have at least `en.json`. Add others by user request — partial coverage is fine (missing keys fall back to English).
+
+## Locale loading strategy — inline over fetch (important)
+
+**Prefer embedding the locales inline in `index.html`** as a single object:
+
+```javascript
+const INLINE_LOCALES = {
+  en: { /* …keys… */ },
+  es: { /* …keys… */ }
+};
+```
+
+Then `const messages = reactive(INLINE_LOCALES);` and `t()` reads from it directly.
+
+Why: SQX loads plugins in an iframe whose base URL is not always HTTP. A relative `fetch('./locales/es.json')` can fail silently (file:// or sandbox restrictions), which leaves the plugin showing raw keys or English even though the user chose Spanish. This exact bug hit `OOSDegradationScorecard`. `Expectancy Mapper` and `2026 Performance Detail` embed inline and never fetch — copy that pattern.
+
+Use `fetch()` only as a fallback for large locale sets, and in that case:
+- read the file with a correct **UTF-8** decoder when embedding is done from a script (never PowerShell `Get-Content` — it decodes UTF-8 as ANSI and corrupts accents into mojibake like `DegradaciÃ³n`);
+- still ship `en` inline as an emergency baseline;
+- fall back to `en` on any fetch failure.
+
+### Encoding warning
+
+When a script/tool builds `INLINE_LOCALES` from `locales/*.json`, it must read the JSON as **UTF-8**, never as ANSI/Windows-1252. Verify after embedding that accented text still reads correctly (`está`, `↔`, `÷`) and that the file contains no `Ã`, `Â`, `â€`, or `�` mojibake sequences.
 
 ## Folder layout
 
@@ -33,8 +57,8 @@ Always have at least `en.json`. Add others by user request — partial coverage 
 
 1. **Create `locales/en.json`** with every user-facing string in the plugin. Scan `index.html` for text nodes inside `<h*>`, `<button>`, `<span>`, `<th>`, `<td>` and option labels. Each becomes a key.
 2. **Always include `disclaimerHtml`** — the disclaimer is mandatory per CLAUDE.md and must be translatable. Use the standard wording (see template below) as the English baseline.
-3. **Add the locale loader** to the plugin (pattern depends on Vue vs vanilla — both shown below).
-4. **Wire `SET_LANGUAGE`** in the message handler.
+3. **Embed the locales inline** as `const INLINE_LOCALES = { en: {…}, es: {…} }` and point `messages` at it (patterns below). If you must fetch, read as UTF-8 and keep `en` embedded as a baseline.
+4. **Wire `SET_LANGUAGE`** in the message handler with `normalizeLocale()` and seed the locale from `navigator.language` on mount.
 5. **Replace hardcoded text** in the template with `t('key')` / `tHtml('key')` calls.
 6. **Translate the disclaimer faithfully** when adding non-English locales — never paraphrase legal-flavored text. Keep `<strong>` tags intact for the math-caveat sentence.
 
@@ -63,40 +87,46 @@ Always have at least `en.json`. Add others by user request — partial coverage 
 Inside `setup()`:
 
 ```javascript
+// Destructure EVERY Vue API you use (missing one = ReferenceError → blank page).
+const { createApp, ref, reactive, computed, watch, nextTick, onMounted } = Vue;
+
+// ---- Locale state (inline — no fetch) ----
 const locale   = ref('en');
-const messages = reactive({});
+const localeVersion = ref(0);                       // bump to force t() re-evaluation
+const messages = reactive(INLINE_LOCALES);          // embedded object, see above
 
-function t(key) {
-  // dot-notation supported: 'tooltips.profitFactor'
-  const lookup = (obj, k) => k.split('.').reduce((o, p) => o?.[p], obj);
-  return lookup(messages[locale.value], key) ?? lookup(messages.en, key) ?? key;
+// Normalize whatever SET_LANGUAGE may carry:
+//   'es', 'es-ES', 'es_ES', {language:'es'}, {flag:'es'}, {data:'es'}
+function normalizeLocale(l) {
+  const raw = (typeof l === 'string' ? l : (l?.language || l?.data || l?.flag || '')).trim();
+  if (!raw) return 'en';
+  return String(raw).toLowerCase().split(/[-_]/)[0] || 'en';
 }
-function tHtml(key) { return t(key); } // alias — clarifies intent at call sites that use v-html
 
-async function loadLocale(lang) {
-  if (messages[lang]) { locale.value = lang; return; }
-  try {
-    const res = await fetch(`locales/${lang}.json`);
-    if (!res.ok) throw new Error(`Locale ${lang} not found`);
-    messages[lang] = await res.json();
-    locale.value = lang;
-  } catch {
-    if (lang !== 'en') await loadLocale('en'); // fallback
-  }
+function t(key, vars) {
+  localeVersion.value; // reactivity
+  let str = messages[locale.value]?.[key] || messages.en?.[key] || key;
+  if (vars) for (const k of Object.keys(vars)) str = str.split(`{${k}}`).join(String(vars[k]));
+  return str;
 }
+function tHtml(key, vars) { return t(key, vars); } // alias — clarifies intent at v-html call sites
 
 function handleMessage(e) {
   const { type, data, language } = e.data || {};
-  // …
   if (type === 'SET_LANGUAGE') {
-    const lang = language || data;
-    if (typeof lang === 'string') loadLocale(lang);
+    const next = normalizeLocale(language || data);
+    locale.value = next;
+    localeVersion.value++;
+    document.documentElement.setAttribute('lang', next);
     return;
   }
+  // …other types…
 }
 
-onMounted(async () => {
-  await loadLocale('en');         // baseline
+onMounted(() => {
+  // Seed from the browser as a fallback in case SET_LANGUAGE is missed or arrives early.
+  locale.value = normalizeLocale(typeof navigator !== 'undefined' && navigator.language ? navigator.language : 'en');
+  localeVersion.value++;
   window.addEventListener('message', handleMessage);
 });
 
@@ -113,30 +143,40 @@ Template:
 <div class="disclaimer" v-html="tHtml('disclaimerHtml')"></div>
 ```
 
+If you must use `fetch()` (large locale sets), keep this in `handleMessage`/`onMounted` instead of the inline reads:
+
+```javascript
+async function loadLocale(lang) {
+  const base = normalizeLocale(lang);
+  if (messages[base]) { locale.value = base; localeVersion.value++; return; }
+  try {
+    const res = await fetch(`./locales/${base}.json`);
+    if (!res.ok) throw new Error(`Locale ${base} not found`);
+    messages[base] = await res.json();
+    locale.value = base; localeVersion.value++;
+  } catch {
+    if (base !== 'en') await loadLocale('en'); // fallback
+  }
+}
+```
+
 ## Vanilla JS implementation
 
 ```javascript
 let locale = 'en';
-const messages = {};
+const messages = INLINE_LOCALES; // embedded object — no fetch
+
+function normalizeLocale(l) {
+  const raw = (typeof l === 'string' ? l : (l?.language || l?.data || l?.flag || '')).trim();
+  if (!raw) return 'en';
+  return String(raw).toLowerCase().split(/[-_]/)[0] || 'en';
+}
 
 function lookup(obj, key) {
   return key.split('.').reduce((o, p) => (o == null ? o : o[p]), obj);
 }
 function t(key) {
   return lookup(messages[locale], key) ?? lookup(messages.en, key) ?? key;
-}
-
-async function loadLocale(lang) {
-  if (messages[lang]) { locale = lang; render(); return; }
-  try {
-    const res = await fetch(`locales/${lang}.json`);
-    if (!res.ok) throw 0;
-    messages[lang] = await res.json();
-    locale = lang;
-    render(); // re-render anything text-dependent
-  } catch {
-    if (lang !== 'en') await loadLocale('en');
-  }
 }
 
 function render() {
@@ -156,14 +196,19 @@ function render() {
 window.addEventListener('message', (e) => {
   const { type, data, language } = e.data || {};
   if (type === 'SET_LANGUAGE') {
-    const lang = language || data;
-    if (typeof lang === 'string') loadLocale(lang);
+    locale = normalizeLocale(language || data);
+    document.documentElement.setAttribute('lang', locale);
+    render();
     return;
   }
   // …
 });
 
-document.addEventListener('DOMContentLoaded', () => loadLocale('en'));
+document.addEventListener('DOMContentLoaded', () => {
+  // Seed from the browser as a fallback in case SET_LANGUAGE is missed or arrives early.
+  locale = normalizeLocale(typeof navigator !== 'undefined' && navigator.language ? navigator.language : 'en');
+  render();
+});
 ```
 
 Markup with `data-i18n*` hooks:
@@ -188,7 +233,10 @@ If unsure about translation quality, leave the disclaimer in English in the new 
 ## Done criteria
 
 - `locales/en.json` exists and contains every user-facing string + `disclaimerHtml`.
-- All non-English locale files contain the **same set of keys** (missing keys fall back to English silently, which can be confusing — log a warning in DevTools when a key falls back).
-- `SET_LANGUAGE` is handled and `loadLocale` runs lazily (one fetch per locale, cached in `messages`).
+- All non-English locale files contain the **same set of keys** (missing keys fall back to English silently — log a warning in DevTools when a key falls back).
+- **Every `t('key')` used in the template AND in JS (e.g. alert messages) exists in every locale.** Dynamic keys like `t('lvl' + level)` need every possible value (`lvlrisk`, `lvlwarn`, `lvlinfo`) present.
+- `SET_LANGUAGE` is handled with `normalizeLocale()` (accepts `es`, `es-ES`, `{language:'es'}`, `{flag:'es'}`, `{data:'es'}`) and the locale is seeded from `navigator.language` on mount as a fallback.
+- **Locales are embedded inline (`INLINE_LOCALES`)** — no runtime `fetch`. If `fetch()` is unavoidable, `en` is embedded as a baseline and any fetch failure falls back to English.
 - The disclaimer uses `v-html="tHtml('disclaimerHtml')"` (Vue) or `data-i18n-html="disclaimerHtml"` (vanilla).
-- No hardcoded user-facing strings remain in `index.html`.
+- No hardcoded user-facing strings remain in `index.html` (except truly technical tags like `GET_STATS (IS + OOS)`).
+- The embedded JSON/text is verified to be valid **UTF-8** (no `Ã`/`Â`/`â€`/`�` mojibake).

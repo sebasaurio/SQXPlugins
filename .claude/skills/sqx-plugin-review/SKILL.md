@@ -72,6 +72,16 @@ The plugin folder under `user/extend/ResultsPlugins/`. If the user didn't name o
 29. **`direction` understood** — `'0'`=Both, `'1'`=Long, `'-1'`=Short. (FAIL per mismatch.)
 30. **`NOT_DEFINED` handled** — for order fields that may be `null` or `-99999999`, the rendering treats both as "—" or N/A. (WARN per missing guard.)
 
+### H. i18n & runtime traps (learned in the field)
+
+31. **Locale embedding strategy** — if the plugin has `locales/`, the messages are **embedded inline** (`const INLINE_LOCALES = {en:{…}, es:{…}}`). Runtime `fetch('./locales/xx.json')` can fail in the SQX iframe → plugin shows raw keys / English. (FAIL if fetch is the only mechanism; WARN if `en` is not embedded as a baseline.)
+32. **`SET_LANGUAGE` normalization + fallback** — the handler normalizes the code (`es-ES` → `es`, `{language:'es'}` → `es`) and seeds the locale from `navigator.language` on mount. (FAIL if no `SET_LANGUAGE` branch; WARN if it uses the raw code without normalization and no navigator fallback.)
+33. **Key completeness** — every `t('key')` in the template **and in JS** exists in every locale file; dynamic keys (`t('lvl' + level)`) have every variant (`lvlrisk`/`lvlwarn`/`lvlinfo`). (FAIL per missing key per locale.)
+34. **Setup-scope functions** — any helper called from a draw function, `watch` callback, or `MutationObserver` (theme redraw) callback is defined in `setup()` scope, not only as a return property (`fmtMoney: (v) => …` is a return property — invoking it inside `drawChart()` throws `ReferenceError`). (FAIL per helper invoked from a callback that is only a return binding.)
+35. **Canvas `getContext` guard** — every `canvas.getContext('2d')` is followed by `if (!ctx) return;`. (WARN if missing — also hides draw-body errors in headless tests.)
+36. **ResizeObserver guard** — canvas resize uses `typeof ResizeObserver !== 'undefined'` before constructing. (WARN if missing.)
+37. **UTF-8 integrity** — no mojibake sequences (`Ã`, `Â`, `â€`, `�`) in `index.html` or any `locales/*.json` (caused by reading UTF-8 JSON as ANSI when embedding). (FAIL per occurrence.)
+
 ## Output format
 
 ```

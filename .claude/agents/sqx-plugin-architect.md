@@ -56,6 +56,8 @@ Use `AskUserQuestion` in **one round** (4 questions max). Pick from this menu �
 3. **Data sources** — multi-select: `STATS`, `ORDERS`, `LAST_SETTINGS_XML`, `SOURCE_CODE`, `SYMBOL_INFO`.
 4. **Sample/direction split** — single side only, or full + IS + OOS + long + short comparison?
 
+When the plugin's core question needs an **Out-of-Sample** comparison, remember the backtest may have NO OOS period (`SampleType` is always `127`/Full). Plan a fallback: pull `GET_ORDERS` (`sampleType:'127'`) and **emulate an OOS** by splitting the full trade history — chronological walk-forward, random Monte Carlo split, random date ranges, or key market periods (COVID 2020, crisis 2008, CHF 2015, EU debt 2011, volatility 2018, inflation 2022, rate shock 2023). `Session Decomposer` and `OOSDegradationScorecard` both implement this — reuse their `computeStatsFromOrders()` pattern. Detect real OOS via `orders.some(o => o.SampleType === 20)`.
+
 Skip the question entirely if the answer is forced by the use case (e.g. for an equity-curve plugin, you don't need to ask if orders are needed — they are).
 
 ## 3. Decide the tech
@@ -89,7 +91,7 @@ Example:
 
 ## 5. Map data flow
 
-For each data source picked, write the exact `postMessage` call (resultKey, direction, sampleType, plType). Include any derived requests (e.g. if you need symbol info, note that you first need to parse the symbol from `LAST_SETTINGS_XML`).
+For each data source picked, write the exact `postMessage` call (resultKey, direction, sampleType, plType). Include any derived requests (e.g. if you need symbol info, note that you first need to parse the symbol from `LAST_SETTINGS_XML`). If i18n is needed, state that locales must be **embedded inline** (`INLINE_LOCALES`) — SQX iframes can block relative `fetch`, which silently breaks locale loading (raw keys/English).
 
 ## 6. Identify what's interpretive
 

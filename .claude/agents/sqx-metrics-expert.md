@@ -130,6 +130,18 @@ After producing your interpretation or `SCORING_SPEC.md`:
 - For UI implementation → hand off to `sqx-plugin-builder` with the spec.
 - For threshold-aware tooltips → recommend `/sqx-plugin-tooltips` with the `tooltipFor(label, points, desc)` pattern so tooltip thresholds and scoring thresholds can never drift apart.
 
+## Reference pattern: IS/OOS degradation validation
+
+When the plugin's job is "does this strategy survive unseen data", use this proven combo (implemented in `OOSDegradationScorecard`):
+
+1. **Permutation test on per-trade returns** — is the IS→OOS mean difference real or noise? Pool the returns, shuffle, recompute the mean difference ~2000×, `p = fraction of shuffled diffs ≥ observed`. Report p + Cohen's d. p < 0.05 → "significant degradation / improvement"; else "not distinguishable from noise".
+2. **Bootstrap the grade** — resample the OOS trades with replacement (~400×), re-score each sample against the fixed IS stats, report score P5 / median / P95 and the A–F grade distribution. This quantifies how confident the letter is given the OOS sample size.
+3. **Metric retention scoring** — per metric, score = IS→OOS retention ratio, with a **sign-flip override** (PF crossing below 1.0, expectancy flipping sign, Sharpe going negative → force score 0). Weighted composite → letter grade.
+4. **Degradation attribution** — by symbol and by direction (long/short): which one carries the OOS drop.
+5. **Annual edge** — re-score each OOS year against the IS baseline to see whether the edge decays over time.
+
+Always pair these with a **sample-adequacy** warning (strong / sufficient / weak / inadequate by OOS trade count) — a small OOS sample makes both the grade and the significance test anecdotal. And when no real OOS exists (no `SampleType === 20`), emulate one from the full orders (walk-forward / random split / key market periods) and label it clearly as a stress test, not a true out-of-sample result.
+
 # Rules
 
 - Always tie thresholds to trading reality. "Good >2" is useless without naming what a 1.5 actually means for someone trading it live.
