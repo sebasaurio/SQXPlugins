@@ -1306,9 +1306,7 @@ tbody tr:last-child td { border-bottom: none; }
 
 <script>
 'use strict';
-console.log('[2026 Plugin] Starting...');
 const { createApp, ref, reactive, computed, watch, onMounted, nextTick } = Vue;
-console.log('[2026 Plugin] Vue loaded OK');
 
 const nd = -99999999;
 const TRADE_TYPES = new Set([1, 2, 3, 4, 5, 6, 7, 8, 100, 101, 102, 103]);
@@ -1341,7 +1339,6 @@ const INLINE_LOCALES = {"en":{"title":"Performance Detail","year":"Year","showin
 
 createApp({
   setup() {
-    console.log('[2026 Plugin] setup() entered');
     const allOrders = ref([]);
     const selectedYear = ref(null);
     function toDate(v) {
@@ -2700,7 +2697,6 @@ createApp({
     return { orders, loading, strategyReady, strategyInfo, strategyName, showAll, showDebug, selectedDay, activeTab, dataDiag, debugLog, s, monthlyData, symbolData, dirData, dowData, hourData, ctData, durData, pdData, hasYearData, tips, fmt, fmtShort, fd, pl, nd, ctLabel, otLabel, t, tHtml, performanceGrade, grade: performanceGrade, tradeQuality, calmarRatio, recoveryFactor, consistency, summaryText, pfColor, pfLabel, pfPct, shColor, shLabel, shPct, sqnColor, sqnLabel, sqnPct, calmarColor, calmarLabel, calmarPct, tTest, equityCurve, ddPeriods, topTrades, heatmapData, periodInfo, bestWorstMonth, evidence, concentration, symbolDeps, dirDeps, stability, sensitivity, decisionAlerts, verdict, verdictChip, confColor, trendLabel, stateColor, yearOptions, selectedYear, yearIdx, prevYear, nextYear, directionFilter, compareYears, toggleCompareYear, compareCols, compareRows, compareVerdict, cellRank, cmpBarH, compareEquity, compareMonthly, cmpMonthH, compareRatios, cmpTip, onCmpEqMove, onCmpEqLeave };
   }
 }).mount('#app');
-console.log('[2026 Plugin] mount complete');
 </script>
 </body>
 </html>
