@@ -1379,50 +1379,112 @@ createApp({
     const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
     const CMP_COLORS = ['#3b82f6', '#f59e0b', '#10b981', '#8b5cf6', '#ef4444', '#06b6d4', '#ec4899', '#84cc16'];
     function summarizeYear(o) {
-      const pls = o.map(t => pl(t.ProfitLoss));
-      const wins = pls.filter(p => p > 0), losses = pls.filter(p => p < 0);
-      const netProfit = pls.reduce((a, b) => a + b, 0);
-      const grossProfit = wins.reduce((a, b) => a + b, 0);
-      const grossLoss = Math.abs(losses.reduce((a, b) => a + b, 0));
+      const len = o.length;
+      if (len === 0) {
+          return { trades: 0, wins: 0, losses: 0, winRate: 0, netProfit: 0, grossProfit: 0, grossLoss: 0, profitFactor: 0, avgTrade: 0, avgWin: 0, avgLoss: 0, payoffRatio: 0, expectancy: 0, sqn: 0, maxDDPct: 0, maxDD: 0, sharpe: 0, maxConsecWins: 0, maxConsecLosses: 0, bestDay: 0, worstDay: 0, recoveryFactor: 0, profitableMonths: 0, winDays: 0, avgBars: 0, avgBarsWin: 0, avgBarsLoss: 0, symmetry: 1, bestMonth: null, worstMonth: null, netPips: 0, commSwap: 0 };
+      }
+      let netProfit = 0, grossProfit = 0, grossLoss = 0;
+      let winsCount = 0, lossesCount = 0;
       let cw = 0, cl = 0, mcw = 0, mcl = 0;
-      for (const p of pls) { if (p > 0) { cw++; cl = 0; if (cw > mcw) mcw = cw; } else if (p < 0) { cl++; cw = 0; if (cl > mcl) mcl = cl; } else { cw = 0; cl = 0; } }
-      const mean = o.length ? netProfit / o.length : 0;
-      const std = Math.sqrt(pls.reduce((s, p) => s + (p - mean) ** 2, 0) / (o.length || 1)) || 1;
-      const sharpe = o.length && std > 0 ? (mean / std) * Math.sqrt(o.length) : 0;
-      const sqn = o.length && std > 0 ? (mean / std) * Math.sqrt(o.length) : 0;
       let bal = 0, peak = 0, maxDD = 0, maxDDPct = 0;
-      for (const p of pls) { bal += p; if (bal > peak) peak = bal; const dd = peak - bal; if (dd > maxDD) maxDD = dd; if (peak > 0) { const d2 = (dd / peak) * 100; if (d2 > maxDDPct) maxDDPct = d2; } }
-      const byDay = {};
-      const byMonth = {};
-      for (const t of o) { const d = toDate(t.CloseTime); if (!d) continue; const dk = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); byDay[dk] = (byDay[dk] || 0) + pl(t.ProfitLoss); const mk = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'); byMonth[mk] = (byMonth[mk] || 0) + pl(t.ProfitLoss); }
-      const dayVals = Object.values(byDay);
-      const monthVals = Object.values(byMonth);
-      const recoveryFactor = maxDD > 0 ? netProfit / maxDD : 0;
-      const profitableMonths = monthVals.length ? monthVals.filter(v => v > 0).length / monthVals.length * 100 : 0;
-      const winDays = dayVals.length ? dayVals.filter(v => v > 0).length / dayVals.length * 100 : 0;
-      const avgWin = wins.length ? grossProfit / wins.length : 0;
-      const avgLoss = losses.length ? grossLoss / losses.length : 0;
-      const payoffRatio = avgLoss > 0 ? avgWin / avgLoss : 0;
-      const wr = o.length ? wins.length / o.length : 0;
-      const expectancy = avgWin > 0 ? wr * avgWin - (1 - wr) * avgLoss : 0;
-      const avgBars = o.length ? o.reduce((s, t) => s + (parseFloat(t.BarsInTrade) || 0), 0) / o.length : 0;
-      const winArr = o.filter(t => pl(t.ProfitLoss) > 0);
-      const lossArr = o.filter(t => pl(t.ProfitLoss) < 0);
-      const avgBarsWin = winArr.length ? winArr.reduce((s, t) => s + (parseFloat(t.BarsInTrade) || 0), 0) / winArr.length : 0;
-      const avgBarsLoss = lossArr.length ? lossArr.reduce((s, t) => s + (parseFloat(t.BarsInTrade) || 0), 0) / lossArr.length : 0;
-      const longPL = o.filter(t => isLongT(t.Type)).reduce((a, t) => a + pl(t.ProfitLoss), 0);
-      const shortPL = o.filter(t => isShortT(t.Type)).reduce((a, t) => a + pl(t.ProfitLoss), 0);
-      const totalDir = Math.abs(longPL) + Math.abs(shortPL);
-      const symmetry = totalDir > 0 ? 1 - Math.abs(longPL - shortPL) / totalDir : 1;
-      let bestMonthV = -Infinity, worstMonthV = Infinity, bestMonthIdx = -1, worstMonthIdx = -1;
-      for (const [k, v] of Object.entries(byMonth)) {
-        const mi = parseInt(k.split('-')[1]) - 1;
+      let sumBars = 0, sumBarsWin = 0, sumBarsLoss = 0;
+      let longPL = 0, shortPL = 0;
+      let netPips = 0, commSwap = 0;
+      let sumSq = 0;
+      const byDay = Object.create(null);
+      const byMonth = Object.create(null);
+      for (let i = 0; i < len; i++) {
+        const t = o[i];
+        const p = pl(t.ProfitLoss);
+        netProfit += p;
+        sumSq += p * p;
+        const bars = parseFloat(t.BarsInTrade) || 0;
+        sumBars += bars;
+        if (p > 0) {
+          winsCount++;
+          grossProfit += p;
+          cw++;
+          cl = 0;
+          if (cw > mcw) mcw = cw;
+          sumBarsWin += bars;
+        } else if (p < 0) {
+          lossesCount++;
+          grossLoss -= p;
+          cl++;
+          cw = 0;
+          if (cl > mcl) mcl = cl;
+          sumBarsLoss += bars;
+        } else {
+          cw = 0;
+          cl = 0;
+        }
+        bal += p;
+        if (bal > peak) peak = bal;
+        const dd = peak - bal;
+        if (dd > maxDD) maxDD = dd;
+        if (peak > 0) {
+          const d2 = (dd / peak) * 100;
+          if (d2 > maxDDPct) maxDDPct = d2;
+        }
+        const d = toDate(t.CloseTime);
+        if (d) {
+            const y = d.getFullYear();
+            const m = d.getMonth() + 1;
+            const dNum = d.getDate();
+            const mStr = m < 10 ? '0' + m : '' + m;
+            const dStr = dNum < 10 ? '0' + dNum : '' + dNum;
+            const dk = y + '-' + mStr + '-' + dStr;
+            const mk = y + '-' + mStr;
+            byDay[dk] = (byDay[dk] || 0) + p;
+            byMonth[mk] = (byMonth[mk] || 0) + p;
+        }
+        if (isLongT(t.Type)) {
+            longPL += p;
+        } else if (isShortT(t.Type)) {
+            shortPL += p;
+        }
+        if (t.ProfitLossPips != null && t.ProfitLossPips !== nd) netPips += t.ProfitLossPips;
+        if (t.CommSwap != null && t.CommSwap !== nd) commSwap += t.CommSwap;
+      }
+      const mean = netProfit / len;
+      let variance = (sumSq - (netProfit * netProfit) / len) / len;
+      if (variance < 0) variance = 0;
+      let std = Math.sqrt(variance) || 1;
+      const sharpe = std > 0 ? (mean / std) * Math.sqrt(len) : 0;
+      const sqn = std > 0 ? (mean / std) * Math.sqrt(len) : 0;
+      let maxDay = -Infinity, minDay = Infinity, winDayCount = 0;
+      let dayValsLen = 0;
+      for (const k in byDay) {
+        dayValsLen++;
+        const v = byDay[k];
+        if (v > maxDay) maxDay = v;
+        if (v < minDay) minDay = v;
+        if (v > 0) winDayCount++;
+      }
+      let bestMonthV = -Infinity, worstMonthV = Infinity, bestMonthIdx = -1, worstMonthIdx = -1, winMonthCount = 0;
+      let monthValsLen = 0;
+      for (const k in byMonth) {
+        monthValsLen++;
+        const v = byMonth[k];
+        const mi = parseInt(k.substring(5, 7)) - 1;
         if (v > bestMonthV) { bestMonthV = v; bestMonthIdx = mi; }
         if (v < worstMonthV) { worstMonthV = v; worstMonthIdx = mi; }
+        if (v > 0) winMonthCount++;
       }
-      const netPips = o.reduce((s, t) => s + (t.ProfitLossPips != null && t.ProfitLossPips !== nd ? t.ProfitLossPips : 0), 0);
-      const commSwap = o.reduce((s, t) => s + (t.CommSwap != null && t.CommSwap !== nd ? t.CommSwap : 0), 0);
-      return { trades: o.length, wins: wins.length, losses: losses.length, winRate: o.length ? wins.length / o.length * 100 : 0, netProfit, grossProfit, grossLoss, profitFactor: grossLoss > 0 ? grossProfit / grossLoss : (grossProfit > 0 ? 999 : 0), avgTrade: o.length ? netProfit / o.length : 0, avgWin, avgLoss, payoffRatio, expectancy, sqn, maxDDPct, maxDD, sharpe, maxConsecWins: mcw, maxConsecLosses: mcl, bestDay: dayVals.length ? Math.max(...dayVals) : 0, worstDay: dayVals.length ? Math.min(...dayVals) : 0, recoveryFactor, profitableMonths, winDays, avgBars, avgBarsWin, avgBarsLoss, symmetry, bestMonth: bestMonthIdx >= 0 ? { label: MONTHS[bestMonthIdx], pl: bestMonthV } : null, worstMonth: worstMonthIdx >= 0 ? { label: MONTHS[worstMonthIdx], pl: worstMonthV } : null, netPips, commSwap };
+      const recoveryFactor = maxDD > 0 ? netProfit / maxDD : 0;
+      const profitableMonths = monthValsLen ? (winMonthCount / monthValsLen) * 100 : 0;
+      const winDays = dayValsLen ? (winDayCount / dayValsLen) * 100 : 0;
+      const avgWin = winsCount ? grossProfit / winsCount : 0;
+      const avgLoss = lossesCount ? grossLoss / lossesCount : 0;
+      const payoffRatio = avgLoss > 0 ? avgWin / avgLoss : 0;
+      const wr = winsCount / len;
+      const expectancy = avgWin > 0 ? wr * avgWin - (1 - wr) * avgLoss : 0;
+      const avgBars = sumBars / len;
+      const avgBarsWin = winsCount ? sumBarsWin / winsCount : 0;
+      const avgBarsLoss = lossesCount ? sumBarsLoss / lossesCount : 0;
+      const totalDir = Math.abs(longPL) + Math.abs(shortPL);
+      const symmetry = totalDir > 0 ? 1 - Math.abs(longPL - shortPL) / totalDir : 1;
+      return { trades: len, wins: winsCount, losses: lossesCount, winRate: winsCount / len * 100, netProfit, grossProfit, grossLoss, profitFactor: grossLoss > 0 ? grossProfit / grossLoss : (grossProfit > 0 ? 999 : 0), avgTrade: mean, avgWin, avgLoss, payoffRatio, expectancy, sqn, maxDDPct, maxDD, sharpe, maxConsecWins: mcw, maxConsecLosses: mcl, bestDay: dayValsLen ? maxDay : 0, worstDay: dayValsLen ? minDay : 0, recoveryFactor, profitableMonths, winDays, avgBars, avgBarsWin, avgBarsLoss, symmetry, bestMonth: bestMonthIdx >= 0 ? { label: MONTHS[bestMonthIdx], pl: bestMonthV } : null, worstMonth: worstMonthIdx >= 0 ? { label: MONTHS[worstMonthIdx], pl: worstMonthV } : null, netPips, commSwap };
     }
     function ordersForYear(y) {
       return allOrders.value.filter(o => {
