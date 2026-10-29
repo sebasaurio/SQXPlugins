@@ -550,30 +550,42 @@ if(directionFilter.value==='1')valid=valid.filter(o=>dirKey(o.Type)==='long');
 else if(directionFilter.value==='-1')valid=valid.filter(o=>dirKey(o.Type)==='short');
 if(valid.length<10){filterEmpty.value=hasBase;return null;}
 filterEmpty.value=false;
-const pnls=valid.map(parsePL);
 const totalTrades=valid.length;
+const pnls=new Array(totalTrades);
+const mappedDesc=new Array(totalTrades);
+let netProfit=0, grossP=0, grossL=0;
+const wins=[], losses=[];
+for(let i=0;i<totalTrades;i++){
+const o=valid[i];
+const p=parsePL(o);
+pnls[i]=p;
+mappedDesc[i]={...o,pnl:p,_idx:i,mae:o.MAE!=null?Math.abs(parseFloat(o.MAE)):null,duration:parseFloat(o.TimeInTrade)||0};
+netProfit+=p;
+if(p>0){wins.push(p);grossP+=p;}
+else if(p<0){losses.push(p);grossL-=p;}
+}
 const sortedPnls=[...pnls].sort((a,b)=>a-b);
 const p95Index=Math.floor(totalTrades*0.95);
 const p95Threshold=sortedPnls[p95Index];
-const sortedDesc=valid.map((o,i)=>({...o,pnl:pnls[i],_idx:i,mae:o.MAE!=null?Math.abs(parseFloat(o.MAE)):null,duration:parseFloat(o.TimeInTrade)||0})).sort((a,b)=>b.pnl-a.pnl);
+const sortedDesc=mappedDesc.sort((a,b)=>b.pnl-a.pnl);
 const top5=sortedDesc.slice(0,5);
 const top5Pnl=top5.reduce((a,b)=>a+b.pnl,0);
-const netProfit=pnls.reduce((a,b)=>a+b,0);
 const top5Pct=netProfit!==0?(top5Pnl/Math.abs(netProfit))*100:0;
 const outlierCount=pnls.filter(p=>p>=p95Threshold).length;
-const wins=pnls.filter(p=>p>0);
-const losses=pnls.filter(p=>p<0);
-const grossP=wins.reduce((a,b)=>a+b,0);
-const grossL=Math.abs(losses.reduce((a,b)=>a+b,0));
 const orig={netProfit,pf:grossL>0?grossP/grossL:(grossP>0?999:0),winRate:wins.length/totalTrades,avgWin:wins.length?grossP/wins.length:0,avgLoss:losses.length?grossL/losses.length:0,count:totalTrades};
 const cutoff=Math.max(1,Math.floor(wins.length*0.1));
 const topWinnerIndices=new Set(sortedDesc.filter(o=>o.pnl>0).slice(0,cutoff).map(o=>o._idx));
 const noTopPnls=pnls.filter((_,i)=>!topWinnerIndices.has(i));
-const noWins=noTopPnls.filter(p=>p>0);
-const noLosses=noTopPnls.filter(p=>p<0);
-const noGrossP=noWins.reduce((a,b)=>a+b,0);
-const noGrossL=Math.abs(noLosses.reduce((a,b)=>a+b,0));
-const noOutliers={netProfit:noTopPnls.reduce((a,b)=>a+b,0),pf:noGrossL>0?noGrossP/noGrossL:(noGrossP>0?999:0),winRate:noTopPnls.length?noWins.length/noTopPnls.length:0,avgWin:noWins.length?noGrossP/noWins.length:0,avgLoss:noLosses.length?noGrossL/noLosses.length:0,count:noTopPnls.length};
+const noWins=[];
+const noLosses=[];
+let noGrossP=0, noGrossL=0, noNetProfit=0;
+for(let i=0;i<noTopPnls.length;i++){
+const p=noTopPnls[i];
+noNetProfit+=p;
+if(p>0){noWins.push(p);noGrossP+=p;}
+else if(p<0){noLosses.push(p);noGrossL-=p;}
+}
+const noOutliers={netProfit:noNetProfit,pf:noGrossL>0?noGrossP/noGrossL:(noGrossP>0?999:0),winRate:noTopPnls.length?noWins.length/noTopPnls.length:0,avgWin:noWins.length?noGrossP/noWins.length:0,avgLoss:noLosses.length?noGrossL/noLosses.length:0,count:noTopPnls.length};
 const mean=netProfit/totalTrades;
 const variance=pnls.reduce((a,b)=>a+(b-mean)**2,0)/totalTrades;
 const std=Math.sqrt(variance);
@@ -596,13 +608,16 @@ const longTrades=valid.filter(o=>dirKey(o.Type)==='long');
 const shortTrades=valid.filter(o=>dirKey(o.Type)==='short');
 function computeGroup(arr){
 if(!arr.length)return null;
-const pls=arr.map(parsePL);
 const n=arr.length;
-const w=pls.filter(p=>p>0);
-const l=pls.filter(p=>p<0);
-const gp=w.reduce((a,b)=>a+b,0);
-const gl=Math.abs(l.reduce((a,b)=>a+b,0));
-return{count:n,netProfit:pls.reduce((a,b)=>a+b,0),pf:gl>0?gp/gl:(gp>0?999:0),winRate:w.length/n,avgDuration:arr.reduce((a,o)=>a+(parseFloat(o.TimeInTrade)||0),0)/n};
+let gp=0, gl=0, netProfit=0, wCount=0, durTotal=0;
+for(let i=0;i<n;i++){
+const p=parsePL(arr[i]);
+netProfit+=p;
+if(p>0){gp+=p;wCount++;}
+else if(p<0){gl-=p;}
+durTotal+=(parseFloat(arr[i].TimeInTrade)||0);
+}
+return{count:n,netProfit,pf:gl>0?gp/gl:(gp>0?999:0),winRate:wCount/n,avgDuration:durTotal/n};
 }
 const longStats=computeGroup(longTrades);
 const shortStats=computeGroup(shortTrades);
