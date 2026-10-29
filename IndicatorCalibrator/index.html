@@ -828,7 +828,7 @@
     <script>
         const { createApp, ref, reactive, computed, onMounted, onUnmounted, nextTick } = Vue;
 
-        createApp({
+        const app = createApp({
             setup() {
                 // ==========================================
                 // 1. i18n / theme state (verbatim pattern from Prop analytics)
@@ -1598,10 +1598,13 @@
                     confidenceBadgeClass,
                     formatRationale,
                     toastVisible,
-                    toastMessage
+                    toastMessage,
+                    showToast
                 };
             }
-        }).mount('#app');
+        });
+
+        window.__VUE_APP__ = app.mount('#app');
     </script>
 </body>
 
