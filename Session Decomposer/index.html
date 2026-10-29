@@ -458,7 +458,12 @@ body{margin:0;padding:20px;background:var(--bg-body);color:var(--text-main);font
 </div>
 
 </template>
-<div class="disclaimer" v-html="t('disclaimerHtml')"></div>
+<div class="disclaimer">
+  <template v-for="(part, index) in parseStrong(t('disclaimerHtml'))" :key="index">
+    <strong v-if="part.strong">{{ part.text }}</strong>
+    <template v-else>{{ part.text }}</template>
+  </template>
+</div>
 </div>
 </div>
 <script>
@@ -500,6 +505,14 @@ async function loadLocale(localeKey) {
   } catch (e) {
     if (localeKey !== 'en') await loadLocale('en');
   }
+}
+
+function parseStrong(str) {
+  if (typeof str !== 'string') return [];
+  return str.split(/(<strong>.*?<\/strong>)/gi).filter(Boolean).map(s => {
+    const isStrong = s.toLowerCase().startsWith('<strong>') && s.toLowerCase().endsWith('</strong>');
+    return { strong: isStrong, text: isStrong ? s.slice(8, -9) : s };
+  });
 }
 
 function t(key, vars) {
@@ -1011,7 +1024,7 @@ document.documentElement.setAttribute('data-theme',pd?'dark':'light');
 window.addEventListener('message',handleMessage);
 });
 
-return{strategy,loading,analysis,t,tzOffset,alertThreshold,filterMode,excludedSessions,filterResult,runFilter,formatMoney,formatDuration,barHeight,cellClass,cellLabel,cellTooltip,dayNames,sessionRowClass,pnlClass,pfClass,ddClass,barFillClass,deltaPnlClass,deltaPfClass,filterNetClass,heatmapGrid,debugLog,showDebug,lastError,toggleDebug,hasRealOOS,realOosStats,oosMode,oosFolds,oosIters,oosSplit,oosRangesBy,oosRangeCount,oosRangeLen,keyOosSelected,keySelectedRegime,oosResult,oosRunning,runOos,oosChronoVerdictClass,oosRangesVerdictClass};
+return{strategy,loading,analysis,t,parseStrong,tzOffset,alertThreshold,filterMode,excludedSessions,filterResult,runFilter,formatMoney,formatDuration,barHeight,cellClass,cellLabel,cellTooltip,dayNames,sessionRowClass,pnlClass,pfClass,ddClass,barFillClass,deltaPnlClass,deltaPfClass,filterNetClass,heatmapGrid,debugLog,showDebug,lastError,toggleDebug,hasRealOOS,realOosStats,oosMode,oosFolds,oosIters,oosSplit,oosRangesBy,oosRangeCount,oosRangeLen,keyOosSelected,keySelectedRegime,oosResult,oosRunning,runOos,oosChronoVerdictClass,oosRangesVerdictClass};
 }}).mount('#app');
 </script>
 </body>
