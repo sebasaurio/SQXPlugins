@@ -239,7 +239,12 @@ window.parent.postMessage({ type: 'GET_LAST_SETTINGS_XML', params: {} }, '*');
 ```javascript
 if (type === 'LAST_SETTINGS_XML_RESPONSE') {
   const doc = new DOMParser().parseFromString(data.lastSettingsXml, 'text/xml');
-  // TODO: extract symbol / TF / date range
+  const symbol = doc.querySelector('Symbol')?.textContent || doc.querySelector('[Symbol]')?.getAttribute('Symbol');
+  const tf = doc.querySelector('Period')?.textContent || doc.querySelector('[Period]')?.getAttribute('Period');
+  const dateFrom = doc.querySelector('From')?.textContent || doc.querySelector('[DataFrom]')?.getAttribute('DataFrom');
+  const dateTo = doc.querySelector('To')?.textContent || doc.querySelector('[DataTo]')?.getAttribute('DataTo');
+
+  // console.log({ symbol, tf, dateFrom, dateTo });
   return;
 }
 ```
