@@ -380,18 +380,25 @@ function dirKey(t){const n=parseInt(t);if(n===1||n===3||n===5||n===7)return'long
 function computeMetrics(pnls){
 const n=pnls.length;
 if(!n)return{netProfit:0,pf:0,sharpe:0,maxDD:0};
-const wins=pnls.filter(p=>p>0);
-const losses=pnls.filter(p=>p<0);
-const grossP=wins.reduce((a,b)=>a+b,0);
-const grossL=Math.abs(losses.reduce((a,b)=>a+b,0));
-const pf=grossL>0?grossP/grossL:(grossP>0?999:0);
-const netProfit=pnls.reduce((a,b)=>a+b,0);
-const mean=netProfit/n;
-const variance=pnls.reduce((a,b)=>a+(b-mean)**2,0)/n;
+let grossP=0, grossL=0, netProfit=0, bal=0, peak=0, maxDD=0;
+let mean=0, M2=0;
+for(let i=0;i<n;i++){
+const p=pnls[i];
+if(p>0)grossP+=p;
+else grossL-=p;
+netProfit+=p;
+bal+=p;
+if(bal>peak)peak=bal;
+const dd=peak>0?((peak-bal)/peak)*100:0;
+if(dd>maxDD)maxDD=dd;
+const delta=p-mean;
+mean+=delta/(i+1);
+M2+=delta*(p-mean);
+}
+const variance=M2/n;
 const std=Math.sqrt(variance);
-const sharpe=std>0?(mean/std)*Math.sqrt(n):0;
-let bal=0,peak=0,maxDD=0;
-for(const p of pnls){bal+=p;if(bal>peak)peak=bal;const dd=peak>0?((peak-bal)/peak)*100:0;if(dd>maxDD)maxDD=dd;}
+const pf=grossL>0?grossP/grossL:(grossP>0?999:0);
+const sharpe=std>0?((netProfit/n)/std)*Math.sqrt(n):0;
 return{netProfit,pf,sharpe,maxDD};
 }
 function shuffle(arr){
