@@ -1,0 +1,25 @@
+{
+  "name": "app",
+  "version": "1.0.0",
+  "description": "A collection of **ResultsPlugins** for [StrategyQuant X](https://strategyquant.com) (SQX 144+). These are single-file HTML apps loaded inside the SQX **Results** tab that analyze the strategy currently selected in the strategy tree.",
+  "main": "index.js",
+  "scripts": {
+    "test": "jest"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/sebasaurio/SQXPlugins.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/sebasaurio/SQXPlugins/issues"
+  },
+  "homepage": "https://github.com/sebasaurio/SQXPlugins#readme",
+  "devDependencies": {
+    "jest": "^30.5.2",
+    "jsdom": "^22.1.0"
+  }
+}
