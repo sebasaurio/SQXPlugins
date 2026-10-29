@@ -418,6 +418,17 @@ const mean=rets.reduce((a,b)=>a+b,0)/n;
 const std=Math.sqrt(rets.reduce((a,b)=>a+(b-mean)**2,0)/n);
 return std>0?(mean/std)*Math.sqrt(n):0;
 }
+function processChunk(realPnls, N, done, distWS, distLS, distMaxDD, distEqSh, CHUNK) {
+const end=Math.min(done+CHUNK,N);
+for(let i=done;i<end;i++){
+const sim=shuffle(realPnls);
+const st=maxStreaks(sim);
+const m=computeMetrics(sim);
+distWS.push(st.mw);distLS.push(st.ml);distMaxDD.push(m.maxDD);distEqSh.push(equitySharpe(sim));
+}
+return end;
+}
+
 function makeHistogram(values,realValue,nBins){
 const min=Math.min(...values,realValue);
 const max=Math.max(...values,realValue);
@@ -463,14 +474,8 @@ const distWS=[];const distLS=[];const distMaxDD=[];const distEqSh=[];
 let done=0;
 const CHUNK=200;
 function doChunk(){
-const end=Math.min(done+CHUNK,N);
-for(let i=done;i<end;i++){
-const sim=shuffle(realPnls);
-const st=maxStreaks(sim);
-const m=computeMetrics(sim);
-distWS.push(st.mw);distLS.push(st.ml);distMaxDD.push(m.maxDD);distEqSh.push(equitySharpe(sim));
-}
-done=end;currentSim.value=done;progress.value=(done/N)*100;
+done=processChunk(realPnls, N, done, distWS, distLS, distMaxDD, distEqSh, CHUNK);
+currentSim.value=done;progress.value=(done/N)*100;
 if(done<N){setTimeout(doChunk,0);return;}
 const mean=a=>a.reduce((s,v)=>s+v,0)/a.length;
 const std=(a,m)=>Math.sqrt(a.reduce((s,v)=>s+(v-m)**2,0)/a.length);
