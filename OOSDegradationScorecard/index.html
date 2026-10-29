@@ -1084,7 +1084,7 @@
   "metricTradeCountTip": "Número de trades en cada muestra. Informativo — no forma parte del grado.\nUn conteo OOS muy pequeño debilita estadísticamente todas las demás comparaciones.",
 
   "emuBannerTitle": "Out-of-Sample Emulado",
-  "emuBannerDesc": "Este backtest no tiene un periodo Out-of-Sample real, por lo que el scorecard compara un split IS/OOS emulado artificialmente a partir de todo el historial de trades. Es un test de estrés de robustez — no un resultado out-of-sample real.",
+  "emuBannerDesc": "Este backtest no tiene un periodo Out-of-Sample real, por lo que el scorecard compara un split IS/OOS emulado artificialmente a partir del historial completo de trades. Es un test de estrés de robustez — no un resultado out-of-sample real.",
   "modeReal": "IS/OOS real",
   "modeEmulated": "Stress test · simular rangos",
   "emuMode": "Modo de emulación",
@@ -1102,7 +1102,7 @@
   "emuRangeEqual": "Segmentos iguales",
   "emuRun": "Ejecutar emulación",
   "emuRunning": "Ejecutando…",
-  "emuHint": "La emulación divide todo el historial de trades en un subconjunto In-Sample y otro Out-of-Sample, y luego evalúa la degradación con el mismo scorecard que los datos IS/OOS reales.",
+  "emuHint": "La emulación divide el historial completo de trades en un subconjunto In-Sample y otro Out-of-Sample, y luego evalúa la degradación con el mismo scorecard que los datos IS/OOS reales.",
   "emuNotEnough": "No hay suficientes trades (se necesitan ≥ 20 con timestamps válidos) para emular un split OOS.",
   "emuRunHint": "Ejecuta una emulación para ver el scorecard de degradación.",
   "emuRunHintDesc": "Elige un modo arriba y haz clic en «Ejecutar emulación». El split IS/OOS resultante se evalúa con el mismo scorecard A–F.",
