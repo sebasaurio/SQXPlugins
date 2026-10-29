@@ -1,0 +1,10 @@
+{
+  "devDependencies": {
+    "jest": "^30.5.2",
+    "jsdom": "^29.1.1",
+    "jsdom-global": "^3.0.2"
+  },
+  "scripts": {
+    "test": "jest"
+  }
+}
