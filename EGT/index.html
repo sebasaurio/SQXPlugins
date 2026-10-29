@@ -285,6 +285,7 @@ body{margin:0;padding:0;background:var(--bg-body);color:var(--text-main);font-fa
 </div>
 <div class="disclaimer" v-html="t('disclaimerHtml')"></div>
 </div>
+<script src="utils.js"></script>
 <script>
 const{createApp,ref,computed,onMounted,watch}=Vue;
 createApp({setup(){
@@ -417,24 +418,6 @@ const n=rets.length;
 const mean=rets.reduce((a,b)=>a+b,0)/n;
 const std=Math.sqrt(rets.reduce((a,b)=>a+(b-mean)**2,0)/n);
 return std>0?(mean/std)*Math.sqrt(n):0;
-}
-function makeHistogram(values,realValue,nBins){
-const min=Math.min(...values,realValue);
-const max=Math.max(...values,realValue);
-const range=max-min||1;
-const binSize=range/nBins;
-const bins=Array(nBins).fill(0).map((_,i)=>({min:min+i*binSize,max:min+(i+1)*binSize,count:0,label:'',containsReal:false}));
-for(const v of values){
-const idx=Math.min(nBins-1,Math.floor((v-min)/binSize));
-bins[idx].count++;
-}
-for(let i=0;i<bins.length;i++){
-const mid=(bins[i].min+bins[i].max)/2;
-bins[i].label=Math.abs(mid)>=1000?(mid/1000).toFixed(1)+'k':mid.toFixed(2);
-if(realValue>=bins[i].min&&realValue<bins[i].max)bins[i].containsReal=true;
-}
-const maxCount=Math.max(1,...bins.map(b=>b.count));
-return{bins,maxCount};
 }
 function pClass(m){return m.dir==='high'?(m.p<0.05?'value-good':m.p<0.20?'value-mid':'value-bad'):(m.p<0.05?'value-bad':m.p<0.20?'value-mid':'value-good');}
 function brief(arr){if(!arr.length)return null;return{count:arr.length,...computeMetrics(arr.map(parsePL))};}
