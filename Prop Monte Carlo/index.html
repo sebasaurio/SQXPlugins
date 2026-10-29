@@ -344,7 +344,6 @@
                         lang.value = nextLocale;
                         localeVersion.value++;
                         document.documentElement.setAttribute('lang', nextLocale);
-                        console.log("[PropMonteCarlo] SET_LANGUAGE:", nextLocale);
                         loadLocale(nextLocale).then(() => {
                             localeVersion.value++;
                         });
