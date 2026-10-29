@@ -533,6 +533,7 @@ setTimeout(()=>{if(rid===loadRid){loading.value=false;}},9000);
 }
 
 function handleMessage(e){
+if(e.origin!==window.location.origin)return;
 const{type,data,theme}=e.data;
 if(type==='SET_THEME'){document.documentElement.setAttribute('data-theme',theme);return;}
 if(type==='SET_LANGUAGE'){if(data&&T[data])language.value=data;else if(typeof data==='string')language.value=data.startsWith('es')?'es':'en';return;}
