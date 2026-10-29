@@ -226,7 +226,49 @@ window.parent.postMessage({
 ```javascript
 if (type === 'ORDERS_RESPONSE') {
   const orders = data.orders || [];
-  // TODO: render orders
+  const $c = document.getElementById('content');
+
+  if (orders.length === 0) {
+    const empty = document.createElement('div');
+    empty.style.marginTop = '20px';
+    empty.style.color = 'var(--text-muted)';
+    empty.textContent = 'No orders found.';
+    $c.appendChild(empty);
+    return;
+  }
+
+  const limit = Math.min(orders.length, 50);
+  const rows = orders.slice(0, limit).map(o => `
+    <tr style="border-bottom: 1px solid var(--border-color);">
+      <td style="padding: 6px;">${o.Ticket ?? ''}</td>
+      <td style="padding: 6px;">${o.OpenTime ? new Date(o.OpenTime).toLocaleString() : ''}</td>
+      <td style="padding: 6px;">${o.Size ?? 0}</td>
+      <td style="padding: 6px; color: ${(o.ProfitLoss ?? 0) >= 0 ? 'var(--success)' : 'var(--danger)'}">
+        ${(o.ProfitLoss ?? 0).toFixed(2)}
+      </td>
+    </tr>
+  `).join('');
+
+  const tableDiv = document.createElement('div');
+  tableDiv.style.marginTop = '20px';
+  tableDiv.innerHTML = `
+    <table style="width: 100%; border-collapse: collapse; text-align: left; font-size: 13px;">
+      <thead>
+        <tr style="background: var(--bg-surface-2); border-bottom: 2px solid var(--border-color);">
+          <th style="padding: 8px;">Ticket</th>
+          <th style="padding: 8px;">Open Time</th>
+          <th style="padding: 8px;">Size</th>
+          <th style="padding: 8px;">P/L</th>
+        </tr>
+      </thead>
+      <tbody>
+        ${rows}
+      </tbody>
+    </table>
+    ${orders.length > limit ? `<div style="text-align: center; margin-top: 10px; color: var(--text-muted); font-size: 12px;">Showing first ${limit} of ${orders.length} orders.</div>` : ''}
+  `;
+
+  $c.appendChild(tableDiv);
   return;
 }
 ```
