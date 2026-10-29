@@ -1338,14 +1338,17 @@
                     } catch (e) { /* fall through */ }
                     // 2) CORS proxies with DuckDuckGo HTML
                     const ddg = `https://html.duckduckgo.com/html/?q=${encodeURIComponent('best ' + q)}`;
-                    for (const proxy of PROXIES) {
-                        try {
+                    try {
+                        return await Promise.any(PROXIES.map(async proxy => {
                             const r = await fetchWithTimeout(proxy.buildUrl(ddg), 5000);
-                            if (!r.ok) continue;
+                            if (!r.ok) throw new Error('Proxy response not ok');
                             const text = await r.text();
                             const parsed = parseOnlineRanges(text, indicatorId);
                             if (parsed) return parsed;
-                        } catch (e) { /* try next */ }
+                            throw new Error('No valid parse result');
+                        }));
+                    } catch (e) {
+                        // All proxies failed or no valid result
                     }
                     return null;
                 }
