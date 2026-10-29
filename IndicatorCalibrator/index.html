@@ -7,6 +7,7 @@
     <title>Indicator Calibrator</title>
     <!-- Use local Vue.js build as required by SQX offline environments -->
     <script src="vue.global.prod.js"></script>
+    <script src="utils.js"></script>
     <style>
         /* ===================================================================
            CSS Variables & Theming Strategy
@@ -1193,13 +1194,6 @@
                         && info?.strategyName && String(info.strategyName).trim() !== '';
                 }
 
-                // Display helpers (extract fields from STRATEGY_DATA with multiple-key fallback)
-                function pickField(obj, ...keys) {
-                    for (const k of keys) {
-                        if (obj && obj[k] != null && obj[k] !== '') return obj[k];
-                    }
-                    return null;
-                }
                 const displaySymbol = computed(() => {
                     const v = pickField(strategyInfo.value, 'symbol', 'Symbol', 'ticker', 'instrument');
                     return v || '—';
