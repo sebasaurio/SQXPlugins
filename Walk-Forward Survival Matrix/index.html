@@ -337,9 +337,9 @@ selectStrategy:'Selecciona una estrategia para ejecutar un test walk-forward sec
 loading:'Cargando datos de la estrategia...',
 noData:'No hay suficientes trades (mínimo 15) para un split walk-forward significativo.',
 noFilterTrades:'No hay trades que coincidan con el filtro de dirección actual — cámbialo arriba para volver.',
-direction:'Dirección',dirAll:'Todos',dirLong:'Largos',dirShort:'Cortos',
+direction:'Dirección',dirAll:'Ambos',dirLong:'Largos',dirShort:'Cortos',
 showingN:'Mostrando {n} trades',
-ctlFolds:'Folds (K)',ctlFoldsTip:'Número de segmentos temporales secuenciales en que se divide la historia de trades.\nCada fold tras el primero se testea out-of-sample contra todo lo anterior (walk-forward).\nMás folds = más tests, pero cada test tiene menos trades.',
+ctlFolds:'Folds (K)',ctlFoldsTip:'Número de segmentos temporales secuenciales en que se divide la historia de trades.\nCada fold tras el primero se testea out-of-sample contra el historial anterior (walk-forward).\nMás folds = más tests, pero cada test tiene menos trades.',
 bannerEmu:'OUT-OF-SAMPLE EMULADO',
 bannerEmuText:'Este backtest no tiene periodo out-of-sample real (no hay trades marcados SampleType 20). El walk-forward de abajo es un test de estrés reconstruido desde la historia completa — no es un resultado de datos no vistos real.',
 bannerReal:'OOS REAL PRESENTE',
@@ -355,7 +355,7 @@ signStable:'signo consistente',
 verdictGood:'EXCELENTE',verdictThin:'REGULAR',verdictDie:'OVERFIT',
 vSurvive:'La estrategia sobrevive al walk-forward.',vSurviveText:'La mayoría de los folds out-of-sample siguen siendo rentables y el edge no colapsa fold a fold. Es la señal anti-overfit más fuerte disponible — buena candidata para cuenta demo.',
 vThin:'El walk-forward es mixto.',vThinText:'Algunos folds se mantienen, otros decaen. El edge puede depender de un periodo de mercado concreto. Estresala con más folds y revisa qué fold colapsa antes de fondear.',
-vDie:'La estrategia es probablemente overfit.',vDieText:'Varios folds out-of-sample pierden dinero. El backtest global se ve bien sobre todo porque ajusta todo el periodo a la vez — no la muevas a live sin re-ingeniería.',
+vDie:'La estrategia es probablemente overfit.',vDieText:'Varios folds out-of-sample pierden dinero. El backtest global se ve bien principalmente porque ajusta el periodo completo a la vez — no la muevas a live sin re-ingeniería.',
 lowTrades:'Folds pequeños',
 lowTradesText:'Con {k} folds algunas ventanas de test tienen muy pocos trades, haciendo sus métricas ruidosas. Aumenta el número de trades del backtest o reduce K.',
 foldTableTitle:'Tabla de folds walk-forward',foldTableTip:'Cada fila testea una ventana out-of-sample (OOS) contra la ventana in-sample (IS) que la precede.\nDecay = (1 − PF OOS ÷ PF IS). Un OOS net muy negativo en cualquier fold significa que la estrategia deja de funcionar en ese periodo.',
@@ -367,7 +367,7 @@ eqTitle:'Curva de equity con límites de fold',eqTip:'P&L acumulado de toda la h
 eqLine:'Curva de equity',eqOosShade:'Folds out-of-sample',
 realTitle:'Comparación real IS vs OOS',realTip:'Comparación usando los trades reales In-Sample (SampleType 10) y Out-of-Sample (SampleType 20) configurados en el backtest — el resultado genuino de datos no vistos.',
 colSample:'Muestra',inSample:'In-Sample',outOfSample:'Out-of-Sample',
-disclaimerHtml:'<strong>Este análisis se proporciona estrictamente con fines informativos y educativos dentro de StrategyQuant X.</strong> No constituye asesoramiento financiero, de inversión o de trading. Todos los resultados, incluidos backtests y simulaciones, se basan en datos históricos y rendimiento hipotético, que pueden no reflejar las condiciones futuras del mercado. El rendimiento pasado no es indicativo de resultados futuros. El trading implica un riesgo sustancial, y debes realizar tu propia investigación independiente y consultar a un asesor financiero autorizado antes de tomar decisiones de inversión o trading. <strong>Esta herramienta reconstruye periodos out-of-sample dividiendo la secuencia histórica de trades; cuando el backtest no tiene periodo OOS configurado, el walk-forward es un test de estrés emulado, no un resultado out-of-sample real.</strong>'
+disclaimerHtml:'<strong>Este análisis se proporciona estrictamente con fines informativos y educativos dentro de StrategyQuant X.</strong> No constituye asesoramiento financiero, de inversión o de trading. Los resultados, incluidos backtests y simulaciones, se basan en datos históricos y rendimiento hipotético, que pueden no reflejar las condiciones futuras del mercado. El rendimiento pasado no es indicativo de resultados futuros. El trading implica un riesgo sustancial, y debes realizar tu propia investigación independiente y consultar a un asesor financiero autorizado antes de tomar decisiones de inversión o trading. <strong>Esta herramienta reconstruye periodos out-of-sample dividiendo la secuencia histórica de trades; cuando el backtest no tiene periodo OOS configurado, el walk-forward es un test de estrés emulado, no un resultado out-of-sample real.</strong>'
 }
 };
 function t(k){return T[language.value]?.[k]||T.en[k]||k;}
