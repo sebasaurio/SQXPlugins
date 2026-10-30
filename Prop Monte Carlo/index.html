@@ -413,15 +413,19 @@
                     const plottedSims = [];
                     const maxPlot = 200;
 
-                    for (let i = 0; i < numSims; i++) {
+                    const winAmount = riskAmount * rrr; // ⚡ Bolt: Precalculate winning amount
+
+                    // ⚡ Bolt: Optimize by splitting loops to avoid generating curve arrays
+                    // for thousands of simulations we aren't going to plot.
+                    const plotCount = Math.min(numSims, maxPlot);
+                    for (let i = 0; i < plotCount; i++) {
                         let equity = balance;
                         let curve = [equity];
                         let status = 'ongoing';
 
                         for (let t = 0; t < maxTrades; t++) {
-                            const isWin = Math.random() < winRate;
-                            if (isWin) {
-                                equity += riskAmount * rrr;
+                            if (Math.random() < winRate) {
+                                equity += winAmount;
                             } else {
                                 equity -= riskAmount;
                             }
@@ -440,9 +444,29 @@
                                 break;
                             }
                         }
+                        plottedSims.push({ curve, status });
+                    }
 
-                        if (i < maxPlot) {
-                            plottedSims.push({ curve, status });
+                    // ⚡ Bolt: Fast-path for the remaining simulations without array allocations
+                    for (let i = plotCount; i < numSims; i++) {
+                        let equity = balance;
+
+                        for (let t = 0; t < maxTrades; t++) {
+                            if (Math.random() < winRate) {
+                                equity += winAmount;
+                            } else {
+                                equity -= riskAmount;
+                            }
+
+                            if (equity <= ruinAmount) {
+                                ruined++;
+                                break;
+                            }
+
+                            if (equity >= targetAmount) {
+                                passed++;
+                                break;
+                            }
                         }
                     }
 
