@@ -617,7 +617,7 @@ const valid=orders.value.filter(o=>o.OpenTime||o.CloseTime);
 if(valid.length<10)return null;
 const tz=tzOffset.value;
 const sessionData={};
-for(const def of defaultSessions)sessionData[def.key]={...def,trades:[],pnl:0};
+for(const def of defaultSessions)sessionData[def.key]={...def,trades:[],pnl:0,totalDur:0};
 for(const o of valid){
 const h=getBrokerHour(o,tz);
 if(h===null)continue;
@@ -625,23 +625,32 @@ const def=defaultSessions.find(d=>h>=d.start&&h<d.end);
 if(!def)continue;
 sessionData[def.key].trades.push(parsePL(o));
 sessionData[def.key].pnl+=parsePL(o);
+sessionData[def.key].totalDur+=(parseFloat(o.TimeInTrade)||0);
 }
 const sessions=defaultSessions.map(def=>{
 const trades=sessionData[def.key].trades;
 const n=trades.length;
 if(n===0)return{key:def.key,name:def.name,start:def.start,end:def.end,hours:def.start+'-'+def.end,trades:0,pctTrades:0,pnl:0,pf:0,winRate:0,avgDurationSec:0,maxDDPct:0,significant:false};
-const wins=trades.filter(p=>p>0).length;
-const grossP=trades.filter(p=>p>0).reduce((a,b)=>a+b,0);
-const grossL=Math.abs(trades.filter(p=>p<0).reduce((a,b)=>a+b,0));
-const pf=grossL>0?grossP/grossL:(grossP>0?999:0);
-const avgDur=valid.filter(o=>{const h=getBrokerHour(o,tz);return h!==null&&h>=def.start&&h<def.end;}).reduce((a,o)=>a+(parseFloat(o.TimeInTrade)||0),0)/n;
-let bal=0,peak=0,maxDD=0;
+let wins=0;
+let grossP=0;
+let grossL=0;
+let bal=0;
+let peak=0;
+let maxDD=0;
 for(const t of trades){
+if(t>0){
+wins++;
+grossP+=t;
+}else if(t<0){
+grossL+=Math.abs(t);
+}
 bal+=t;
 if(bal>peak)peak=bal;
 const dd=peak>0?((peak-bal)/peak)*100:0;
 if(dd>maxDD)maxDD=dd;
 }
+const pf=grossL>0?grossP/grossL:(grossP>0?999:0);
+const avgDur=sessionData[def.key].totalDur/n;
 return{key:def.key,name:def.name,start:def.start,end:def.end,hours:def.start+'-'+def.end,trades:n,pctTrades:0,pnl:sessionData[def.key].pnl,pf,winRate:wins/n,avgDurationSec:avgDur,maxDDPct:maxDD,significant:false};
 });
 const totalTrades=sessions.reduce((a,s)=>a+s.trades,0);
