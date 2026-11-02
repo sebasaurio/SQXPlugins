@@ -592,7 +592,16 @@ function hideTip(){hover.value=null;}
 function parseTS(ts){const d=new Date(ts);return isNaN(d)?0:d.getTime();}
 function quarterKey(ts){const d=new Date(ts);return d.getFullYear()+'-Q'+Math.floor(d.getMonth()/3+1);}
 function shortQuarter(k){const m=k.split('-Q');return m[1]+' '+String(m[0]).slice(-2);}
-function aggDir(arr){if(!arr.length)return null;const w=arr.filter(d=>d.isWin);return{count:arr.length,ee:arr.reduce((s,d)=>s+d.entryEff,0)/arr.length,xe:arr.reduce((s,d)=>s+d.exitEff,0)/arr.length,mfe:w.length?w.reduce((s,d)=>s+d.exitEff,0)/w.length*100:0,mae:arr.reduce((s,d)=>s+d.mae,0)/arr.length,pnl:arr.reduce((s,d)=>s+d.pl,0)};}
+// Performance: Single-pass loop for aggDir to prevent O(N*M) bottlenecks
+function aggDir(arr){
+if(!arr.length)return null;
+let ee=0,xe=0,mae=0,pnl=0,winCount=0,winMfe=0;
+for(let i=0;i<arr.length;i++){
+const d=arr[i];ee+=d.entryEff;xe+=d.exitEff;mae+=d.mae;pnl+=d.pl;
+if(d.isWin){winCount++;winMfe+=d.exitEff;}
+}
+return{count:arr.length,ee:ee/arr.length,xe:xe/arr.length,mfe:winCount?winMfe/winCount*100:0,mae:mae/arr.length,pnl:pnl};
+}
 const timeG=computed(()=>{const pad={l:34,r:12,t:12,b:24};const cw=Math.max(50,twW.value-pad.l-pad.r);const ch=Math.max(50,timeH-pad.t-pad.b);return{pad,cw,ch};});
 function tX(i,len){const g=timeG.value;if(len<=1)return g.pad.l+g.cw/2;return g.pad.l+(i/(len-1))*g.cw;}
 function tY(v){const g=timeG.value;return g.pad.t+g.ch-(v/100)*g.ch;}
@@ -626,14 +635,22 @@ const exitEff=mfe>0?Math.max(0,Math.min(1,pl/mfe)):0;
 return{mae,mfe,pl,entryEff,exitEff,isWin:pl>0,isLoss:pl<0,date:o.OpenTime,type:o.Type};
 });
 const n=data.length;
-const avgEntryEff=data.reduce((a,b)=>a+b.entryEff,0)/n;
-const avgExitEff=data.reduce((a,b)=>a+b.exitEff,0)/n;
-const winners=data.filter(d=>d.isWin);
-const losers=data.filter(d=>d.isLoss);
-const avgMfeCapturePct=winners.length?(winners.reduce((a,b)=>a+b.exitEff,0)/winners.length*100):0;
-const avgMAE=data.reduce((a,b)=>a+b.mae,0)/n;
-const maxMAE=Math.max(1,...data.map(d=>d.mae));
-const maxMFE=Math.max(1,...data.map(d=>d.mfe));
+// Performance: Single pass for totals to prevent O(N*M) bottlenecks and V8 call stack exceeded on Math.max with large arrays
+let eeSum=0, xeSum=0, maeSum=0, maxMAE=1, maxMFE=1;
+let winCount=0, lossCount=0, winXeSum=0, lossMaeSum=0;
+const winners=[]; const losers=[];
+for(let i=0;i<n;i++){
+const d=data[i];
+eeSum+=d.entryEff; xeSum+=d.exitEff; maeSum+=d.mae;
+if(d.mae>maxMAE)maxMAE=d.mae;
+if(d.mfe>maxMFE)maxMFE=d.mfe;
+if(d.isWin){winCount++;winXeSum+=d.exitEff;winners.push(d);}
+else if(d.isLoss){lossCount++;lossMaeSum+=d.mae;losers.push(d);}
+}
+const avgEntryEff=eeSum/n;
+const avgExitEff=xeSum/n;
+const avgMfeCapturePct=winCount?(winXeSum/winCount*100):0;
+const avgMAE=maeSum/n;
 const medMAE=median(data.map(d=>d.mae));
 const medMFE=median(data.map(d=>d.mfe));
 const maePcts=pctiles(data.map(d=>d.mae),[50,75,90]);
@@ -648,7 +665,7 @@ const distEntry=buildDist(data.map(d=>d.entryEff));
 const distExit=buildDist(data.map(d=>d.exitEff));
 const maxHistCount=Math.max(1,...[...distEntry,...distExit].map(d=>d.count));
 const diagnostics=[];
-const avgLossMae=losers.length?losers.reduce((a,b)=>a+b.mae,0)/losers.length:0;
+const avgLossMae=lossCount?lossMaeSum/lossCount:0;
 if(avgMfeCapturePct<50){
 diagnostics.push({level:'warn',icon:'⚠️',text:t('diagLowCapture').replace('{pct}',avgMfeCapturePct.toFixed(0))});
 }
@@ -670,7 +687,9 @@ for(let i=0;i<4;i++){
 const grp=i===3?maeSorted.slice(3*bucketSize):maeSorted.slice(i*bucketSize,(i+1)*bucketSize);
 if(!grp.length)continue;
 const wins=grp.filter(d=>d.isWin).length;
-maeBuckets.push({label:'Q'+(i+1),lo:grp[0].mae,hi:grp[grp.length-1].mae,count:grp.length,winRate:wins/grp.length*100,avgPnl:grp.reduce((s,d)=>s+d.pl,0)/grp.length});
+// Performance: Single-pass for bucket pnl
+let grpPnl=0;for(let j=0;j<grp.length;j++)grpPnl+=grp[j].pl;
+maeBuckets.push({label:'Q'+(i+1),lo:grp[0].mae,hi:grp[grp.length-1].mae,count:grp.length,winRate:wins/grp.length*100,avgPnl:grpPnl/grp.length});
 }
 const dirCompare={long:aggDir(data.filter(d=>parseInt(d.type)===1)),short:aggDir(data.filter(d=>parseInt(d.type)===2))};
 const sortedByTime=[...data].sort((a,b)=>parseTS(a.date)-parseTS(b.date));
@@ -693,21 +712,22 @@ if(!analysis.value)return;
 const fExit=1+improveExitPct.value/100;
 const fEntry=1-improveEntryPct.value/100;
 const data=analysis.value.data;
-const original=data.reduce((a,b)=>a+b.pl,0);
-const exitOnly=data.reduce((a,b)=>{
-if(b.isWin&&b.mfe>0)return a+b.mfe*Math.min(1,b.exitEff*fExit);
-return a+b.pl;
-},0);
-const entryOnly=data.reduce((a,b)=>{
-if(b.isLoss&&fEntry<1)return a+b.pl*fEntry;
-return a+b.pl;
-},0);
-const newTotal=data.reduce((a,b)=>{
-let p=b.pl;
-if(b.isWin&&b.mfe>0)p=b.mfe*Math.min(1,b.exitEff*fExit);
-if(b.isLoss&&fEntry<1)p=b.pl*fEntry;
-return a+p;
-},0);
+// Performance: Single-pass loop to prevent O(N*M) bottlenecks
+let original=0, exitOnly=0, entryOnly=0, newTotal=0;
+for(let i=0;i<data.length;i++){
+const b=data[i];
+original+=b.pl;
+let exitVal=b.pl;
+if(b.isWin&&b.mfe>0)exitVal=b.mfe*Math.min(1,b.exitEff*fExit);
+exitOnly+=exitVal;
+let entryVal=b.pl;
+if(b.isLoss&&fEntry<1)entryVal=b.pl*fEntry;
+entryOnly+=entryVal;
+let newVal=b.pl;
+if(b.isWin&&b.mfe>0)newVal=b.mfe*Math.min(1,b.exitEff*fExit);
+if(b.isLoss&&fEntry<1)newVal=b.pl*fEntry;
+newTotal+=newVal;
+}
 const pct=(v)=>(original!==0?((v-original)/Math.abs(original))*100:0);
 improveResult.value={original,newTotal,delta:newTotal-original,deltaPct:pct(newTotal),exitOnly:exitOnly-original,exitOnlyPct:pct(exitOnly),entryOnly:entryOnly-original,entryOnlyPct:pct(entryOnly)};
 }

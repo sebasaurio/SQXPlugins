@@ -1,0 +1,4 @@
+## 2024-05-18 - Avoid V8 Call Stack Overflows and O(N*M) bottlenecks in SQX Plugins
+**Learning:** In StrategyQuant X HTML plugins that analyze backtest data, it is common to process tens of thousands of trades (data arrays length > 50,000). Doing things like `Math.max(1, ...data.map(d => d.mae))` will reliably crash the plugin with a V8 "Maximum call stack size exceeded" error. Additionally, calculating multiple aggregates separately using chained array functions (e.g. `.reduce()`, `.filter().reduce()`) creates severe O(N*M) performance bottlenecks and makes the UI freeze on large datasets.
+
+**Action:** Whenever calculating multiple totals, averages, or searching for min/max on the main data array of trades in these plugins, always use a single-pass `for` loop to accumulate all required aggregates simultaneously.
