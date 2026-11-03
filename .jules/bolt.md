@@ -1,0 +1,3 @@
+## 2024-11-03 - [Math.max/min V8 Call Stack Size Errors]
+**Learning:** Using `Math.max(...arr)` or `Math.min(...arr)` with the spread operator on very large arrays (which are common in StrategyQuant plugins given they process raw trade data with tens of thousands of rows locally) causes "Maximum call stack size exceeded" errors in V8 or extreme performance degradation, crashing the frontend.
+**Action:** Replaced instances of `Math.max(...arr)` and `Math.min(...arr)` with a resilient single-pass array `reduce` functional expression that does not use the call stack to expand elements, effectively solving this architectural bottleneck.

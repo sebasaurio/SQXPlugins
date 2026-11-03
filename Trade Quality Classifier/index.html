@@ -580,13 +580,13 @@ const std=Math.sqrt(variance);
 const skewness=std>0?pnls.reduce((a,b)=>a+Math.pow((b-mean)/std,3),0)/totalTrades:0;
 const kurtosis=std>0?pnls.reduce((a,b)=>a+Math.pow((b-mean)/std,4),0)/totalTrades-3:0;
 const medianTrade=median(pnls);
-const minPnl=Math.min(...pnls),maxPnl=Math.max(...pnls);
+const minPnl=(a => a.length ? a.reduce((x, y) => (x < y ? x : y)) : Infinity)(pnls),maxPnl=(a => a.length ? a.reduce((x, y) => (x > y ? x : y)) : -Infinity)(pnls);
 const range=maxPnl-minPnl||1;
 const nBins=20;
 const histBins=Array(nBins).fill(0).map((_,i)=>({min:minPnl+i*range/nBins,max:minPnl+(i+1)*range/nBins,count:0,cls:'',label:''}));
 for(const p of pnls){const idx=Math.min(nBins-1,Math.floor((p-minPnl)/range*nBins));histBins[idx].count++;}
 for(const b of histBins){const mid=(b.min+b.max)/2;b.cls=mid>=0?'win':'loss';b.label=Math.abs(mid)>=1000?(mid/1000).toFixed(1)+'k':mid.toFixed(0);}
-const maxHistCount=Math.max(1,...histBins.map(b=>b.count));
+const maxHistCount=(a => a.length ? a.reduce((x, y) => (x > y ? x : y), 1) : 1)(histBins.map(b=>b.count));
 const zeroLeft=((0-minPnl)/range)*100;
 const meanLeft=Math.max(0,Math.min(100,((mean-minPnl)/range)*100));
 const medianLeft=Math.max(0,Math.min(100,((medianTrade-minPnl)/range)*100));
@@ -630,7 +630,7 @@ const qTop5Pct=net!==0?(top5p/Math.abs(net))*100:0;
 const w=s.filter(p=>p>0).length;
 return{key:q.key,label:q.label,count:s.length,netPnl:net,winRate:s.length?w/s.length:0,top5Pct:qTop5Pct};
 }).sort((a,b)=>a.key.localeCompare(b.key));
-const maxAbsQ=Math.max(1,...quarters.map(q=>Math.abs(q.netPnl)));
+const maxAbsQ=(a => a.length ? a.reduce((x, y) => (x > y ? x : y), 1) : 1)(quarters.map(q=>Math.abs(q.netPnl)));
 quarters.forEach(q=>q.netPnlBar=(Math.abs(q.netPnl)/maxAbsQ)*100);
 return{totalTrades,top5Pct,outlierCount,tradesPerWeek,orig,noOutliers,skewness,kurtosis,medianTrade,meanTrade:mean,hist:histBins,maxHistCount,zeroLeft,meanLeft,medianLeft,topTrades,worstLosers,longStats,shortStats,quarters,concentrationWarning,concentrationText,outlierWarning,outlierText,distributionWarning,distributionText,allTrades:sortedDesc};
 });

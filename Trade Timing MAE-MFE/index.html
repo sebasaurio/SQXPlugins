@@ -632,8 +632,8 @@ const winners=data.filter(d=>d.isWin);
 const losers=data.filter(d=>d.isLoss);
 const avgMfeCapturePct=winners.length?(winners.reduce((a,b)=>a+b.exitEff,0)/winners.length*100):0;
 const avgMAE=data.reduce((a,b)=>a+b.mae,0)/n;
-const maxMAE=Math.max(1,...data.map(d=>d.mae));
-const maxMFE=Math.max(1,...data.map(d=>d.mfe));
+const maxMAE=(a => a.length ? a.reduce((x, y) => (x > y ? x : y), 1) : 1)(data.map(d=>d.mae));
+const maxMFE=(a => a.length ? a.reduce((x, y) => (x > y ? x : y), 1) : 1)(data.map(d=>d.mfe));
 const medMAE=median(data.map(d=>d.mae));
 const medMFE=median(data.map(d=>d.mfe));
 const maePcts=pctiles(data.map(d=>d.mae),[50,75,90]);
@@ -646,7 +646,7 @@ plotPoints.push({mae:d.mae,mfe:d.mfe,pl:d.pl,entryEff:d.entryEff,exitEff:d.exitE
 }
 const distEntry=buildDist(data.map(d=>d.entryEff));
 const distExit=buildDist(data.map(d=>d.exitEff));
-const maxHistCount=Math.max(1,...[...distEntry,...distExit].map(d=>d.count));
+const maxHistCount=(a => a.length ? a.reduce((x, y) => (x > y ? x : y), 1) : 1)([...distEntry,...distExit].map(d=>d.count));
 const diagnostics=[];
 const avgLossMae=losers.length?losers.reduce((a,b)=>a+b.mae,0)/losers.length:0;
 if(avgMfeCapturePct<50){

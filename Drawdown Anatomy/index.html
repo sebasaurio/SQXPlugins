@@ -592,7 +592,7 @@ if(d<=bins[i]||i===bins.length-1){dist[i].count++;break;}
 }
 return dist;
 })();
-const maxHistCount=Math.max(1,...[...distDepth,...distDuration].map(d=>d.count));
+const maxHistCount=(a => a.length ? a.reduce((x, y) => (x > y ? x : y), 1) : 1)([...distDepth,...distDuration].map(d=>d.count));
 const worstEpisode=meaningfulEpisodes.reduce((a,b)=>(!a||b.depthPct>a.depthPct)?b:a,null);
 const startTime=new Date(sorted[0].OpenTime).getTime();
 const endTime=new Date(sorted[sorted.length-1].OpenTime).getTime();
@@ -663,7 +663,7 @@ const e=equityCurve[i];
 if(e.dd>=threshold&&!stoppedAt.has(i)){
 stops++;
 const windowArr=equityCurve.slice(i,Math.min(equityCurve.length,i+50));
-const futureMaxDD=windowArr.length?Math.max(...windowArr.map(x=>x.dd)):0;
+const futureMaxDD=windowArr.length?(a => a.length ? a.reduce((x, y) => (x > y ? x : y)) : -Infinity)(windowArr.map(x=>x.dd)):0;
 if(futureMaxDD<=threshold){
 falseStops++;
 const recoverIdx=windowArr.findIndex(x=>x.equity>=e.peak);
@@ -708,7 +708,7 @@ const srt=[...maxDDs].sort((a,b)=>a-b);
 const p95=srt[Math.floor(N*0.95)];
 const p99=srt[Math.floor(N*0.99)];
 const expected=srt.reduce((a,b)=>a+b,0)/N;
-bootstrapResult.value={p95,p99,expected,max:Math.max(...srt)};
+bootstrapResult.value={p95,p99,expected,max:(a => a.length ? a.reduce((x, y) => (x > y ? x : y)) : -Infinity)(srt)};
 }finally{bootstrapRunning.value=false;}
 },10);
 }

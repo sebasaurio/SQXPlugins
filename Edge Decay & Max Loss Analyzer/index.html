@@ -601,7 +601,7 @@ const diagInfo=computed(()=>{
   const sampleKeys=keys.filter(k=>k.toLowerCase().includes('sample'));
   return 'Claves del trade: ['+keys.join(', ')+'] | Claves tipo sample: ['+(sampleKeys.join(', ')||'NINGUNA')+'] | Valor detectado: '+(sampleVal!=null?JSON.stringify(sampleVal):'null')+' | Total orders: '+orders.value.length;
 });
-const concurrency=computed(()=>{if(!orders.value?.length)return null;const bd={};for(const o of orders.value){const dt=toDate(o.OpenTime);if(!dt)continue;const day=dt.getFullYear()+'-'+String(dt.getMonth()+1).padStart(2,'0')+'-'+String(dt.getDate()).padStart(2,'0');bd[day]=(bd[day]||0)+1;}const c=Object.values(bd);if(c.length===0)return null;const td=c.length,md=c.filter(x=>x>1).length,mx=Math.max(...c),av=c.reduce((a,b)=>a+b,0)/td,mp=(md/td)*100;return{totalDays:td,multiDays:md,multiPct:mp,maxPerDay:mx,avgPerDay:av,warning:mp>25||mx>5};});
+const concurrency=computed(()=>{if(!orders.value?.length)return null;const bd={};for(const o of orders.value){const dt=toDate(o.OpenTime);if(!dt)continue;const day=dt.getFullYear()+'-'+String(dt.getMonth()+1).padStart(2,'0')+'-'+String(dt.getDate()).padStart(2,'0');bd[day]=(bd[day]||0)+1;}const c=Object.values(bd);if(c.length===0)return null;const td=c.length,md=c.filter(x=>x>1).length,mx=(a => a.length ? a.reduce((x, y) => (x > y ? x : y)) : -Infinity)(c),av=c.reduce((a,b)=>a+b,0)/td,mp=(md/td)*100;return{totalDays:td,multiDays:md,multiPct:mp,maxPerDay:mx,avgPerDay:av,warning:mp>25||mx>5};});
 // Análisis de rachas consecutivas de pérdidas y ganancias
 const streaks=computed(()=>{
   if(!orders.value?.length)return null;
@@ -639,7 +639,7 @@ const streaks=computed(()=>{
   const maxByFilter=(list,filter)=>{
     const f=list.filter(filter);
     if(f.length===0)return 0;
-    return Math.max(...f.map(s=>s.len));
+    return (a => a.length ? a.reduce((x, y) => (x > y ? x : y)) : -Infinity)(f.map(s=>s.len));
   };
   const worstLossStreak=losingStreaks.reduce((a,b)=>(!a||b.len>a.len)?b:a,null);
   const bestWinStreak=winningStreaks.reduce((a,b)=>(!a||b.len>a.len)?b:a,null);
@@ -687,7 +687,7 @@ const streaks=computed(()=>{
     return {len:s.len,startDate,endDate,days,pnl:s.pnl,pct,year:s.year,isOOS:s.isOOS};
   };
   // Máximo global entre todas las rachas (para escalar las barras del gráfico)
-  const maxAny=Math.max(1,...yearTable.map(r=>Math.max(r.maxLoss,r.maxWin)));
+  const maxAny=(a => a.length ? a.reduce((x, y) => (x > y ? x : y), 1) : 1)(yearTable.map(r=>Math.max(r.maxLoss,r.maxWin)));
   return {
     losingStreaks,winningStreaks,
     distLoss:distribution(losingStreaks),
@@ -769,7 +769,7 @@ if(type==='ORDERS_RESPONSE'){
   orders.value=data?.orders||[];
   try{
     const oosTimes=orders.value.filter(o=>isOOSorder(o)).map(o=>new Date(o.OpenTime||o.CloseTime).getTime()).filter(t=>isFinite(t));
-    if(oosTimes.length>0)oosCutoff.value=Math.min(...oosTimes);
+    if(oosTimes.length>0)oosCutoff.value=(a => a.length ? a.reduce((x, y) => (x < y ? x : y)) : Infinity)(oosTimes);
   }catch(err){}
   nextStep(rid);return;
 }

@@ -500,7 +500,7 @@ cells:foldsArr.map((f,fi)=>({fold:fi,val:row.val(f),cls:row.cls(f),n:f.oosN}))
 // equity curve + fold boundaries
 const eqPts=[0];let eq=0;
 list.forEach(o=>{eq+=parsePL(o);eqPts.push(eq);});
-const maxAbsOosNet=Math.max(1,...foldsArr.map(f=>Math.abs(f.oosNet)));
+const maxAbsOosNet=(a => a.length ? a.reduce((x, y) => (x > y ? x : y), 1) : 1)(foldsArr.map(f=>Math.abs(f.oosNet)));
 // real IS/OOS
 let realIsOos=null;
 if(hasRealOOS){
@@ -527,7 +527,7 @@ const w=rect.width,h=rect.height;
 const theme=document.documentElement.getAttribute('data-theme')==='dark';
 const pad={top:12,right:14,bottom:24,left:60};
 const cw=w-pad.left-pad.right,ch=h-pad.top-pad.bottom;
-const min=Math.min(0,...a.eqPts),max=Math.max(0,...a.eqPts);
+const min=(a => a.length ? a.reduce((x, y) => (x < y ? x : y), 0) : 0)(a.eqPts),max=(a => a.length ? a.reduce((x, y) => (x > y ? x : y), 0) : 0)(a.eqPts);
 const range=(max-min)||1;
 ctx.clearRect(0,0,w,h);
 ctx.strokeStyle=theme?'#333':'#eee';

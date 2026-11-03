@@ -660,7 +660,7 @@ if(pRes<0.05){s.significant=true;break;}
 const totalPnl=sessions.reduce((a,s)=>a+s.pnl,0);
 const bestSession=sessions.reduce((a,b)=>(!a||b.pnl>a.pnl)?b:a,sessions[0]);
 const worstSession=sessions.reduce((a,b)=>(!a||b.pnl<a.pnl)?b:a,sessions[0]);
-const maxAbsPnl=Math.max(1,...sessions.map(s=>Math.abs(s.pnl)));
+const maxAbsPnl=(a => a.length ? a.reduce((x, y) => (x > y ? x : y), 1) : 1)(sessions.map(s=>Math.abs(s.pnl)));
 const alerts=[];
 for(const s of sessions){
 if(s.trades>=alertThreshold.value&&s.pf<1){
@@ -782,14 +782,14 @@ for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]
 return a;
 }
 function buildHist(vals,bins=12){
-const mn=Math.min(...vals),mx=Math.max(...vals);
+const mn=(a => a.length ? a.reduce((x, y) => (x < y ? x : y)) : Infinity)(vals),mx=(a => a.length ? a.reduce((x, y) => (x > y ? x : y)) : -Infinity)(vals);
 const span=mx-mn||1;
 const out=Array.from({length:bins},(_,i)=>{
 const lo=mn+span*i/bins,hi=mn+span*(i+1)/bins;
 return{lo,hi,pnl:(lo+hi)/2,count:0};
 });
 for(const v of vals){const idx=Math.min(bins-1,Math.max(0,Math.floor((v-mn)/span*bins)));out[idx].count++;}
-const maxC=Math.max(...out.map(b=>b.count),1);
+const maxC=(a => a.length ? a.reduce((x, y) => (x > y ? x : y), 1) : 1)(out.map(b=>b.count));
 out.forEach(b=>{b.pct=b.count/maxC;});
 return out;
 }
