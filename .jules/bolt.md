@@ -1,0 +1,3 @@
+## 2024-03-24 - Math.max/min(...array) on Large Datasets
+**Learning:** Found multiple places in `2026 Performance Detail/index.html` where `Math.max(...times)` or `Math.min(...times)` is used on large arrays derived from trade data. This pattern causes severe performance degradation and "Maximum call stack size exceeded" errors with large test sets (e.g. >100,000 trades) in StrategyQuant X. Also observed multiple chained array methods (`.map`, `.filter`, `new Set`) iterating the same large arrays repeatedly.
+**Action:** Replace `Math.max(...arr)` and chained `.map()` calls with single-pass loops or `reduce` functions. Pre-calculate values when possible.
