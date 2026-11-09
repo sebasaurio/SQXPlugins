@@ -2096,7 +2096,7 @@ let closest = null;
                         { color: '#ef4444', orders: tr.oosOrders }
                     ];
                     const cum = series.map(s => { let bal = 0; return s.orders.map(o => (bal += plOf(o))); });
-                    const maxT = Math.max(...cum.map(c => c.length), 1);
+                    const maxT = cum.reduce((m, c) => Math.max(m, c.length), 1);
                     const allVals = cum.flat();
                     let mn = Math.min(0, ...allVals), mx = Math.max(0, ...allVals);
                     if (mx - mn < 1) mx = mn + 1;

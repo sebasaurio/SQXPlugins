@@ -592,7 +592,7 @@ if(d<=bins[i]||i===bins.length-1){dist[i].count++;break;}
 }
 return dist;
 })();
-const maxHistCount=Math.max(1,...[...distDepth,...distDuration].map(d=>d.count));
+const maxHistCount=[...distDepth, ...distDuration].reduce((m, d) => Math.max(m, d.count), 1);
 const worstEpisode=meaningfulEpisodes.reduce((a,b)=>(!a||b.depthPct>a.depthPct)?b:a,null);
 const startTime=new Date(sorted[0].OpenTime).getTime();
 const endTime=new Date(sorted[sorted.length-1].OpenTime).getTime();
@@ -663,7 +663,7 @@ const e=equityCurve[i];
 if(e.dd>=threshold&&!stoppedAt.has(i)){
 stops++;
 const windowArr=equityCurve.slice(i,Math.min(equityCurve.length,i+50));
-const futureMaxDD=windowArr.length?Math.max(...windowArr.map(x=>x.dd)):0;
+const futureMaxDD=windowArr.length?windowArr.reduce((m, x) => Math.max(m, x.dd), 0):0;
 if(futureMaxDD<=threshold){
 falseStops++;
 const recoverIdx=windowArr.findIndex(x=>x.equity>=e.peak);

@@ -1596,7 +1596,7 @@ createApp({
       const pad = { top: 12, right: 74, bottom: 24, left: 52 };
       const cw = w - pad.left - pad.right;
       const ch = h - pad.top - pad.bottom;
-      const maxT = Math.max(...data.map(d => d.pts.length), 1);
+      const maxT = data.reduce((m, d) => Math.max(m, d.pts.length), 1);
       const allVals = data.flatMap(d => d.pts);
       let mn = Math.min(0, ...allVals);
       let mx = Math.max(0, ...allVals);
@@ -1681,7 +1681,7 @@ createApp({
       if (data.length < 2) return;
       const x = e.clientX - rect.left;
       const y = e.clientY - rect.top;
-      const maxT = Math.max(...data.map(d => d.pts.length), 1);
+      const maxT = data.reduce((m, d) => Math.max(m, d.pts.length), 1);
       const cw = rect.width - 52 - 74;
       let idx = Math.round(((x - 52) / cw) * (maxT - 1));
       idx = Math.max(0, Math.min(maxT - 1, idx));
@@ -2184,7 +2184,7 @@ createApp({
         if (dd > 0) { if (ddStart < 0) ddStart = peakIdx; dds.push({ from: ddStart, to: i, dd, bal }); }
         else { ddStart = -1; }
       }
-      return { points, dds, maxDD: dds.length ? Math.max(...dds.map(d => d.dd)) : 0 };
+      return { points, dds, maxDD: dds.length ? dds.reduce((m, d) => Math.max(m, d.dd), 0) : 0 };
     });
 
     const ddPeriods = computed(() => {
@@ -2196,7 +2196,7 @@ createApp({
         const p = eq.points[i];
         if (p.bal >= p.peak) {
           if (start >= 0) {
-            const minBal = Math.min(...eq.points.slice(start, i).map(x => x.bal));
+            const minBal = eq.points.slice(start, i).reduce((m, x) => Math.min(m, x.bal), Infinity);
             periods.push({ from: start, to: i - 1, depth: startBal - minBal, pctDepth: startBal > 0 ? ((startBal - minBal) / startBal) * 100 : 0, duration: i - start });
             start = -1;
           }
@@ -2206,7 +2206,7 @@ createApp({
         }
       }
       if (start >= 0) {
-        const minBal = Math.min(...eq.points.slice(start).map(x => x.bal));
+        const minBal = eq.points.slice(start).reduce((m, x) => Math.min(m, x.bal), Infinity);
         periods.push({ from: start, to: eq.points.length - 1, depth: startBal - minBal, pctDepth: startBal > 0 ? ((startBal - minBal) / startBal) * 100 : 0, duration: eq.points.length - start });
       }
       return periods.sort((a, b) => b.depth - a.depth);
@@ -2248,7 +2248,7 @@ createApp({
       }
       const rows = Array.from(grid.entries()).sort().map(([k, v]) => ({ key: k, label: v.label, weeks: v.weeks }));
       const allVals = rows.flatMap(r => r.weeks.filter(w => w !== 0));
-      const maxAbs = allVals.length ? Math.max(...allVals.map(v => Math.abs(v))) : 1;
+      const maxAbs = allVals.length ? allVals.reduce((m, v) => Math.max(m, Math.abs(v)), 0) : 1;
       return { rows, maxAbs };
     });
 

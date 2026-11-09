@@ -1156,7 +1156,7 @@
                     ctx.clearRect(0, 0, rect.width, rect.height);
 
                     const data = metrics.streakDistribution;
-                    const maxCount = Math.max(...data.map(d => d.count), 1);
+                    const maxCount = data.reduce((m, d) => Math.max(m, d.count), 1);
                     const barWidth = rect.width / data.length;
                     const scaleY = rect.height / maxCount;
 
@@ -1333,7 +1333,7 @@
                     metrics.maxDailyDdPct = maxDdPct * 100;
 
                     // Best / Worst Day
-                    metrics.bestDay = Math.max(...dailySeries.map(d => d.pnl), 0);
+                    metrics.bestDay = dailySeries.reduce((m, d) => Math.max(m, d.pnl), 0);
                     metrics.worstDay = Math.min(...dailySeries.map(d => d.pnl), 0);
 
                     // Daily Limit Headroom

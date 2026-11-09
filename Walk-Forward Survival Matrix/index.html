@@ -500,7 +500,7 @@ cells:foldsArr.map((f,fi)=>({fold:fi,val:row.val(f),cls:row.cls(f),n:f.oosN}))
 // equity curve + fold boundaries
 const eqPts=[0];let eq=0;
 list.forEach(o=>{eq+=parsePL(o);eqPts.push(eq);});
-const maxAbsOosNet=Math.max(1,...foldsArr.map(f=>Math.abs(f.oosNet)));
+const maxAbsOosNet=foldsArr.reduce((m, f) => Math.max(m, Math.abs(f.oosNet)), 1);
 // real IS/OOS
 let realIsOos=null;
 if(hasRealOOS){

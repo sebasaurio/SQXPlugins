@@ -433,7 +433,7 @@ const mid=(bins[i].min+bins[i].max)/2;
 bins[i].label=Math.abs(mid)>=1000?(mid/1000).toFixed(1)+'k':mid.toFixed(2);
 if(realValue>=bins[i].min&&realValue<bins[i].max)bins[i].containsReal=true;
 }
-const maxCount=Math.max(1,...bins.map(b=>b.count));
+const maxCount=bins.reduce((m, b) => Math.max(m, b.count), 1);
 return{bins,maxCount};
 }
 function pClass(m){return m.dir==='high'?(m.p<0.05?'value-good':m.p<0.20?'value-mid':'value-bad'):(m.p<0.05?'value-bad':m.p<0.20?'value-mid':'value-good');}

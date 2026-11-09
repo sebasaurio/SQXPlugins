@@ -639,7 +639,7 @@ const streaks=computed(()=>{
   const maxByFilter=(list,filter)=>{
     const f=list.filter(filter);
     if(f.length===0)return 0;
-    return Math.max(...f.map(s=>s.len));
+    return f.reduce((m, s) => Math.max(m, s.len), 0);
   };
   const worstLossStreak=losingStreaks.reduce((a,b)=>(!a||b.len>a.len)?b:a,null);
   const bestWinStreak=winningStreaks.reduce((a,b)=>(!a||b.len>a.len)?b:a,null);
@@ -687,7 +687,7 @@ const streaks=computed(()=>{
     return {len:s.len,startDate,endDate,days,pnl:s.pnl,pct,year:s.year,isOOS:s.isOOS};
   };
   // Máximo global entre todas las rachas (para escalar las barras del gráfico)
-  const maxAny=Math.max(1,...yearTable.map(r=>Math.max(r.maxLoss,r.maxWin)));
+  const maxAny=yearTable.reduce((m, r) => Math.max(m, r.maxLoss, r.maxWin), 1);
   return {
     losingStreaks,winningStreaks,
     distLoss:distribution(losingStreaks),
