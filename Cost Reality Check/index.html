@@ -510,7 +510,7 @@ const theme=document.documentElement.getAttribute('data-theme')==='dark';
 const pad={top:12,right:14,bottom:24,left:60};
 const cw=w-pad.left-pad.right,ch=h-pad.top-pad.bottom;
 const all=[...a.eqOrig,...a.eqAdj];
-const min=Math.min(0,...all),max=Math.max(0,...all);
+const min=(a => a.length ? a.reduce((x, y) => (x < y ? x : y), 0) : 0)(all),max=(a => a.length ? a.reduce((x, y) => (x > y ? x : y), 0) : 0)(all);
 const range=(max-min)||1;
 ctx.clearRect(0,0,w,h);
 ctx.strokeStyle=theme?'#333':'#eee';
