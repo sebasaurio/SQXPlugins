@@ -492,8 +492,8 @@ const ch=Math.max(40,chartH-pad.t-pad.b);
 return analysis.value.metricsData.map(m=>{
 const ys=m.ys;
 const n=ys.length;
-const minV=Math.min(...ys,m.threshold);
-const maxV=Math.max(...ys,m.threshold);
+const minV=(a => a.length ? a.reduce((x, y) => (x < y ? x : y), m.threshold) : m.threshold)(ys);
+const maxV=(a => a.length ? a.reduce((x, y) => (x > y ? x : y), m.threshold) : m.threshold)(ys);
 const range=maxV-minV||1;
 const X=i=>pad.l+(n<=1?0.5:(i/(n-1)))*cw;
 const Y=v=>pad.t+ch-((v-minV)/range)*ch;

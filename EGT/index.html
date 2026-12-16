@@ -419,8 +419,8 @@ const std=Math.sqrt(rets.reduce((a,b)=>a+(b-mean)**2,0)/n);
 return std>0?(mean/std)*Math.sqrt(n):0;
 }
 function makeHistogram(values,realValue,nBins){
-const min=Math.min(...values,realValue);
-const max=Math.max(...values,realValue);
+const min=(a => a.length ? a.reduce((x, y) => (x < y ? x : y), realValue) : realValue)(values);
+const max=(a => a.length ? a.reduce((x, y) => (x > y ? x : y), realValue) : realValue)(values);
 const range=max-min||1;
 const binSize=range/nBins;
 const bins=Array(nBins).fill(0).map((_,i)=>({min:min+i*binSize,max:min+(i+1)*binSize,count:0,label:'',containsReal:false}));
@@ -433,7 +433,7 @@ const mid=(bins[i].min+bins[i].max)/2;
 bins[i].label=Math.abs(mid)>=1000?(mid/1000).toFixed(1)+'k':mid.toFixed(2);
 if(realValue>=bins[i].min&&realValue<bins[i].max)bins[i].containsReal=true;
 }
-const maxCount=Math.max(1,...bins.map(b=>b.count));
+const maxCount=(a => a.length ? a.reduce((x, y) => (x > y ? x : y), 1) : 1)(bins.map(b=>b.count));
 return{bins,maxCount};
 }
 function pClass(m){return m.dir==='high'?(m.p<0.05?'value-good':m.p<0.20?'value-mid':'value-bad'):(m.p<0.05?'value-bad':m.p<0.20?'value-mid':'value-good');}

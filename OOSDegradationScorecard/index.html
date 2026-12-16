@@ -2096,9 +2096,9 @@ let closest = null;
                         { color: '#ef4444', orders: tr.oosOrders }
                     ];
                     const cum = series.map(s => { let bal = 0; return s.orders.map(o => (bal += plOf(o))); });
-                    const maxT = Math.max(...cum.map(c => c.length), 1);
+                    const maxT = (a => a.length ? a.reduce((x, y) => (x > y ? x : y), 1) : 1)(cum.map(c => c.length));
                     const allVals = cum.flat();
-                    let mn = Math.min(0, ...allVals), mx = Math.max(0, ...allVals);
+                    let mn = (a => a.length ? a.reduce((x, y) => (x < y ? x : y), 0) : 0)(allVals), mx = (a => a.length ? a.reduce((x, y) => (x > y ? x : y), 0) : 0)(allVals);
                     if (mx - mn < 1) mx = mn + 1;
                     const span = mx - mn;
                     const pad = { top: 12, right: 60, bottom: 22, left: 52 };

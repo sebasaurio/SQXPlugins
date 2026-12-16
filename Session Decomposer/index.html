@@ -617,7 +617,7 @@ const valid=orders.value.filter(o=>o.OpenTime||o.CloseTime);
 if(valid.length<10)return null;
 const tz=tzOffset.value;
 const sessionData={};
-for(const def of defaultSessions)sessionData[def.key]={...def,trades:[],pnl:0};
+for(const def of defaultSessions)sessionData[def.key]={...def,trades:[],pnl:0,totalDur:0};
 for(const o of valid){
 const h=getBrokerHour(o,tz);
 if(h===null)continue;
@@ -625,23 +625,32 @@ const def=defaultSessions.find(d=>h>=d.start&&h<d.end);
 if(!def)continue;
 sessionData[def.key].trades.push(parsePL(o));
 sessionData[def.key].pnl+=parsePL(o);
+sessionData[def.key].totalDur+=(parseFloat(o.TimeInTrade)||0);
 }
 const sessions=defaultSessions.map(def=>{
 const trades=sessionData[def.key].trades;
 const n=trades.length;
 if(n===0)return{key:def.key,name:def.name,start:def.start,end:def.end,hours:def.start+'-'+def.end,trades:0,pctTrades:0,pnl:0,pf:0,winRate:0,avgDurationSec:0,maxDDPct:0,significant:false};
-const wins=trades.filter(p=>p>0).length;
-const grossP=trades.filter(p=>p>0).reduce((a,b)=>a+b,0);
-const grossL=Math.abs(trades.filter(p=>p<0).reduce((a,b)=>a+b,0));
-const pf=grossL>0?grossP/grossL:(grossP>0?999:0);
-const avgDur=valid.filter(o=>{const h=getBrokerHour(o,tz);return h!==null&&h>=def.start&&h<def.end;}).reduce((a,o)=>a+(parseFloat(o.TimeInTrade)||0),0)/n;
-let bal=0,peak=0,maxDD=0;
+let wins=0;
+let grossP=0;
+let grossL=0;
+let bal=0;
+let peak=0;
+let maxDD=0;
 for(const t of trades){
+if(t>0){
+wins++;
+grossP+=t;
+}else if(t<0){
+grossL+=Math.abs(t);
+}
 bal+=t;
 if(bal>peak)peak=bal;
 const dd=peak>0?((peak-bal)/peak)*100:0;
 if(dd>maxDD)maxDD=dd;
 }
+const pf=grossL>0?grossP/grossL:(grossP>0?999:0);
+const avgDur=sessionData[def.key].totalDur/n;
 return{key:def.key,name:def.name,start:def.start,end:def.end,hours:def.start+'-'+def.end,trades:n,pctTrades:0,pnl:sessionData[def.key].pnl,pf,winRate:wins/n,avgDurationSec:avgDur,maxDDPct:maxDD,significant:false};
 });
 const totalTrades=sessions.reduce((a,s)=>a+s.trades,0);
@@ -660,7 +669,7 @@ if(pRes<0.05){s.significant=true;break;}
 const totalPnl=sessions.reduce((a,s)=>a+s.pnl,0);
 const bestSession=sessions.reduce((a,b)=>(!a||b.pnl>a.pnl)?b:a,sessions[0]);
 const worstSession=sessions.reduce((a,b)=>(!a||b.pnl<a.pnl)?b:a,sessions[0]);
-const maxAbsPnl=Math.max(1,...sessions.map(s=>Math.abs(s.pnl)));
+const maxAbsPnl=(a => a.length ? a.reduce((x, y) => (x > y ? x : y), 1) : 1)(sessions.map(s=>Math.abs(s.pnl)));
 const alerts=[];
 for(const s of sessions){
 if(s.trades>=alertThreshold.value&&s.pf<1){
@@ -782,14 +791,14 @@ for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]
 return a;
 }
 function buildHist(vals,bins=12){
-const mn=Math.min(...vals),mx=Math.max(...vals);
+const mn=(a => a.length ? a.reduce((x, y) => (x < y ? x : y)) : Infinity)(vals),mx=(a => a.length ? a.reduce((x, y) => (x > y ? x : y)) : -Infinity)(vals);
 const span=mx-mn||1;
 const out=Array.from({length:bins},(_,i)=>{
 const lo=mn+span*i/bins,hi=mn+span*(i+1)/bins;
 return{lo,hi,pnl:(lo+hi)/2,count:0};
 });
 for(const v of vals){const idx=Math.min(bins-1,Math.max(0,Math.floor((v-mn)/span*bins)));out[idx].count++;}
-const maxC=Math.max(...out.map(b=>b.count),1);
+const maxC=(a => a.length ? a.reduce((x, y) => (x > y ? x : y), 1) : 1)(out.map(b=>b.count));
 out.forEach(b=>{b.pct=b.count/maxC;});
 return out;
 }

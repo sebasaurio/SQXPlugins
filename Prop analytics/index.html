@@ -1097,8 +1097,8 @@
                     ctx.clearRect(0, 0, rect.width, rect.height);
 
                     const data = metrics.dailySeries.map(d => d.value);
-                    const maxVal = Math.max(...data, 0);
-                    const minVal = Math.min(...data, 0);
+                    const maxVal = (a => a.length ? a.reduce((x, y) => (x > y ? x : y), 0) : 0)(data);
+                    const minVal = (a => a.length ? a.reduce((x, y) => (x < y ? x : y), 0) : 0)(data);
 
                     // Add 10% padding to bounds
                     const range = (maxVal - minVal) || 1;
@@ -1156,7 +1156,7 @@
                     ctx.clearRect(0, 0, rect.width, rect.height);
 
                     const data = metrics.streakDistribution;
-                    const maxCount = Math.max(...data.map(d => d.count), 1);
+                    const maxCount = (a => a.length ? a.reduce((x, y) => (x > y ? x : y), 1) : 1)(data.map(d => d.count));
                     const barWidth = rect.width / data.length;
                     const scaleY = rect.height / maxCount;
 
@@ -1200,8 +1200,8 @@
                     ctx.clearRect(0, 0, rect.width, rect.height);
 
                     const data = metrics.leverageSeries;
-                    const maxVal = Math.max(...data, params.allowedLeverage);
-                    const minVal = Math.min(...data, 0);
+                    const maxVal = (a => a.length ? a.reduce((x, y) => (x > y ? x : y), params.allowedLeverage) : params.allowedLeverage)(data);
+                    const minVal = (a => a.length ? a.reduce((x, y) => (x < y ? x : y), 0) : 0)(data);
 
                     const range = maxVal - minVal || 1;
                     const chartTop = maxVal + (range * 0.1);
@@ -1333,8 +1333,8 @@
                     metrics.maxDailyDdPct = maxDdPct * 100;
 
                     // Best / Worst Day
-                    metrics.bestDay = Math.max(...dailySeries.map(d => d.pnl), 0);
-                    metrics.worstDay = Math.min(...dailySeries.map(d => d.pnl), 0);
+                    metrics.bestDay = (a => a.length ? a.reduce((x, y) => (x > y ? x : y), 0) : 0)(dailySeries.map(d => d.pnl));
+                    metrics.worstDay = (a => a.length ? a.reduce((x, y) => (x < y ? x : y), 0) : 0)(dailySeries.map(d => d.pnl));
 
                     // Daily Limit Headroom
                     metrics.dailyDdHeadroomPct = ((dailyDdLimit - Math.abs(metrics.worstDay)) / startCapital) * 100;
@@ -1348,7 +1348,7 @@
                     }
 
                     // Leverage
-                    metrics.peakLeverage = Math.max(...leverageSeries, 0);
+                    metrics.peakLeverage = (a => a.length ? a.reduce((x, y) => (x > y ? x : y), 0) : 0)(leverageSeries);
                     metrics.leverageExceeded = metrics.peakLeverage > allowedLeverage;
 
                     // Post-Streak Analysis

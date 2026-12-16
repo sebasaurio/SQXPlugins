@@ -573,7 +573,7 @@ const worstLossStreak=maxLenStreak(losing);
 const bestWinStreak=maxLenStreak(winning);
 const distLoss=distribution(losing);
 const distWin=distribution(winning);
-const maxDistCount=Math.max(1,...[...distLoss,...distWin].map(d=>d.count));
+const maxDistCount=(a => a.length ? a.reduce((x, y) => (x > y ? x : y), 1) : 1)([...distLoss,...distWin].map(d=>d.count));
 const summary={
 maxLossLen:worstLossStreak?worstLossStreak.len:0,
 maxWinLen:bestWinStreak?bestWinStreak.len:0,
@@ -678,7 +678,7 @@ const e=eq[i];
 if(e.dd>=threshold&&!stoppedAt.has(i)){
 stops++;
 const windowArr=eq.slice(i,Math.min(eq.length,i+30));
-const futureMaxDD=windowArr.length?Math.max(...windowArr.map(x=>x.dd)):0;
+const futureMaxDD=windowArr.length?(a => a.length ? a.reduce((x, y) => (x > y ? x : y)) : -Infinity)(windowArr.map(x=>x.dd)):0;
 if(futureMaxDD<=threshold){
 falseStops++;
 const recoverIdx=windowArr.findIndex(x=>x.equity>=e.peak);
